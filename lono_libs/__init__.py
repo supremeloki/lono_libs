@@ -1,155 +1,182 @@
-import importlib
-import os
-from pathlib import Path
-import time
-import logging
-from concurrent.futures import ThreadPoolExecutor
-import inspect
-import pkgutil
-from typing import Dict, Any, List, Type
-from .core import IMetric, Evaluator, ScoreAggregator # Ensure these are imported from core
-__version__ = "1.0.0"
-BASE_PATH = Path(__file__).resolve().parent
-DEV_MODE = os.getenv("LONO_MODE", "prod").lower() in ("dev", "debug")
-_loaded_modules: Dict[str, Any] = {}
-_registered_metrics: Dict[str, Any] = {}
-logging.basicConfig(
-    level=logging.DEBUG if DEV_MODE else logging.INFO,
-    format='[LONO_LIBS] %(levelname)s: %(message)s'
+"""LONO — the metrics engine for machine learning.
+
+Version 2 turns the original evaluation notebook into a catalog-driven library:
+ten metric families, one thousand documented metrics, a registry with search,
+a model benchmark that produces leaderboards, and a compatibility layer for the
+1.x class-based API.
+
+Quick start
+-----------
+>>> import lono_libs as lono
+>>> lono.mae([1, 2, 3], [1, 3, 4])
+1.0
+>>> lono.get_metric("roc_auc")([0, 1, 1, 0], [0.1, 0.9, 0.8, 0.2])
+1.0
+>>> len(lono.list_metrics())
+1000
+"""
+
+from __future__ import annotations
+
+from typing import Any, Dict, List
+
+from . import registry
+from .evaluation import (  # noqa: E402
+    Evaluator as RegistryEvaluator,
 )
-_logger = logging.getLogger(__name__)
-class _Color:
-    CYAN = "\033[96m"
-    GREEN = "\033[92m"
-    YELLOW = "\033[93m"
-    RED = "\033[91m"
-    RESET = "\033[0m"
-def _log_dev(message: str, level: str = "info"):
-    if not DEV_MODE:
-        return
-    color = {
-        "info": _Color.CYAN,
-        "ok": _Color.GREEN,
-        "warn": _Color.YELLOW,
-        "err": _Color.RED
-    }.get(level, _Color.CYAN)
-    print(f"{color}[LONO_LIBS] {message}{_Color.RESET}")
-def _discover_subfolders(base_path: Path):
-    return [f.name for f in base_path.iterdir() if f.is_dir() and f.name not in ['core', 'tests', 'docs', 'examples', '__pycache__']]
-def _gather_module_paths_for_loading(base_path: Path):
-    paths = []
-    for pyfile in base_path.glob("*.py"):
-        if pyfile.stem not in ["__init__", "best_result", "summary_reports", "unified_runner", "data_prep", "models", "reporting", "visualization"]:
-            paths.append(pyfile.stem)
-    subfolders_to_scan = _discover_subfolders(base_path)
-    for sub in subfolders_to_scan:
-        subdir = base_path / sub
-        for pyfile in subdir.glob("*.py"):
-            if pyfile.stem != "__init__":
-                paths.append(f"{sub}.{pyfile.stem}")
-    core_modules = ['evaluator', 'scoring']
-    for core_mod in core_modules:
-        paths.append(f"core.{core_mod}")
-    return paths
-def _load_single_module_and_store(module_path: str):
-    start_time = time.perf_counter()
-    try:
-        mod = importlib.import_module(f"lono_libs.{module_path}")
-        duration = (time.perf_counter() - start_time) * 1000
-        _log_dev(f"Loaded module: {module_path} ({duration:.2f} ms)", "ok")
-        return module_path, mod
-    except ModuleNotFoundError:
-        duration = (time.perf_counter() - start_time) * 1000
-        _logger.debug(f"Module not found: {module_path} ({duration:.2f} ms)")
-        _log_dev(f"Module not found: {module_path} ({duration:.2f} ms)", "warn")
-    except Exception as e:
-        duration = (time.perf_counter() - start_time) * 1000
-        _logger.error(f"Error importing '{module_path}': {e}", exc_info=DEV_MODE)
-        _log_dev(f"Error importing '{module_path}': {e} ({duration:.2f} ms)", "err")
-    return None, None
-_start_time_init = time.perf_counter()
-_log_dev("LONO_LIBS initialization started.", "info")
-_modules_to_load_paths = _gather_module_paths_for_loading(BASE_PATH)
-if _modules_to_load_paths:
-    if DEV_MODE:
-        _log_dev("Starting parallel module loading...", "info")
-    max_workers = min(len(_modules_to_load_paths) if _modules_to_load_paths else 1, os.cpu_count() or 4)
-    with ThreadPoolExecutor(max_workers=max_workers) as executor:
-        load_results = list(executor.map(_load_single_module_and_store, _modules_to_load_paths))
-    for path, mod in load_results:
-        if path and mod:
-            _loaded_modules[path] = mod
-else:
-    _log_dev("No modules found to load via parallel discovery.", "warn")
-_public_api_elements = []
-try:
-    from .data_prep import create_polynomial_features, apply_standard_scaler, preprocess_data, get_preprocessing_pipeline
-    globals()['create_polynomial_features'] = create_polynomial_features
-    globals()['apply_standard_scaler'] = apply_standard_scaler
-    globals()['preprocess_data'] = preprocess_data
-    globals()['get_preprocessing_pipeline'] = get_preprocessing_pipeline
-    _public_api_elements.extend(['create_polynomial_features', 'apply_standard_scaler', 'preprocess_data', 'get_preprocessing_pipeline'])
-except ImportError as e: _logger.debug(f"Could not expose data_prep functions: {e}")
-try:
-    from .models import get_classification_models, get_regression_models, create_model_instance
-    globals()['get_classification_models'] = get_classification_models
-    globals()['get_regression_models'] = get_regression_models
-    globals()['create_model_instance'] = create_model_instance
-    _public_api_elements.extend(['get_classification_models', 'get_regression_models', 'create_model_instance'])
-except ImportError as e: _logger.debug(f"Could not expose models functions/classes: {e}")
-try:
-    from .reporting import ReportingGenerator
-    globals()['ReportingGenerator'] = ReportingGenerator
-    _public_api_elements.append('ReportingGenerator')
-except ImportError as e: _logger.debug(f"Could not expose ReportingGenerator: {e}")
-try:
-    from .core.evaluator import Evaluator
-    globals()['Evaluator'] = Evaluator
-    _public_api_elements.append('Evaluator')
-except ImportError as e: _logger.debug(f"Could not expose Evaluator: {e}")
-try:
-    from .core.scoring import ScoreAggregator
-    globals()['ScoreAggregator'] = ScoreAggregator
-    _public_api_elements.append('ScoreAggregator')
-except ImportError as e: _logger.debug(f"Could not expose ScoreAggregator: {e}")
-try:
-    from .best_result import BestResultFinder
-    globals()['BestResultFinder'] = BestResultFinder
-    _public_api_elements.append('BestResultFinder')
-except ImportError as e: _logger.debug(f"Could not expose BestResultFinder: {e}")
-try:
-    from .summary_reports import SummaryReportGenerator
-    globals()['SummaryReportGenerator'] = SummaryReportGenerator
-    _public_api_elements.append('SummaryReportGenerator')
-except ImportError as e: _logger.debug(f"Could not expose SummaryReportGenerator: {e}")
-try:
-    from .unified_runner import UnifiedRunner
-    globals()['UnifiedRunner'] = UnifiedRunner
-    _public_api_elements.append('UnifiedRunner')
-except ImportError as e: _logger.debug(f"Could not expose UnifiedRunner: {e}")
-try:
-    from .visualization import VisualizationGenerator
-    globals()['VisualizationGenerator'] = VisualizationGenerator
-    _public_api_elements.append('VisualizationGenerator')
-except ImportError as e: _logger.debug(f"Could not expose VisualizationGenerator: {e}")
-_metric_packages_for_discovery = ['classification', 'regression']
-_log_dev(f"Discovering and registering metric classes...", "info")
-for package_name in _metric_packages_for_discovery:
-    for _module_path, _module_obj in _loaded_modules.items():
-        if _module_path.startswith(f"{package_name}."):
-            for _member_name, _member_obj in inspect.getmembers(_module_obj, inspect.isclass):
-                if isinstance(_member_obj, type) and hasattr(_member_obj, 'calculate') and hasattr(_member_obj, 'name') and _member_obj is not IMetric:
-                    _registered_metrics[_member_obj.name] = _member_obj
-                    globals()[_member_obj.name] = _member_obj
-                    _public_api_elements.append(_member_obj.name)
-                    _log_dev(f"Registered metric class: {_member_obj.name} from {_module_path}", "ok")
-__all__ = sorted(list(set(_public_api_elements)))
-_end_time_init = time.perf_counter()
-_log_dev(f"LONO_LIBS initialization completed in {(_end_time_init - _start_time_init)*1000:.2f} ms", "info")
-if DEV_MODE:
-    _log_dev(f"Loaded {len(__all__)} public API elements successfully.", "info")
-    _log_dev("Hybrid mode: Development logging and performance insights are enabled 🧠", "info")
+from .evaluation import (
+    ModelBenchmark,
+    compare,
+    detect_task,
+    evaluate,
+    evaluate_metrics,
+)
+from .registry import (
+    Category,
+    all_specs,
+    assert_catalog,
+    categories,
+    category_counts,
+    get_metric,
+    get_spec,
+    has_metric,
+    list_metrics,
+    search,
+)
+from .types import (
+    CATEGORIES,
+    INPUT_KINDS,
+    MetricError,
+    MetricResult,
+    MetricSpec,
+    UnknownMetricError,
+)
+
+__version__ = "2.0.0"
+
+# Importing the families registers all metrics.
+from . import metrics  # noqa: E402,F401
+
+__all__: List[str] = [
+    "CATEGORIES",
+    "INPUT_KINDS",
+    "Category",
+    "Evaluator",
+    "MetricError",
+    "MetricResult",
+    "MetricSpec",
+    "ModelBenchmark",
+    "RegistryEvaluator",
+    "UnknownMetricError",
+    "__version__",
+    "all_specs",
+    "assert_catalog",
+    "categories",
+    "category_counts",
+    "compare",
+    "detect_task",
+    "evaluate",
+    "evaluate_metrics",
+    "get_all_metrics",
+    "get_metric",
+    "get_spec",
+    "has_metric",
+    "list_metrics",
+    "metric_info",
+    "metrics",
+    "registry",
+    "search_metrics",
+    "search",
+]
+
+# Expose every metric as a top-level function, mirroring the 1.x ergonomics.
+for _spec in registry.all_specs():
+    globals()[_spec.name] = _spec.fn
+    __all__.append(_spec.name)
+
+
+def search_metrics(query: str, category: str | None = None) -> List[MetricSpec]:
+    """Search metric names, formulas and tags."""
+
+    return search(query, category=category)
+
+
+def metric_info(name: str) -> MetricSpec:
+    """Return the specification of one metric (alias of :func:`get_spec`)."""
+
+    return get_spec(name)
+
 
 def get_all_metrics() -> Dict[str, Any]:
-    return _registered_metrics
+    """Legacy registry: ``display name -> metric class``.
 
+    The 1.x pipeline (``UnifiedRunner``) expects a mapping of class-based
+    metrics.  The classes still live in :mod:`lono_libs.classification` and
+    :mod:`lono_libs.regression`; this helper exposes them without importing
+    the modules for users of the 2.x registry API.
+    """
+
+    from . import classification, regression
+
+    metrics_map: Dict[str, Any] = {}
+    for module in (classification, regression):
+        for name in getattr(module, "__all__", []):
+            metrics_map[name] = getattr(module, name)
+    return metrics_map
+
+
+# ---------------------------------------------------------------------------
+# Legacy (1.x) API, imported lazily to keep ``import lono_libs`` fast.
+# ---------------------------------------------------------------------------
+_LAZY = {
+    "Accuracy": ("classification", "Accuracy"),
+    "BalancedAccuracy": ("classification", "BalancedAccuracy"),
+    "CohensKappa": ("classification", "CohensKappa"),
+    "ConfusionMatrix": ("classification", "ConfusionMatrix"),
+    "F1Score": ("classification", "F1Score"),
+    "LogLoss": ("classification", "LogLoss"),
+    "MatthewsCorrelationCoefficient": ("classification", "MatthewsCorrelationCoefficient"),
+    "Precision": ("classification", "Precision"),
+    "Recall": ("classification", "Recall"),
+    "ROCAUC": ("classification", "ROCAUC"),
+    "ROC_AUC": ("classification", "ROCAUC"),
+    "Correlation": ("regression", "Correlation"),
+    "Kurtosis": ("regression", "Kurtosis"),
+    "MAE": ("regression", "MAE"),
+    "MSE": ("regression", "MSE"),
+    "R2Score": ("regression", "R2Score"),
+    "Skewness": ("regression", "Skewness"),
+    "Evaluator": ("core.evaluator", "Evaluator"),
+    "ScoreAggregator": ("core.scoring", "ScoreAggregator"),
+    "IMetric": ("core", "IMetric"),
+    "BestResultFinder": ("best_result", "BestResultFinder"),
+    "SummaryReportGenerator": ("summary_reports", "SummaryReportGenerator"),
+    "ReportingGenerator": ("reporting", "ReportingGenerator"),
+    "VisualizationGenerator": ("visualization", "VisualizationGenerator"),
+    "UnifiedRunner": ("unified_runner", "UnifiedRunner"),
+    "create_polynomial_features": ("data_prep", "create_polynomial_features"),
+    "apply_standard_scaler": ("data_prep", "apply_standard_scaler"),
+    "preprocess_data": ("data_prep", "preprocess_data"),
+    "get_preprocessing_pipeline": ("data_prep", "get_preprocessing_pipeline"),
+    "get_classification_models": ("models", "get_classification_models"),
+    "get_regression_models": ("models", "get_regression_models"),
+    "create_model_instance": ("models", "create_model_instance"),
+}
+
+
+def __getattr__(name: str) -> Any:
+    target = _LAZY.get(name)
+    if target is None:
+        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+    import importlib
+
+    module_name, attribute = target
+    module = importlib.import_module(f".{module_name}", __name__)
+    value = getattr(module, attribute)
+    globals()[name] = value
+    __all__.append(name)
+    return value
+
+
+def __dir__() -> List[str]:
+    return sorted(set(globals()) | set(_LAZY))

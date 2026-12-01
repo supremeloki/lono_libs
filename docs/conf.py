@@ -12,20 +12,23 @@
 #
 import os
 import sys
-sys.path.insert(0, os.path.abspath('..'))  # Adjust this to point to the project root where 'lono_libs' resides
+
+sys.path.insert(
+    0, os.path.abspath("..")
+)  # Adjust this to point to the project root where 'lono_libs' resides
 
 
 # -- Project information -----------------------------------------------------
 
-project = 'lono_libs'
-copyright = '2025, Negin' # Example: replace with actual copyright holder
-author = 'Negin' # Example: replace with actual author name
+project = "lono_libs"
+copyright = "2025-2026, Kooroush Masoumi"
+author = "Kooroush Masoumi"
 
 # The short X.Y version
-version = '0.1.0' # Should match your pyproject.toml version
+version = "2.0.0"
 
 # The full version, including alpha/beta/rc tags
-release = '0.1.0' # Should match your pyproject.toml version
+release = "2.0.0"
 
 
 # -- General configuration ---------------------------------------------------
@@ -33,20 +36,20 @@ release = '0.1.0' # Should match your pyproject.toml version
 # Add any Sphinx extension module names here, as strings. They can be
 # extensions coming with Sphinx (named 'sphinx.ext.*') or your custom ones.
 extensions = [
-    'sphinx.ext.autodoc', # For automatic documentation from docstrings
-    'sphinx.ext.napoleon', # For Google/NumPy style docstrings
-    'sphinx.ext.todo',    # To-do entries
-    'sphinx.ext.viewcode', # Link to source code
-    'sphinx.ext.autosummary', # Generate summary tables for API
+    "sphinx.ext.autodoc",  # For automatic documentation from docstrings
+    "sphinx.ext.napoleon",  # For Google/NumPy style docstrings
+    "sphinx.ext.todo",  # To-do entries
+    "sphinx.ext.viewcode",  # Link to source code
+    "sphinx.ext.autosummary",  # Generate summary tables for API
 ]
 
 # Add any paths that contain templates here, relative to this directory.
-templates_path = ['_templates']
+templates_path = ["_templates"]
 
 # List of patterns, relative to source directory, that match files and
 # directories to ignore when looking for source files.
 # This pattern also affects html_static_path and html_extra_path.
-exclude_patterns = ['_build', 'Thumbs.db', '.DS_Store']
+exclude_patterns = ["_build", "Thumbs.db", ".DS_Store"]
 
 
 # -- Options for HTML output -------------------------------------------------
@@ -54,16 +57,16 @@ exclude_patterns = ['_build', 'Thumbs.db', '.DS_Store']
 # The theme to use for HTML and HTML Help pages.  See the documentation for
 # a list of builtin themes.
 #
-html_theme = 'furo' # A modern, clean Sphinx theme
+html_theme = "furo"  # A modern, clean Sphinx theme
 
 # Add any paths that contain custom static files (such as style sheets) here,
 # relative to this directory. They are copied after the builtin static files,
 # so a file named "default.css" will overwrite the builtin "default.css".
-html_static_path = ['_static']
+html_static_path = ["_static"]
 
 # Napoleon settings for docstring parsing
 napoleon_google_docstring = True
-napoleon_numpy_docstring = False # Set to True if using NumPy style docstrings
+napoleon_numpy_docstring = False  # Set to True if using NumPy style docstrings
 napoleon_include_init_with_doc = True
 napoleon_include_private_with_doc = False
 napoleon_include_special_with_doc = True

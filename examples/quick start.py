@@ -1,15 +1,14 @@
 import logging
 from typing import Tuple
 
-import pandas as pd
 import numpy as np
+import pandas as pd
 from sklearn.model_selection import train_test_split  # type: ignore
 
 from lono_libs import UnifiedRunner
-from lono_libs.classification import Accuracy  # type: ignore
 
 # Configure logging
-logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
+logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
 logger = logging.getLogger(__name__)
 
 # Constants
@@ -20,13 +19,15 @@ TEST_SIZE = 0.3
 TARGET_ACCURACY = 1.0
 
 # Set pandas display options for better output
-pd.set_option('display.max_rows', None)
-pd.set_option('display.max_columns', None)
-pd.set_option('display.width', None)
-pd.set_option('display.float_format', '{:.4f}'.format)
+pd.set_option("display.max_rows", None)
+pd.set_option("display.max_columns", None)
+pd.set_option("display.width", None)
+pd.set_option("display.float_format", "{:.4f}".format)
 
 
-def generate_quick_start_data() -> Tuple[pd.DataFrame, pd.DataFrame, pd.Series, pd.Series, pd.Series, pd.Series]:
+def generate_quick_start_data() -> Tuple[
+    pd.DataFrame, pd.DataFrame, pd.Series, pd.Series, pd.Series, pd.Series
+]:
     """
     Generate sample data for quick start example.
 
@@ -38,17 +39,18 @@ def generate_quick_start_data() -> Tuple[pd.DataFrame, pd.DataFrame, pd.Series, 
     # Generate features
     X = pd.DataFrame(
         np.random.rand(NUM_SAMPLES, NUM_FEATURES) * 100,
-        columns=[f'feature_{i}' for i in range(NUM_FEATURES)]
+        columns=[f"feature_{i}" for i in range(NUM_FEATURES)],
     )
 
     # Generate classification target
-    y_class = pd.Series(np.random.choice(['A', 'B', 'C'], NUM_SAMPLES))
+    y_class = pd.Series(np.random.choice(["A", "B", "C"], NUM_SAMPLES))
 
     # Generate regression target with correlation to features
     y_reg = pd.Series(
-        np.random.rand(NUM_SAMPLES) * 10 +
-        X['feature_0'] * 0.5 + X['feature_1'] * 0.2 +
-        np.random.randn(NUM_SAMPLES) * 2
+        np.random.rand(NUM_SAMPLES) * 10
+        + X["feature_0"] * 0.5
+        + X["feature_1"] * 0.2
+        + np.random.randn(NUM_SAMPLES) * 2
     )
 
     # Split data with stratification for classification
@@ -69,15 +71,9 @@ def setup_quick_start_config() -> Tuple[dict, dict]:
     Returns:
         Tuple of (preprocessing_config, metric_target_overrides)
     """
-    preprocessing_config = {
-        "add_polynomial_features": True,
-        "poly_degree": 2,
-        "apply_scaler": True
-    }
+    preprocessing_config = {"add_polynomial_features": True, "poly_degree": 2, "apply_scaler": True}
 
-    metric_target_overrides = {
-        "Accuracy": TARGET_ACCURACY
-    }
+    metric_target_overrides = {"Accuracy": TARGET_ACCURACY}
 
     return preprocessing_config, metric_target_overrides
 
@@ -89,7 +85,9 @@ def run_quick_start_evaluation() -> None:
     logger.info("Starting quick start evaluation...")
 
     # Generate sample data
-    X_train, X_test, y_train_class, y_test_class, y_train_reg, y_test_reg = generate_quick_start_data()
+    X_train, X_test, y_train_class, y_test_class, y_train_reg, y_test_reg = (
+        generate_quick_start_data()
+    )
 
     # Setup configurations
     preprocessing_config, metric_target_overrides = setup_quick_start_config()
@@ -112,15 +110,14 @@ def run_quick_start_evaluation() -> None:
             y_train_reg=y_train_reg,
             y_test_reg=y_test_reg,
             preprocessing_config=preprocessing_config,
-            metrics_to_evaluate=["Accuracy"]
+            metrics_to_evaluate=["Accuracy"],
         )
 
         logger.info("Pipeline execution completed successfully.")
 
         # Generate reports and visualizations
         runner.generate_reports_and_visualizations(
-            full_results_df=full_results_df,
-            best_models_by_metric=best_models_by_metric
+            full_results_df=full_results_df, best_models_by_metric=best_models_by_metric
         )
 
         # Display results
@@ -142,15 +139,21 @@ def display_accuracy_results(full_results_df: pd.DataFrame, best_models_by_metri
     print("\nAccuracy Model Performance:")
     print("=" * 100)
 
-    accuracy_results_df = full_results_df[full_results_df['metric_name'] == 'Accuracy']
+    accuracy_results_df = full_results_df[full_results_df["metric_name"] == "Accuracy"]
 
     if accuracy_results_df.empty:
         print("No accuracy results found.")
         return
 
     # Display key columns
-    columns_to_display = ['Model', 'Type', 'Training Score', 'Testing Score',
-                        'Difference', 'Score_Difference_From_Target']
+    columns_to_display = [
+        "Model",
+        "Type",
+        "Training Score",
+        "Testing Score",
+        "Difference",
+        "Score_Difference_From_Target",
+    ]
     available_columns = [col for col in columns_to_display if col in accuracy_results_df.columns]
     if available_columns:
         print(accuracy_results_df[available_columns].to_string(index=False))
@@ -159,19 +162,21 @@ def display_accuracy_results(full_results_df: pd.DataFrame, best_models_by_metri
     print("=" * 100)
 
     # Display best model
-    if 'Accuracy' in best_models_by_metric and not best_models_by_metric['Accuracy'].empty:
-        best_model = best_models_by_metric['Accuracy'].iloc[0]
-        target_score = best_model.get('target_score', None)
+    if "Accuracy" in best_models_by_metric and not best_models_by_metric["Accuracy"].empty:
+        best_model = best_models_by_metric["Accuracy"].iloc[0]
+        target_score = best_model.get("target_score", None)
         target_str = f"{target_score:.4f}" if target_score is not None else "N/A"
         print(f"\nBest Accuracy Model (Target: {target_str}):")
         print(f"  Model: {best_model['Model']} ({best_model['Type']})")
         print(f"  Test Score: {best_model['Testing Score']:.4f}")
-        if 'Score_Difference_From_Target' in best_model:
+        if "Score_Difference_From_Target" in best_model:
             print(f"  Difference from Target: {best_model['Score_Difference_From_Target']:.4f}")
     else:
         print("\nNo best accuracy model found.")
 
-    print("\nQuick start complete. Check 'quick_start_results' directory for detailed reports and plots.")
+    print(
+        "\nQuick start complete. Check 'quick_start_results' directory for detailed reports and plots."
+    )
 
 
 if __name__ == "__main__":

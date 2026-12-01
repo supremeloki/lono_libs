@@ -1,6 +1,9 @@
 import unittest
+
 import numpy as np
+
 from lono_libs.classification import CohensKappa
+
 
 class TestCohensKappa(unittest.TestCase):
     def setUp(self):
@@ -14,7 +17,8 @@ class TestCohensKappa(unittest.TestCase):
     def test_no_agreement_above_chance(self):
         y_true = np.array([1, 1, 2, 2])
         y_pred = np.array([2, 2, 1, 1])
-        self.assertAlmostEqual(self.metric.calculate(y_true, y_pred), 0.0)
+        # Complete disagreement: Cohen's kappa is -1, not 0.
+        self.assertAlmostEqual(self.metric.calculate(y_true, y_pred), -1.0)
 
     def test_partial_agreement(self):
         y_true = np.array([1, 1, 2, 2, 3, 3])
@@ -39,7 +43,7 @@ class TestCohensKappa(unittest.TestCase):
         self.assertTrue(isinstance(result, float))
 
     def test_multiclass_classification(self):
-        y_true = np.array(['A', 'B', 'C', 'A', 'B', 'C'])
-        y_pred = np.array(['A', 'A', 'C', 'B', 'B', 'C'])
+        y_true = np.array(["A", "B", "C", "A", "B", "C"])
+        y_pred = np.array(["A", "A", "C", "B", "B", "C"])
         result = self.metric.calculate(y_true, y_pred)
         self.assertTrue(isinstance(result, float))

@@ -1,7 +1,9 @@
 import unittest
+
 import numpy as np
-from lono_libs.core._base_metric import IMetric
+
 from lono_libs.classification import Recall
+
 
 class TestRecall(unittest.TestCase):
     def setUp(self):

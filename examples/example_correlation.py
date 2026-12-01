@@ -1,15 +1,14 @@
 import logging
 from typing import Tuple
 
-import pandas as pd
 import numpy as np
+import pandas as pd
 from sklearn.model_selection import train_test_split  # type: ignore
 
 from lono_libs import UnifiedRunner
-from lono_libs.regression import Correlation  # type: ignore
 
 # Configure logging
-logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
+logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
 logger = logging.getLogger(__name__)
 
 # Constants
@@ -20,15 +19,15 @@ TEST_SIZE = 0.3
 TARGET_CORRELATION_SCORE = 0.9800
 
 # Set pandas display options for better output formatting
-pd.set_option('display.max_rows', None)
-pd.set_option('display.max_columns', None)
-pd.set_option('display.width', None)
-pd.set_option('display.float_format', '{:.4f}'.format)
+pd.set_option("display.max_rows", None)
+pd.set_option("display.max_columns", None)
+pd.set_option("display.width", None)
+pd.set_option("display.float_format", "{:.4f}".format)
 
 
-def generate_sample_data(num_samples: int = NUM_SAMPLES,
-                        num_features: int = NUM_FEATURES,
-                        test_size: float = TEST_SIZE) -> Tuple[pd.DataFrame, pd.DataFrame, pd.Series, pd.Series, pd.Series, pd.Series]:
+def generate_sample_data(
+    num_samples: int = NUM_SAMPLES, num_features: int = NUM_FEATURES, test_size: float = TEST_SIZE
+) -> Tuple[pd.DataFrame, pd.DataFrame, pd.Series, pd.Series, pd.Series, pd.Series]:
     """
     Generate sample regression and classification data for demonstration.
 
@@ -45,17 +44,18 @@ def generate_sample_data(num_samples: int = NUM_SAMPLES,
     # Generate features
     X = pd.DataFrame(
         np.random.rand(num_samples, num_features) * 100,
-        columns=[f'feature_{i}' for i in range(num_features)]
+        columns=[f"feature_{i}" for i in range(num_features)],
     )
 
     # Generate classification target (not used in correlation example but kept for compatibility)
-    y_class = pd.Series(np.random.choice(['A', 'B', 'C'], num_samples))
+    y_class = pd.Series(np.random.choice(["A", "B", "C"], num_samples))
 
     # Generate regression target with correlation to features
     y_reg = pd.Series(
-        np.random.rand(num_samples) * 10 +
-        X['feature_0'] * 0.5 + X['feature_1'] * 0.2 +
-        np.random.randn(num_samples) * 2
+        np.random.rand(num_samples) * 10
+        + X["feature_0"] * 0.5
+        + X["feature_1"] * 0.2
+        + np.random.randn(num_samples) * 2
     )
 
     # Split data
@@ -76,17 +76,12 @@ def setup_evaluation_config() -> Tuple[dict, dict]:
     Returns:
         Tuple of (preprocessing_config, metric_target_overrides)
     """
-    preprocessing_config = {
-        "add_polynomial_features": True,
-        "poly_degree": 2,
-        "apply_scaler": True
-    }
+    preprocessing_config = {"add_polynomial_features": True, "poly_degree": 2, "apply_scaler": True}
 
-    metric_target_overrides = {
-        "Correlation": TARGET_CORRELATION_SCORE
-    }
+    metric_target_overrides = {"Correlation": TARGET_CORRELATION_SCORE}
 
     return preprocessing_config, metric_target_overrides
+
 
 def run_correlation_evaluation() -> None:
     """
@@ -118,15 +113,14 @@ def run_correlation_evaluation() -> None:
             y_train_reg=y_train_reg,
             y_test_reg=y_test_reg,
             preprocessing_config=preprocessing_config,
-            metrics_to_evaluate=["Correlation"]
+            metrics_to_evaluate=["Correlation"],
         )
 
         logger.info("Pipeline execution completed successfully.")
 
         # Generate reports and visualizations
         runner.generate_reports_and_visualizations(
-            full_results_df=full_results_df,
-            best_models_by_metric=best_models_by_metric
+            full_results_df=full_results_df, best_models_by_metric=best_models_by_metric
         )
 
         # Display results
@@ -136,8 +130,8 @@ def run_correlation_evaluation() -> None:
         logger.error(f"Error during pipeline execution: {e}")
         raise
 
-def display_correlation_results(full_results_df: pd.DataFrame,
-                              best_models_by_metric: dict) -> None:
+
+def display_correlation_results(full_results_df: pd.DataFrame, best_models_by_metric: dict) -> None:
     """
     Display correlation evaluation results.
 
@@ -148,15 +142,21 @@ def display_correlation_results(full_results_df: pd.DataFrame,
     print("\nCorrelation Model Performance Comparison:")
     print("=" * 100)
 
-    correlation_results_df = full_results_df[full_results_df['metric_name'] == 'Correlation']
+    correlation_results_df = full_results_df[full_results_df["metric_name"] == "Correlation"]
 
     if correlation_results_df.empty:
         print("No correlation results found.")
         return
 
     # Display key columns
-    columns_to_display = ['Model', 'Type', 'Training Score', 'Testing Score',
-                        'Difference', 'Score_Difference_From_Target']
+    columns_to_display = [
+        "Model",
+        "Type",
+        "Training Score",
+        "Testing Score",
+        "Difference",
+        "Score_Difference_From_Target",
+    ]
     available_columns = [col for col in columns_to_display if col in correlation_results_df.columns]
     if available_columns:
         print(correlation_results_df[available_columns].to_string(index=False))
@@ -165,19 +165,23 @@ def display_correlation_results(full_results_df: pd.DataFrame,
     print("=" * 100)
 
     # Display best model
-    if 'Correlation' in best_models_by_metric and not best_models_by_metric['Correlation'].empty:
-        best_corr_model = best_models_by_metric['Correlation'].iloc[0]
-        target_score = best_corr_model.get('target_score', None)
+    if "Correlation" in best_models_by_metric and not best_models_by_metric["Correlation"].empty:
+        best_corr_model = best_models_by_metric["Correlation"].iloc[0]
+        target_score = best_corr_model.get("target_score", None)
         target_str = f"{target_score:.4f}" if target_score is not None else "N/A"
         print(f"\nBest Correlation Model (Target: {target_str}):")
         print(f"  Model: {best_corr_model['Model']} ({best_corr_model['Type']})")
         print(f"  Testing Score: {best_corr_model['Testing Score']:.4f}")
-        if 'Score_Difference_From_Target' in best_corr_model:
-            print(f"  Difference from Target: {best_corr_model['Score_Difference_From_Target']:.4f}")
+        if "Score_Difference_From_Target" in best_corr_model:
+            print(
+                f"  Difference from Target: {best_corr_model['Score_Difference_From_Target']:.4f}"
+            )
     else:
         print("\nNo best correlation model found.")
 
-    print("\nExecution finished. Check 'correlation_results' directory for detailed reports and plots.")
+    print(
+        "\nExecution finished. Check 'correlation_results' directory for detailed reports and plots."
+    )
 
 
 if __name__ == "__main__":

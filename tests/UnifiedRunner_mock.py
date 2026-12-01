@@ -1,25 +1,31 @@
-import pandas as pd
-import numpy as np
-import os
-import shutil
 import logging
+import os
 from typing import Optional
+
+import numpy as np
+import pandas as pd
+
+
 # Assume Accuracy is available from 'test/Accuracy_mock.py' or similar context for this mock
-class IMetric: # Redefining IMetric mock here for standalone execution context
+class IMetric:  # Redefining IMetric mock here for standalone execution context
     name: str = ""
     is_higher_better: bool = False
     weight: float = 0.0
     target_score: Optional[float] = None
+
     def calculate(self, y_true: np.ndarray, y_pred: np.ndarray) -> float:
         raise NotImplementedError
+
     def calculate_from_proba(self, y_true: np.ndarray, y_pred_proba: np.ndarray) -> float:
         raise NotImplementedError
 
-class Accuracy(IMetric): # Redefining Accuracy mock here for standalone execution context
+
+class Accuracy(IMetric):  # Redefining Accuracy mock here for standalone execution context
     name: str = "Accuracy"
     is_higher_better: bool = True
     weight: float = 1.0
     target_score: Optional[float] = 1.0
+
     def calculate(self, y_true: np.ndarray, y_pred: np.ndarray) -> float:
         y_true_list = y_true.tolist() if isinstance(y_true, np.ndarray) else y_true
         y_pred_list = y_pred.tolist() if isinstance(y_pred, np.ndarray) else y_pred
@@ -31,26 +37,50 @@ class Accuracy(IMetric): # Redefining Accuracy mock here for standalone executio
             return 0.0
         correct_predictions = sum(1 for true, pred in zip(y_true_list, y_pred_list) if true == pred)
         return correct_predictions / len(y_true_list)
+
     def calculate_from_proba(self, y_true: np.ndarray, y_pred_proba: np.ndarray) -> float:
         raise NotImplementedError
 
+
 class UnifiedRunner:
-    def __init__(self, output_base_dir="lono_results", enable_logging=False, enable_visualizations=False, target_score_overrides=None):
+    def __init__(
+        self,
+        output_base_dir="lono_results",
+        enable_logging=False,
+        enable_visualizations=False,
+        target_score_overrides=None,
+    ):
         self.output_base_dir = output_base_dir
         self.enable_logging = enable_logging
         self.enable_visualizations = enable_visualizations
-        self.target_score_overrides = target_score_overrides if target_score_overrides is not None else {}
+        self.target_score_overrides = (
+            target_score_overrides if target_score_overrides is not None else {}
+        )
         self._metric_classes = {
             "Accuracy": Accuracy,
         }
         if self.enable_logging:
-            logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
+            logging.basicConfig(
+                level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s"
+            )
             logging.info(f"Mock UnifiedRunner initialized. Output dir: {self.output_base_dir}")
         os.makedirs(self.output_base_dir, exist_ok=True)
 
-    def run_pipeline(self, X_train, X_test, y_train_class, y_test_class, y_train_reg, y_test_reg, preprocessing_config, metrics_to_evaluate):
+    def run_pipeline(
+        self,
+        X_train,
+        X_test,
+        y_train_class,
+        y_test_class,
+        y_train_reg,
+        y_test_reg,
+        preprocessing_config,
+        metrics_to_evaluate,
+    ):
         if self.enable_logging:
-            logging.info(f"\nMock UnifiedRunner: Starting pipeline execution for metrics: {metrics_to_evaluate}...")
+            logging.info(
+                f"\nMock UnifiedRunner: Starting pipeline execution for metrics: {metrics_to_evaluate}..."
+            )
 
         full_results = []
         best_models_by_metric = {}
@@ -59,11 +89,11 @@ class UnifiedRunner:
         if len(y_pred_class) > 0 and np.random.rand() > 0.3:
             idx_to_change = np.random.randint(0, len(y_pred_class))
             original_val = y_pred_class[idx_to_change]
-            possible_changes = [val for val in ['A', 'B', 'C', 'D'] if val != original_val]
+            possible_changes = [val for val in ["A", "B", "C", "D"] if val != original_val]
             if possible_changes:
                 y_pred_class[idx_to_change] = np.random.choice(possible_changes)
             else:
-                y_pred_class[idx_to_change] = 'Z'
+                y_pred_class[idx_to_change] = "Z"
 
         for metric_name in metrics_to_evaluate:
             if metric_name in self._metric_classes:
@@ -74,11 +104,13 @@ class UnifiedRunner:
                 if metric_name == "Accuracy":
                     score = metric_instance.calculate(y_test_class.tolist(), y_pred_class)
                     metric_type = "Classification"
-                
+
                 if score is not None:
                     target_score = self.target_score_overrides.get(metric_name)
-                    diff_from_target = abs(score - target_score) if target_score is not None else np.nan
-                    
+                    diff_from_target = (
+                        abs(score - target_score) if target_score is not None else np.nan
+                    )
+
                     result_entry = {
                         "Model": "MockModel",
                         "Type": metric_type,
@@ -87,16 +119,18 @@ class UnifiedRunner:
                         "Testing Score": score,
                         "Difference": "N/A",
                         "target_score": target_score,
-                        "Score_Difference_From_Target": diff_from_target
+                        "Score_Difference_From_Target": diff_from_target,
                     }
                     full_results.append(result_entry)
-                    
+
                     best_models_by_metric[metric_name] = pd.DataFrame([result_entry])
 
             else:
                 if self.enable_logging:
-                    logging.warning(f"Mock UnifiedRunner: Warning: Metric '{metric_name}' not supported in this mock runner.")
-        
+                    logging.warning(
+                        f"Mock UnifiedRunner: Warning: Metric '{metric_name}' not supported in this mock runner."
+                    )
+
         if self.enable_logging:
             logging.info("Mock UnifiedRunner: Pipeline execution complete.")
 
@@ -106,8 +140,10 @@ class UnifiedRunner:
         if self.enable_visualizations:
             report_path = os.path.join(self.output_base_dir, "mock_unified_runner_report.md")
             if self.enable_logging:
-                logging.info(f"Mock UnifiedRunner: Generating reports and visualizations to {report_path}...")
-            
+                logging.info(
+                    f"Mock UnifiedRunner: Generating reports and visualizations to {report_path}..."
+                )
+
             report_content = "# UnifiedRunner Mock Report\n\n"
             report_content += "This is a mock report generated by the UnifiedRunner. In a real scenario, this would contain detailed analyses, performance metrics, and visualizations.\n\n"
             report_content += "## Full Results\n"
@@ -120,7 +156,7 @@ class UnifiedRunner:
 
             with open(report_path, "w", encoding="utf-8") as f:
                 f.write(report_content)
-            
+
             if self.enable_logging:
                 logging.info(f"Mock report saved to {report_path}")
         else:
