@@ -1,59 +1,104 @@
-[tool.setuptools.packages.find]
-exclude = ["lono_results_*"]
+[build-system]
+requires = ["setuptools>=77", "wheel"]
+build-backend = "setuptools.build_meta"
 
 [project]
 name = "lono_libs"
-version = "1.0.0"
-description = "A lightweight and modular library for model evaluation and comparison."
+version = "2.0.0"
+description = "One thousand metrics across ten families, plus a model benchmark that ranks estimators."
 readme = "README.md"
 requires-python = ">=3.9"
 license = "MIT"
+license-files = ["LICENSE"]
 authors = [
     { name = "Kooroush Masoumi", email = "mo.s.masoumi@gmail.com" },
 ]
-keywords = ["machine-learning", "model-evaluation", "metrics", "python-library"]
+keywords = [
+    "machine-learning",
+    "model-evaluation",
+    "metrics",
+    "benchmark",
+    "classification",
+    "regression",
+    "ranking",
+    "time-series",
+]
 classifiers = [
+    "Development Status :: 5 - Production/Stable",
     "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
     "Operating System :: OS Independent",
     "Intended Audience :: Developers",
     "Intended Audience :: Science/Research",
-    "Topic :: Scientific/Engineering :: Artificial Intelligence"
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
 ]
-dependencies = [
-    "numpy>=1.20",
-    "pandas>=1.3",
+dependencies = ["numpy>=1.23"]
+
+[project.optional-dependencies]
+models = [
     "scikit-learn>=1.0",
-    "matplotlib>=3.4",
+    "pandas>=1.3",
     "scipy>=1.7",
+    "matplotlib>=3.4",
+]
+boosters = [
     "xgboost>=1.6",
     "lightgbm>=3.3",
     "catboost>=1.0",
+]
+dev = [
+    "pytest>=7.0",
+    "pytest-cov>=4.1",
+    "scikit-learn>=1.0",
+    "scipy>=1.7",
+    "pandas>=1.3",
+    "ruff>=0.9",
+    "build>=1.0",
+]
+docs = [
+    "sphinx>=7.0",
+    "sphinx-rtd-theme>=1.3",
+    "myst-parser>=2.0",
+]
+all = [
+    "lono_libs[models,boosters]",
 ]
 
 [project.urls]
 Homepage = "https://github.com/supremeloki/lono_libs"
 Repository = "https://github.com/supremeloki/lono_libs"
 Issues = "https://github.com/supremeloki/lono_libs/issues"
+Changelog = "https://github.com/supremeloki/lono_libs/blob/main/CHANGELOG.md"
 
-[project.optional-dependencies]
-dev = [
-    "pytest>=7.0",
-    "pytest-cov>=4.1",
-    "ruff>=0.1",
-    "black>=23.0",
-    "mypy>=1.5",
-    "uv>=0.1",
-    "ipykernel>=6.0",
+[project.scripts]
+lono = "lono_libs.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["lono_libs*"]
+exclude = ["lono_results_*", "tests*", "examples*", "docs*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+filterwarnings = [
+    "ignore::DeprecationWarning",
 ]
 
-docs = [
-    "sphinx>=7.0",
-    "sphinx-rtd-theme>=1.3",
-    "myst-parser>=2.0",
-]
+[tool.ruff]
+line-length = 100
+target-version = "py39"
 
-test = [
-    "pytest>=7.0",
-    "pytest-cov>=4.1",
-    "coverage>=7.3",
-]
+[tool.ruff.lint]
+select = ["E", "F", "W", "I"]
+ignore = ["E501"]
+
+[tool.coverage.run]
+source = ["lono_libs"]
+omit = ["lono_libs/metrics/*"]
+
+[tool.mypy]
+python_version = "3.9"
+ignore_missing_imports = true

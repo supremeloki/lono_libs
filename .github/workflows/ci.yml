@@ -1,18 +1,76 @@
 name: ci
+
 on:
   push:
-    branches: [main]
+    branches: [main, dev]
   pull_request:
   workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  test:
+  lint:
+    name: lint
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: python -m pip install -q pytest build
-      - run: python -m pip install -q -e .
-      - run: python -m pytest -q
-      - run: python -m build
+          cache: pip
+      - run: python -m pip install -q ruff build
+      - name: ruff
+        run: |
+          ruff check .
+          ruff format --check .
+      - name: package metadata
+        run: python -m build --sdist --wheel
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/*
+
+  test:
+    name: test (py${{ matrix.python }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.9", "3.10", "3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+      - run: python -m pip install -q -e ".[dev]"
+      - name: full suite
+        run: python -m pytest -q --cov=lono_libs --cov-report=term --cov-report=xml
+      - uses: actions/upload-artifact@v4
+        if: matrix.python == '3.12'
+        with:
+          name: coverage
+          path: coverage.xml
+
+  smoke:
+    name: wheel smoke test
+    needs: lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+      - name: install the wheel in a clean environment
+        run: |
+          python -m venv /tmp/smoke
+          /tmp/smoke/bin/python -m pip install -q dist/*.whl
+          /tmp/smoke/bin/python -c "import lono_libs as l; assert len(l.list_metrics()) == 1000; print(l.accuracy([1, 0], [1, 0]))"
+          /tmp/smoke/bin/lono list | head -n 3

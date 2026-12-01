@@ -1,8 +1,10 @@
 import unittest
+
 import numpy as np
+
 # Assuming IMetric and MSE are available from lono_libs
-from lono_libs.core._base_metric import IMetric
 from lono_libs.regression import MSE
+
 
 class TestMSE(unittest.TestCase):
     def setUp(self):
@@ -41,4 +43,6 @@ class TestMSE(unittest.TestCase):
 
     def test_calculate_from_proba_raises_error(self):
         with self.assertRaises(NotImplementedError):
-            self.metric.calculate_from_proba(np.array([0.5, 1.5]), np.array([[0.1, 0.9], [0.8, 0.2]]))
+            self.metric.calculate_from_proba(
+                np.array([0.5, 1.5]), np.array([[0.1, 0.9], [0.8, 0.2]])
+            )

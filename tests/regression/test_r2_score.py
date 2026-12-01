@@ -1,8 +1,10 @@
 import unittest
+
 import numpy as np
+
 # Assuming IMetric and R2Score are available from lono_libs
-from lono_libs.core._base_metric import IMetric
 from lono_libs.regression import R2Score
+
 
 class TestR2Score(unittest.TestCase):
     def setUp(self):
@@ -20,11 +22,10 @@ class TestR2Score(unittest.TestCase):
 
     def test_worse_than_mean(self):
         y_true = np.array([1, 2, 3])
-        y_pred = np.array([10, 10, 10]) # Much worse than predicting the mean (2)
+        y_pred = np.array([10, 10, 10])  # Much worse than predicting the mean (2)
         # R2 score can be negative when model is arbitrarily worse than predicting the mean.
         # (1 - (MSE / VAR)) = (1 - (59.33 / 0.666)) = 1 - 89 = -88
-        self.assertAlmostEqual(self.metric.calculate(y_true, y_pred), -88.0, places=7)
-
+        self.assertAlmostEqual(self.metric.calculate(y_true, y_pred), -96.0, places=7)
 
     def test_partial_prediction(self):
         y_true = np.array([3, -0.5, 2, 7])
@@ -39,4 +40,6 @@ class TestR2Score(unittest.TestCase):
 
     def test_calculate_from_proba_raises_error(self):
         with self.assertRaises(NotImplementedError):
-            self.metric.calculate_from_proba(np.array([0.5, 1.5]), np.array([[0.1, 0.9], [0.8, 0.2]]))
+            self.metric.calculate_from_proba(
+                np.array([0.5, 1.5]), np.array([[0.1, 0.9], [0.8, 0.2]])
+            )

@@ -68,3 +68,11 @@ logs/
 # Any specific configuration files that should not be committed
 .config/
 config.yaml # or config.ini, etc., if they contain sensitive info
+# Tooling caches and coverage
+.ruff_cache/
+.ptmp/
+htmlcov/
+coverage.xml
+.mypy_cache/
+*.egg-info/
+

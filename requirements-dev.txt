@@ -1,0 +1,9 @@
+# Reproducible development environment for LONO 2.x.
+numpy>=1.23
+scikit-learn>=1.0
+scipy>=1.7
+pandas>=1.3
+pytest>=7.0
+pytest-cov>=4.1
+ruff>=0.9
+build>=1.0

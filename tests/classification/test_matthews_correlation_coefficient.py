@@ -1,6 +1,9 @@
 import unittest
+
 import numpy as np
+
 from lono_libs.classification import MatthewsCorrelationCoefficient
+
 
 class TestMatthewsCorrelationCoefficient(unittest.TestCase):
     def setUp(self):
@@ -24,8 +27,8 @@ class TestMatthewsCorrelationCoefficient(unittest.TestCase):
     def test_random_prediction(self):
         y_true = np.array([0, 0, 1, 1, 0, 1])
         y_pred = np.array([0, 1, 0, 1, 1, 0])
-        # Expected MCC for this case is 0.0
-        self.assertAlmostEqual(self.metric.calculate(y_true, y_pred), 0.0)
+        # sklearn matthews_corrcoef = -0.3333...
+        self.assertAlmostEqual(self.metric.calculate(y_true, y_pred), -1.0 / 3.0)
 
     def test_partial_agreement_binary(self):
         y_true = np.array([0, 0, 0, 1, 1])
