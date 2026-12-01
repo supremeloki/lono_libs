@@ -1,6 +1,9 @@
 import unittest
+
 import numpy as np
+
 from lono_libs.classification import Precision
+
 
 class TestPrecision(unittest.TestCase):
     def setUp(self):

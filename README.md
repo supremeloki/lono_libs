@@ -1,301 +1,197 @@
-# Lono Library
+# LONO — the metrics engine for machine learning
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![CI](https://github.com/supremeloki/lono_libs/actions/workflows/ci.yml/badge.svg)](https://github.com/supremeloki/lono_libs/actions/workflows/ci.yml)
+[![Python](https://img.shields.io/badge/python-3.9%2B-blue.svg)](https://www.python.org/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+[![Metrics](https://img.shields.io/badge/metrics-1000-blueviolet.svg)](docs/metrics-reference.md)
 
-A lightweight and modular Python library for comprehensive machine learning model evaluation and comparison.
+LONO started as a notebook that compared about thirty estimators over seventeen
+metrics and picked the model closest to a target. Version 2 turns that idea into
+a library you can depend on: **one thousand documented metrics in ten families**,
+a searchable registry, a model benchmark with a leaderboard, a command line
+interface and a compatibility layer for the original class-based API.
 
-## 🚀 Overview
+The core has **no dependency beyond NumPy**. scikit-learn, pandas, scipy and the
+gradient-boosting libraries are optional and only needed for the model zoo.
 
-`lono_libs` provides a streamlined framework to evaluate various classification and regression models across multiple metrics, allowing for custom metric weighting, performance reporting, and visualization. It emphasizes modularity, extensibility, and ease of use, making it ideal for MLOps workflows and research.
+## Why LONO
 
-## ✨ Features
+- **One vocabulary.** `accuracy`, `mae`, `ndcg_at_10`, `silhouette_score`,
+  `transfer_entropy_lag1` — every metric takes `(y_true, y_pred)` and returns a
+  plain `float`.
+- **Ten families, one hundred each.** Classification, regression, ranking,
+  probability, statistics, agreement, distance, information, clustering and
+  time series.
+- **Discovery built in.** Search by name or formula, inspect the exact input
+  shape a metric expects, and generate a Markdown reference from the catalog.
+- **Benchmarks that explain themselves.** `ModelBenchmark` fits a model zoo,
+  normalises every metric to 0–100 in the right direction, and ranks models by
+  the mean normalised score.
+- **No silent drift.** The suite executes all 1,000 metrics with fixtures that
+  match their declared input kind, and compares key metrics against scikit-learn
+  and scipy.
 
-- **Modular Metric Calculation:** Easily add and manage custom evaluation metrics for both classification and regression
-- **Flexible Model Evaluation:** Evaluate a wide range of models with configurable metrics and data splits
-- **Weighted Scoring:** Define custom weights for metrics to generate a composite score for model ranking
-- **Automated Reporting & Visualization:** Generate performance reports and insightful plots automatically
-- **Dependency Injection:** A robust architecture ensuring low coupling and high maintainability
+## Installation
 
-## 🚧 Structure
-
-```
-lono_libs/
-├── .flake8
-├── .gitattributes
-├── .gitignore
-├── LICENSE
-├── pyproject.toml
-├── README.md
-├── requirements.txt
-├── run_all_tests.py
-├── run_evaluation.py
-├── docs/
-│   ├── __init__.py
-│   ├── api.rst
-│   ├── conf.py
-│   ├── examples.rst
-│   ├── index.rst
-│   ├── make.bat
-│   ├── Makefile
-│   ├── metrics.rst
-│   └── quickstart_usage.rst
-├── examples/
-│   ├── __init__.py
-│   ├── example_correlation.py
-│   ├── example_multiple_metrics.py
-│   └── quick start.py
-├── lono_libs/
-│   ├── __init__.py
-│   ├── best_result.py
-│   ├── data_prep.py
-│   ├── models.py
-│   ├── reporting.py
-│   ├── summary_reports.py
-│   ├── unified_runner.py
-│   ├── visualization.py
-│   ├── classification/
-│   │   ├── __init__.py
-│   │   ├── accuracy.py
-│   │   ├── balanced_accuracy.py
-│   │   ├── cohens_kappa.py
-│   │   ├── confusion_matrix.py
-│   │   ├── f1_score.py
-│   │   ├── LogLoss.py
-│   │   ├── matthews_correlation_coefficient.py
-│   │   ├── precision.py
-│   │   ├── recall.py
-│   │   └── roc_auc.py
-│   ├── core/
-│   │   ├── __init__.py
-│   │   ├── _base_metric.py
-│   │   ├── evaluator.py
-│   │   └── scoring.py
-│   └── regression/
-│       ├── __init__.py
-│       ├── correlation.py
-│       ├── kurtosis.py
-│       ├── mae.py
-│       ├── mse.py
-│       ├── r2_score.py
-│       └── skewness.py
-└── tests/
-    ├── Accuracy_mock.py
-    ├── IMetric_mock.py
-    ├── UnifiedRunner_mock.py
-    ├── __init__.py
-    ├── test_evaluator.py
-    ├── test_unified_runner.py
-    ├── classification/
-    │   ├── __init__.py
-    │   ├── test_accuracy.py
-    │   ├── test_balanced_accuracy.py
-    │   ├── test_cohens_kappa.py
-    │   ├── test_confusion_matrix.py
-    │   ├── test_f1_score.py
-    │   ├── test_log_loss.py
-    │   ├── test_matthews_correlation_coefficient.py
-    │   ├── test_precision.py
-    │   ├── test_recall.py
-    │   └── test_roc_auc.py
-    └── regression/
-        ├── __init__.py
-        ├── test_correlation.py
-        ├── test_kurtosis.py
-        ├── test_mae.py
-        ├── test_mse.py
-        ├── test_r2_score.py
-        └── test_skewness.py
-```
-## 📦 Installation
-
-### From PyPI
 ```bash
-pip install lono_libs
-```
-
-### For Development
-```bash
-# Clone the repository
 git clone https://github.com/supremeloki/lono_libs.git
 cd lono_libs
 
-# Create and activate virtual environment
-python -m venv .venv
-# On Windows
-.venv\Scripts\activate
-# On Unix/Mac
-source .venv/bin/activate
+# Core library (NumPy only)
+pip install -e .
 
-# Install with development dependencies
-pip install -e ".[dev,test,docs]"
+# Core + scikit-learn model zoo used by ModelBenchmark
+pip install -e ".[models]"
+
+# Everything, including optional boosters
+pip install -e ".[all]"
 ```
 
-## 📋 Requirements
-
-- Python 3.9 or higher
-- Required dependencies:
-  - numpy >= 1.20
-  - pandas >= 1.3
-  - scikit-learn >= 1.0
-  - matplotlib >= 3.4
-  - scipy >= 1.7
-  - xgboost >= 1.6
-  - lightgbm >= 3.3
-  - catboost >= 1.0
-
-## 🏃 Quick Start
-
-Here's a simple example of how to use `lono_libs`:
+## Quick start
 
 ```python
-from lono_libs import Evaluator
-from lono_libs.classification import accuracy, f1_score
-from sklearn.datasets import make_classification
-from sklearn.model_selection import train_test_split
-from sklearn.ensemble import RandomForestClassifier
+import lono_libs as lono
 
-# Create sample data
-X, y = make_classification(n_samples=1000, n_features=20, n_classes=2, random_state=42)
-X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
+y_true = [0, 0, 1, 1, 1, 0, 1, 0]
+y_pred = [0, 1, 0, 1, 1, 0, 0, 0]
 
-# Train a model
-model = RandomForestClassifier(random_state=42)
-model.fit(X_train, y_train)
-
-# Create evaluator with metrics
-evaluator = Evaluator(metrics=[accuracy, f1_score])
-
-# Evaluate model
-results = evaluator.evaluate(model, X_test, y_test)
-print(results.summary())
+lono.accuracy(y_true, y_pred)  # 0.625
+lono.f1_macro(y_true, y_pred)  # 0.619...
+lono.cohens_kappa(y_true, y_pred)  # 0.25
 ```
 
-## 📊 Available Metrics
-
-### Classification Metrics
-- Accuracy
-- Precision
-- Recall
-- F1 Score
-- Balanced Accuracy
-- Cohen's Kappa
-- Matthews Correlation Coefficient
-- ROC AUC
-- Log Loss
-- Confusion Matrix
-
-### Regression Metrics
-- Mean Absolute Error (MAE)
-- Mean Squared Error (MSE)
-- R² Score
-- Correlation
-- Kurtosis
-- Skewness
-
-## ⚡ Performance Benchmarks
-
-### Evaluation Speed
-- **10,000 samples, 50 features**: ~0.15-0.25 seconds for 4 metrics
-- **Throughput**: ~40,000-65,000 samples/second
-- **Memory Usage**: Scales linearly with dataset size
-
-### Benchmark Example
-```python
-import time
-from lono_libs import Evaluator
-from lono_libs.classification import accuracy, f1_score, precision, recall
-
-# 10K samples, 50 features dataset
-evaluator = Evaluator(metrics=[accuracy, f1_score, precision, recall])
-
-start_time = time.time()
-results = evaluator.evaluate(model, X_test, y_test)
-eval_time = time.time() - start_time
-
-print(f"Evaluation completed in {eval_time:.4f} seconds")
-# Output: Evaluation completed in 0.1876 seconds
-```
-
-### System Requirements
-- **Minimum**: Python 3.9+, 4GB RAM, modern CPU
-- **Recommended**: Python 3.9+, 8GB+ RAM, multi-core CPU
-- **Optimal**: Python 3.11+, 16GB+ RAM, high-core CPU for parallel processing
-## 🔧 Usage with UnifiedRunner
-
-For comprehensive model evaluation across multiple algorithms:
+Discover metrics without reading the source:
 
 ```python
-from lono_libs import UnifiedRunner
-
-runner = UnifiedRunner(
-    output_base_dir="results",
-    enable_logging=True,
-    enable_visualizations=True
-)
-
-# Run evaluation pipeline
-results_df, best_models = runner.run_pipeline(
-    X_train=X_train,
-    X_test=X_test,
-    y_train_class=y_train_class,
-    y_test_class=y_test_class,
-    y_train_reg=None,
-    y_test_reg=None,
-    preprocessing_config={
-        "add_polynomial_features": True,
-        "poly_degree": 2,
-        "apply_scaler": True
-    },
-    metrics_to_evaluate=["Accuracy", "F1Score", "Precision", "Recall"]
-)
+lono.list_metrics("probability")[:5]
+lono.search_metrics("kappa")
+spec = lono.get_spec("roc_auc")
+spec.kind  # 'scores'
+spec.higher_is_better
+spec.formula
 ```
 
-## 🧪 Testing
+Evaluate a prediction pair with a task-aware default set:
 
-Run the full test suite:
-```bash
-python run_all_tests.py
+```python
+from lono_libs import evaluate
+
+evaluate(y_true, y_pred)  # {'accuracy': 0.625, 'f1_macro': 0.619..., ...}
 ```
 
-Or use pytest directly:
-```bash
-pytest --cov=lono_libs tests/
+Or ask for specific metrics and full metadata:
+
+```python
+from lono_libs import compare
+
+for result in compare(y_true, y_pred, metrics=["accuracy", "cohens_kappa"]):
+    print(result.name, result.value, result.higher_is_better)
 ```
 
-## 📝 Code Quality
+## Benchmark a model zoo
 
-We maintain high code quality standards:
-- `black` for code formatting
-- `ruff` for linting
-- `mypy` for type checking
+```python
+from lono_libs.evaluation import ModelBenchmark
 
-Run quality checks:
+board = ModelBenchmark(task="classification", random_state=42).run(X, y)
+
+print(board.to_markdown())
+board.best().model, board.best().score
+board.to_json("leaderboard.json")
+```
+
+Every model receives a 0–100 score per metric (min–max within the run, reversed
+for metrics where lower is better) and a composite score equal to the mean of
+those values. A model that cannot be fitted is reported as an error instead of
+aborting the run.
+
+## Command line
+
 ```bash
-black .
+lono list                        # 1000 metrics in 10 categories
+lono list distance               # one family
+lono search kappa                # name/formula search
+lono info roc_auc                # input kind, direction and formula
+lono demo --samples 500          # benchmark scikit-learn models
+lono docs docs/metrics-reference.md
+```
+
+`python -m lono_libs ...` works exactly like the `lono` entry point.
+
+## The ten families
+
+| Family | Examples | Count |
+|---|---|---|
+| Classification | accuracy, f1_macro, matthews_corrcoef, hamming_loss | 100 |
+| Regression | mae, rmse, r2_score, mape, smape | 100 |
+| Ranking | ndcg_at_10, mrr_at_10, precision_at_10, average_precision | 100 |
+| Probability | log_loss, brier_score, ece_10, crps_normal | 100 |
+| Statistics | pearson_correlation, spearman_correlation, kurtosis | 100 |
+| Agreement | cohen_kappa_raters, fleiss_kappa, icc_2_k_absolute | 100 |
+| Distance | euclidean_distance, cosine_distance, levenshtein_distance | 100 |
+| Information | mutual_information, kl_divergence, transfer_entropy_lag1 | 100 |
+| Clustering | silhouette_score, adjusted_rand_index, davies_bouldin_score | 100 |
+| Time series | ts_mae, ts_mase, ts_theil_u2, ts_dtw_distance | 100 |
+
+The generated [metric reference](docs/metrics-reference.md) lists every name,
+input kind, direction and formula.
+
+## Input kinds
+
+Each metric declares the shape it needs, so the library can validate usage and
+the test-suite can build the right fixture:
+
+`labels`, `multilabel`, `scores`, `proba`, `continuous`, `series`, `vectors`,
+`strings`, `discrete`, `ratings`, `features_labels`, `clusters`,
+`distribution_*`, `intervals` and `samples`.
+
+See `lono_libs.INPUT_KINDS` and `get_spec(name).kind`.
+
+## Backward compatibility
+
+The 1.x API still works:
+
+```python
+from lono_libs.classification import Accuracy, ROCAUC
+from lono_libs.regression import MAE, R2Score
+from lono_libs import UnifiedRunner, Evaluator
+
+Accuracy().calculate(y_true, y_pred)
+UnifiedRunner(enable_visualizations=False)
+```
+
+The old demo scripts moved to `examples/legacy/`; importing a metric module no
+longer executes a pipeline as a side effect.
+
+## Development
+
+```bash
+pip install -e ".[dev]"
+python -m pytest
 ruff check .
-mypy lono_libs
+python -m build
 ```
 
-## 📚 Documentation
+- `tests/test_catalog.py` — the 10×100 catalog contract.
+- `tests/test_contract.py` — executes every metric against its declared kind.
+- `tests/test_golden.py` — agreement with scikit-learn and scipy.
+- `tests/test_benchmark.py` — leaderboard, scoring and exports.
+- `tests/test_cli.py` — every CLI command.
 
-Build documentation locally:
-```bash
-cd docs
-make html
+## Project layout
+
+```
+lono_libs/
+├── registry.py          # registration, search, catalog contract
+├── types.py             # MetricSpec, MetricResult, categories, input kinds
+├── metrics/             # the ten families (100 metrics each)
+├── evaluation/          # registry evaluator, ModelBenchmark, reports
+├── cli.py               # `lono` command
+├── classification/      # 1.x class-based API (compatibility)
+├── regression/          # 1.x class-based API (compatibility)
+└── core/                # 1.x IMetric/Evaluator/ScoreAggregator
 ```
 
-## 🤝 Contributing
+## License
 
-We welcome contributions! Please see our [Contributing Guidelines](CONTRIBUTING.md) for details.
-
-## 📄 License
-
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
-## 👤 Author
-
-**Kooroush Masoumi** - [kooroushmasoumi@gmail.com](mailto:kooroushmasoumi@gmail.com)
-
----
-
-⭐ Star this repo if you find it useful!
+MIT — see [LICENSE](LICENSE).

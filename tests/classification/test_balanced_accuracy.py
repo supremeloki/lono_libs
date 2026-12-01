@@ -1,8 +1,11 @@
 import unittest
+
 import numpy as np
-# Assuming IMetric and BalancedAccuracy are available from lono_libs
-from lono_libs.core import IMetric
+
 from lono_libs.classification import BalancedAccuracy
+
+# Assuming IMetric and BalancedAccuracy are available from lono_libs
+
 
 class TestBalancedAccuracy(unittest.TestCase):
     def setUp(self):
@@ -60,11 +63,13 @@ class TestBalancedAccuracy(unittest.TestCase):
 
     def test_calculate_from_proba_multiclass(self):
         y_true = np.array([0, 1, 2, 0])
-        y_pred_proba = np.array([
-            [0.8, 0.1, 0.1],
-            [0.1, 0.7, 0.2],
-            [0.1, 0.1, 0.8],
-            [0.5, 0.3, 0.2] # This will be predicted as 0
-        ])
+        y_pred_proba = np.array(
+            [
+                [0.8, 0.1, 0.1],
+                [0.1, 0.7, 0.2],
+                [0.1, 0.1, 0.8],
+                [0.5, 0.3, 0.2],  # This will be predicted as 0
+            ]
+        )
         # y_pred will be [0, 1, 2, 0] -> Perfect agreement
         self.assertAlmostEqual(self.metric.calculate_from_proba(y_true, y_pred_proba), 1.0)
