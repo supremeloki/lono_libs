@@ -47,13 +47,13 @@ format:
 	ruff format .
 
 docs:
-	$(PYTHON) -m lono_libs docs docs/metrics-reference.md
+	PYTHONPATH=src $(PYTHON) -m lono_libs docs docs/metrics-reference.md
 
 build:
 	$(PYTHON) -m build
 
 demo:
-	$(PYTHON) -m lono_libs demo
+	PYTHONPATH=src $(PYTHON) -m lono_libs demo
 
 clean:
 	rm -rf build dist *.egg-info .pytest_cache .ruff_cache .coverage htmlcov

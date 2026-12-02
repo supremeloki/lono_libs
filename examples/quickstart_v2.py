@@ -1,7 +1,8 @@
 """LONO 2.x quickstart.
 
-Run from the repository root:
+Install the package first, then run from the repository root:
 
+    pip install -e .
     python examples/quickstart_v2.py
 
 The first half only needs NumPy.  The benchmark half needs the ``models`` extra

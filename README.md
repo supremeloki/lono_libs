@@ -181,7 +181,7 @@ python -m build
 ## Project layout
 
 ```
-lono_libs/
+src/lono_libs/
 ├── registry.py          # registration, search, catalog contract
 ├── types.py             # MetricSpec, MetricResult, categories, input kinds
 ├── metrics/             # the ten families (100 metrics each)
@@ -190,7 +190,14 @@ lono_libs/
 ├── classification/      # 1.x class-based API (compatibility)
 ├── regression/          # 1.x class-based API (compatibility)
 └── core/                # 1.x IMetric/Evaluator/ScoreAggregator
+
+tests/                   # catalog, contract, golden, benchmark, CLI, legacy
+examples/                # runnable examples, 1.x scripts in examples/legacy/
+docs/                    # Sphinx sources and the generated metric reference
 ```
+
+The package uses the standard `src/` layout, so tests and examples always
+import the installed distribution rather than the working tree.
 
 ## License
 

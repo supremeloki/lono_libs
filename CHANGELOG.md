@@ -41,6 +41,8 @@ backed by a single registry.
 
 ### Changed
 
+- **Adopted the `src/` layout** so tests exercise the installed package, not the
+  working directory.
 - **Core dependencies reduced to NumPy.** scikit-learn, pandas, scipy,
   matplotlib, xgboost, lightgbm and catboost are optional extras; importing
   `lono_libs` no longer requires them.
