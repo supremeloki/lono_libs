@@ -5,9 +5,8 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Metrics](https://img.shields.io/badge/metrics-1000-43e3a3.svg)](docs/metrics-reference.md)
 
-<p align="center">
-  <img src="docs/dashboard.gif" width="900" alt="Animated LONO dashboard: 1,000 metrics in ten families, 2,208 tests, 17/17 notebook sections, 595 higher-is-better and 405 lower-is-better metrics">
-</p>
+[Open the interactive dashboard](https://supremeloki.github.io/lono_libs/) — explore the registry, compare metric families, inspect input contracts and search the complete catalog. The static site is published by the GitHub Pages workflow after it is enabled for the repository.
+
 
 LONO started as a notebook that compared about thirty estimators over seventeen
 metrics and picked the model closest to a target. Version 2 turns that idea into
