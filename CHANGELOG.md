@@ -4,10 +4,11 @@ All notable changes to `lono_libs` are documented here.  The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [2.1.0] - 2026-12-02
+## [2.0.0] - 2026-12-02
 
-Closes the two gaps found when the 1,000-metric catalog was compared, section by
-section, with the source notebook.
+The 2.x line rebuilds LONO from a notebook into a library with a stable,
+documented catalog.  The 1.x class API keeps working, but every code path is now
+backed by a single registry.
 
 ### Added
 
@@ -17,22 +18,6 @@ section, with the source notebook.
   reference for `Kurtosis`/`Skewness`, ratio elsewhere), the six weighting
   schemes, `Mean_Score`/`Best_Score`, `rank()`, spider plots with a reference
   ring, `print_results` and `print_best_metrics`.
-
-### Fixed
-
-- **`MatthewsCorrelationCoefficient` for more than two classes.** The class used
-  to average the one-vs-rest MCC of each class; it now uses the general
-  confusion-matrix formula (the one scikit-learn and the registry version
-  already used). On 300 random multiclass samples the two disagreed every time,
-  by up to 0.052.
-
-## [2.0.0] - 2026-12-02
-
-The 2.x line rebuilds LONO from a notebook into a library with a stable,
-documented catalog.  The 1.x class API keeps working, but every code path is now
-backed by a single registry.
-
-### Added
 
 - **1,000 registered metrics across ten families** — classification,
   regression, ranking, probability, statistics, agreement, distance,
@@ -89,7 +74,10 @@ backed by a single registry.
   `(k, k)` table otherwise.
 - `LogLoss` and `ROCAUC` agree with scikit-learn for binary and multiclass
   inputs, including multiclass OvR macro averaging.
-- `MatthewsCorrelationCoefficient` matches `sklearn.metrics.matthews_corrcoef`.
+- `MatthewsCorrelationCoefficient` matches `sklearn.metrics.matthews_corrcoef` for
+  binary and, since the general confusion-matrix formula replaced the
+  one-vs-rest average, for any number of classes (300/300 random multiclass
+  samples now agree exactly).
 - `np.trapz` (removed in NumPy 2) replaced with `np.trapezoid`.
 - `ModelBenchmark` no longer feeds labels to probability metrics or
   probabilities to label metrics.

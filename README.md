@@ -5,6 +5,10 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Metrics](https://img.shields.io/badge/metrics-1000-blueviolet.svg)](docs/metrics-reference.md)
 
+<p align="center">
+  <img src="docs/dashboard.svg" width="900" alt="lono_libs dashboard: 1,000 metrics in ten families, 2,208 tests, all 17 notebook sections at 10/10">
+</p>
+
 LONO started as a notebook that compared about thirty estimators over seventeen
 metrics and picked the model closest to a target. Version 2 turns that idea into
 a library you can depend on: **one thousand documented metrics in ten families**,
