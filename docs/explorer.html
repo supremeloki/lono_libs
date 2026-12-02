@@ -1,0 +1,585 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080d0b">
+  <meta name="description" content="Explore LONO's searchable registry of machine-learning metrics, input contracts and evaluation directions.">
+  <title>LONO — Metrics, made legible</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg:#080d0b; --surface:#0e1712; --surface-2:#111d16; --surface-3:#15231a;
+      --line:rgba(171,207,185,.12); --line-2:rgba(171,207,185,.22);
+      --ink:#edf5ef; --muted:#91a69a; --faint:#61766a;
+      --mint:#65e6ad; --cyan:#66d5ed; --blue:#8aaeff; --amber:#f1c16b; --coral:#ff947c;
+      --radius:17px; --mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace;
+      --sans:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+    }
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth;scroll-padding-top:95px}
+    body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 84% -12%,rgba(55,150,105,.16),transparent 36rem),radial-gradient(ellipse at 10% 34%,rgba(29,86,63,.09),transparent 28rem),var(--bg);color:var(--ink);font:14px/1.55 var(--sans);overflow-x:hidden}
+    body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.18;background-image:linear-gradient(rgba(132,171,148,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(132,171,148,.035) 1px,transparent 1px);background-size:42px 42px;mask-image:linear-gradient(to bottom,#000,transparent 78%)}
+    button,input,select{font:inherit} button,a{ -webkit-tap-highlight-color:transparent } button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--mint);outline-offset:3px}
+    a{color:inherit;text-decoration:none}.icon{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto}
+    .icon-library{position:absolute;width:0;height:0;overflow:hidden}
+    .layout{min-height:100vh;display:grid;grid-template-columns:238px minmax(0,1fr)}
+    .sidebar{position:sticky;top:0;height:100vh;padding:24px 15px 17px;display:flex;flex-direction:column;border-right:1px solid var(--line);background:rgba(8,14,11,.76);backdrop-filter:blur(22px);z-index:30}
+    .brand{display:flex;align-items:center;gap:11px;padding:0 10px 29px}
+    .brand-mark{width:38px;height:38px;display:grid;place-items:center;color:var(--mint);border:1px solid rgba(101,230,173,.3);border-radius:12px;background:linear-gradient(145deg,rgba(101,230,173,.14),rgba(101,230,173,.025));box-shadow:0 0 26px rgba(101,230,173,.08),inset 0 1px rgba(255,255,255,.05)}
+    .brand-mark .icon{width:23px;height:23px}.brand-name{font-size:17px;font-weight:780;letter-spacing:.19em}.brand-sub{display:block;margin-top:1px;color:var(--faint);font:9px var(--mono);letter-spacing:.1em;text-transform:uppercase}
+    .nav-caption{padding:0 12px;margin:8px 0 9px;color:#506258;font:9px var(--mono);letter-spacing:.16em;text-transform:uppercase}
+    .nav-list{display:grid;gap:5px}.nav-link{position:relative;display:flex;align-items:center;gap:11px;min-height:42px;padding:0 12px;border:1px solid transparent;border-radius:11px;color:var(--muted);font-size:11px;font-weight:590;transition:.2s}
+    .nav-link .icon{width:16px;height:16px}.nav-link:hover{color:var(--ink);background:rgba(255,255,255,.035);transform:translateX(2px)}
+    .nav-link.active{color:var(--mint);background:linear-gradient(90deg,rgba(101,230,173,.12),rgba(101,230,173,.025));border-color:rgba(101,230,173,.13)}
+    .nav-link.active:before{content:"";position:absolute;left:-16px;top:9px;bottom:9px;width:2px;border-radius:2px;background:var(--mint);box-shadow:0 0 12px rgba(101,230,173,.7)}
+    .side-spacer{flex:1}
+    .system-card{margin:17px 3px 0;padding:13px;border:1px solid var(--line);border-radius:13px;background:linear-gradient(145deg,rgba(24,42,32,.65),rgba(12,21,16,.55))}
+    .system-head{display:flex;justify-content:space-between;color:var(--muted);font-size:10px}.live-dot{width:6px;height:6px;border-radius:50%;background:var(--mint);box-shadow:0 0 12px rgba(101,230,173,.8);animation:pulse 2.2s infinite}
+    .system-value{margin-top:8px;font:11px var(--mono)}.system-note{margin-top:3px;color:var(--faint);font-size:9px}
+    .side-footer{padding:14px 10px 0;color:#506258;font:8px var(--mono);letter-spacing:.07em}
+    main{min-width:0}.content{width:min(1520px,100%);margin:auto;padding:25px clamp(20px,3.5vw,54px) 65px}
+    .topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:45px}
+    .crumbs{display:flex;align-items:center;gap:9px;color:var(--faint);font:9px var(--mono);letter-spacing:.07em}.crumbs strong{color:var(--muted);font-weight:500}
+    .top-actions{display:flex;gap:8px}.search-shortcut,.icon-button{height:36px;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 11px;color:var(--faint);border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.025);cursor:pointer;transition:.2s}
+    .search-shortcut{min-width:220px}.search-shortcut:hover,.icon-button:hover{color:var(--mint);border-color:rgba(101,230,173,.35)}.search-shortcut span{flex:1;text-align:left;font-size:10px}
+    kbd{padding:2px 5px;color:#7e9185;border:1px solid var(--line-2);border-radius:5px;background:rgba(0,0,0,.18);font:9px var(--mono)}
+    .icon-button{width:36px;padding:0}.icon-button .icon{width:15px;height:15px}
+    .hero{position:relative;display:flex;align-items:flex-end;justify-content:space-between;gap:25px;margin-bottom:27px}
+    .hero-copy{position:relative;z-index:1;max-width:700px}.eyebrow{display:flex;align-items:center;gap:9px;color:var(--mint);font:9px var(--mono);letter-spacing:.17em;text-transform:uppercase}
+    .eyebrow:before{content:"";width:24px;height:1px;background:var(--mint);box-shadow:0 0 9px rgba(101,230,173,.6)}
+    h1{margin:14px 0 10px;font-size:clamp(35px,4.3vw,55px);line-height:1.08;letter-spacing:-.06em;font-weight:690}
+    h1 span{color:var(--mint);text-shadow:0 0 38px rgba(101,230,173,.17)}
+    .hero-description{max-width:610px;margin:0;color:var(--muted);font-size:12px;line-height:1.85}
+    .hero-meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:19px}.tag{display:inline-flex;align-items:center;gap:6px;padding:5px 9px;color:#a9b9ae;border:1px solid var(--line);border-radius:7px;background:rgba(255,255,255,.025);font:9px var(--mono)}
+    .tag .icon{width:12px;height:12px;color:var(--mint)}
+    .hero-art{position:absolute;width:min(39%,430px);height:215px;right:0;bottom:-16px;opacity:.72;pointer-events:none;mask-image:linear-gradient(90deg,transparent,black 28%)}
+    .hero-art svg{width:100%;height:100%;overflow:visible}
+    .hero-actions{display:flex;align-items:center;gap:8px;flex:0 0 auto;padding-bottom:1px}
+    .button{min-height:37px;display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:0 12px;color:var(--ink);border:1px solid var(--line-2);border-radius:9px;background:rgba(255,255,255,.035);font-size:10px;font-weight:650;cursor:pointer;white-space:nowrap;transition:transform .2s,border-color .2s,background .2s,box-shadow .2s}
+    .button:hover{transform:translateY(-2px);border-color:rgba(101,230,173,.38);background:rgba(101,230,173,.07);box-shadow:0 9px 24px rgba(0,0,0,.16)}
+    .button-primary{color:#07110b;border-color:transparent;background:linear-gradient(135deg,#8af0c2,#51d69b);box-shadow:0 7px 23px rgba(77,207,148,.14)}
+    .button-primary:hover{color:#07110b;border-color:transparent;background:linear-gradient(135deg,#a5f7d1,#67e3ac)}
+    .button .icon{width:14px;height:14px}
+    .error-banner{display:none;margin:16px 0;padding:14px 16px;color:#ffd4cb;border:1px solid rgba(255,148,124,.25);border-radius:12px;background:rgba(255,148,124,.07);font-size:10px}.error-banner.visible{display:block}.error-banner code{color:#fff1ed;font-family:var(--mono)}
+    .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px;margin-bottom:15px}
+    .stat-card{position:relative;overflow:hidden;min-height:126px;padding:16px 17px 14px;border:1px solid var(--line);border-radius:var(--radius);background:linear-gradient(145deg,rgba(19,32,25,.95),rgba(12,19,15,.91));box-shadow:inset 0 1px rgba(255,255,255,.025);transition:transform .24s,border-color .24s}
+    .stat-card:hover{transform:translateY(-3px);border-color:rgba(101,230,173,.2)}.stat-card:after{content:"";position:absolute;right:-28px;top:-34px;width:92px;height:92px;border:1px solid rgba(101,230,173,.08);border-radius:26px;transform:rotate(34deg)}
+    .stat-top{display:flex;align-items:center;justify-content:space-between;gap:7px;color:var(--muted);font-size:10px}
+    .stat-icon{width:28px;height:28px;display:grid;place-items:center;border-radius:9px;color:var(--mint);background:rgba(101,230,173,.085)}.stat-icon.cyan{color:var(--cyan);background:rgba(102,213,237,.085)}.stat-icon.blue{color:var(--blue);background:rgba(138,174,255,.085)}.stat-icon.amber{color:var(--amber);background:rgba(241,193,107,.085)}
+    .stat-icon .icon{width:15px;height:15px}.stat-value{margin-top:8px;font-size:30px;line-height:1.1;letter-spacing:-.05em;font-weight:680;font-variant-numeric:tabular-nums}.stat-foot{margin-top:6px;color:var(--faint);font-size:9px}
+    .section-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin:35px 0 14px}.section-kicker{color:var(--mint);font:9px var(--mono);letter-spacing:.16em;text-transform:uppercase}
+    h2{margin:5px 0 0;font-size:20px;line-height:1.2;letter-spacing:-.04em;font-weight:650}.section-note{color:var(--faint);font-size:9px}
+    .visual-grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(300px,.8fr);gap:12px}
+    .panel{min-width:0;border:1px solid var(--line);border-radius:var(--radius);background:linear-gradient(155deg,rgba(16,27,21,.96),rgba(10,17,13,.95));box-shadow:inset 0 1px rgba(255,255,255,.025),0 20px 65px rgba(0,0,0,.15)}
+    .panel-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:17px 18px 12px}
+    .panel-title{font-size:11px;font-weight:670;letter-spacing:-.01em}.panel-subtitle{margin-top:3px;color:var(--faint);font-size:9px}
+    .panel-badge{padding:4px 7px;color:var(--muted);border:1px solid var(--line);border-radius:6px;font:8px var(--mono);white-space:nowrap}
+    .family-list{display:grid;gap:12px;padding:3px 18px 14px}.family-row{display:grid;grid-template-columns:minmax(105px,140px) minmax(80px,1fr) 37px;align-items:center;gap:11px}
+    .family-name{min-width:0;display:flex;align-items:center;gap:8px;padding:0;color:#c7d4cb;border:0;background:transparent;font-size:9px;text-align:left;cursor:pointer}
+    .family-name:hover{color:var(--mint)}.family-name .icon{width:14px;height:14px;color:var(--family-color,var(--mint))}
+    .family-name span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.stacked-track{display:flex;height:8px;overflow:hidden;border-radius:20px;background:#18231c;box-shadow:inset 0 1px 2px rgba(0,0,0,.35)}
+    .stacked-segment{height:100%;width:0;opacity:.9;transition:width .9s cubic-bezier(.16,1,.3,1)}
+    .family-count{color:var(--muted);font:9px var(--mono);text-align:right;font-variant-numeric:tabular-nums}
+    .legend{display:flex;flex-wrap:wrap;gap:12px;padding:0 18px 16px;color:var(--faint);font-size:8px}.legend-item{display:inline-flex;align-items:center;gap:6px}.legend-dot{width:6px;height:6px;border-radius:2px;background:var(--dot)}
+    .kind-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px 17px;padding:3px 18px 17px}
+    .kind-row{min-width:0}.kind-meta{display:flex;justify-content:space-between;gap:7px;margin-bottom:5px;color:#b5c5ba;font-size:8px}
+    .kind-meta span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.kind-meta span:last-child{color:var(--faint);font:8px var(--mono)}
+    .kind-track{height:4px;overflow:hidden;border-radius:10px;background:#1a261e}.kind-fill{height:100%;width:0;border-radius:10px;background:var(--kind-color,var(--mint));transition:width 1s cubic-bezier(.16,1,.3,1)}
+    .lower-grid{display:grid;grid-template-columns:minmax(0,.93fr) minmax(0,1.07fr);gap:12px;margin-top:12px}
+    .direction-body{display:grid;grid-template-columns:117px minmax(0,1fr);align-items:center;gap:20px;padding:3px 19px 19px}
+    .donut{position:relative;width:110px;aspect-ratio:1;display:grid;place-items:center;border-radius:50%;background:conic-gradient(var(--mint) var(--higher,0deg),var(--amber) 0);box-shadow:0 0 28px rgba(101,230,173,.06);transform:rotate(-90deg)}
+    .donut:before{content:"";position:absolute;inset:9px;border:1px solid rgba(255,255,255,.045);border-radius:50%;background:#101a14}
+    .donut-center{position:relative;z-index:1;transform:rotate(90deg);text-align:center}.donut-value{font-size:21px;font-weight:680;letter-spacing:-.05em}.donut-label{color:var(--faint);font:8px var(--mono);letter-spacing:.1em}
+    .direction-rows{display:grid;gap:13px}.direction-row{display:flex;justify-content:space-between;gap:10px;align-items:center}
+    .direction-label{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:9px}.direction-marker{width:7px;height:7px;border-radius:2px;background:var(--marker)}
+    .direction-number{color:var(--ink);font:11px var(--mono);font-variant-numeric:tabular-nums}.direction-track{height:5px;margin-top:6px;overflow:hidden;border-radius:10px;background:#1b281f}
+    .direction-fill{height:100%;width:0;background:var(--marker);border-radius:10px;transition:width 1s cubic-bezier(.16,1,.3,1)}
+    .contract-body{padding:3px 18px 16px}.contract-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+    .contract-row:first-child{border-top:0}.contract-label{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:9px}.contract-label .icon{width:14px;height:14px;color:var(--mint)}
+    .contract-value{color:var(--ink);font:9px var(--mono)}.contract-status{display:inline-flex;align-items:center;gap:6px;font-size:8px;color:var(--mint)}
+    .contract-status:before{content:"";width:5px;height:5px;border-radius:50%;background:currentColor;box-shadow:0 0 8px currentColor}
+    .registry-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:14px 16px;border-bottom:1px solid var(--line)}
+    .filters{display:flex;align-items:center;gap:7px;flex-wrap:wrap}.field{height:34px;min-width:130px;padding:0 9px;color:var(--ink);border:1px solid var(--line);border-radius:8px;background:#0b130f;font-size:9px}
+    .field::placeholder{color:#5f7468}.search-field{min-width:225px;display:flex;align-items:center;gap:8px;padding-left:9px}.search-field .icon{width:13px;height:13px;color:var(--faint)}
+    .search-field input{width:100%;min-width:0;color:var(--ink);border:0;outline:0;background:transparent;font-size:9px}.search-field input:focus-visible{outline:0}
+    .table-wrap{max-width:100%;overflow:auto}table{width:100%;border-collapse:collapse;text-align:left;white-space:nowrap}
+    thead{position:sticky;top:0;z-index:1;background:#101a14}th{padding:10px 15px;color:#667b6e;border-bottom:1px solid var(--line);font:8px var(--mono);letter-spacing:.11em;text-transform:uppercase}
+    td{padding:11px 15px;color:var(--muted);border-bottom:1px solid rgba(155,194,173,.07);font-size:9px}tbody tr{transition:background .16s}tbody tr:hover{background:rgba(101,230,173,.035)}
+    .metric-link{padding:0;color:#dfeae2;border:0;background:transparent;font:620 9px var(--mono);cursor:pointer}.metric-link:hover{color:var(--mint)}
+    .pill{display:inline-flex;align-items:center;gap:5px;padding:4px 7px;color:#aabbb0;border:1px solid var(--line);border-radius:6px;background:rgba(255,255,255,.02);font-size:8px}
+    .pill.good{color:var(--mint);border-color:rgba(101,230,173,.15);background:rgba(101,230,173,.05)}.pill.low{color:var(--amber);border-color:rgba(241,193,107,.15);background:rgba(241,193,107,.05)}
+    .empty{padding:34px 18px;color:var(--muted);text-align:center;font-size:10px}
+    .table-footer{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;color:var(--faint);font:8px var(--mono)}.table-footer .button{min-height:29px;font-size:8px}
+    .quick-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.quick-card{padding:18px}
+    .quick-card p{margin:7px 0 14px;color:var(--muted);font-size:9px;line-height:1.75}
+    .code-window{overflow:hidden;border:1px solid var(--line);border-radius:11px;background:#080f0b}.code-top{display:flex;align-items:center;justify-content:space-between;padding:8px 11px;color:var(--faint);border-bottom:1px solid var(--line);font:8px var(--mono)}
+    .code-dots{display:flex;gap:4px}.code-dots i{width:5px;height:5px;border-radius:50%;background:#3c5044}
+    pre{overflow:auto;margin:0;padding:13px;color:#bde9ce;font:9px/1.8 var(--mono)}.comment{color:#61796a}
+    .inline-link{display:inline-flex;align-items:center;gap:5px;color:var(--mint);font-size:9px;font-weight:620}.inline-link:hover{color:#a1f6cf}
+    .inline-link .icon{width:11px;height:11px}
+    .footer{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:25px;margin-top:38px;border-top:1px solid var(--line);color:#607469;font:8px var(--mono)}
+    .footer a{color:#91a69a}.footer a:hover{color:var(--mint)}
+    .data-status{display:inline-flex;align-items:center;gap:7px;color:var(--muted);font-size:8px}.status-dot{width:6px;height:6px;border-radius:50%;background:var(--mint)}.status-dot.error{background:var(--coral)}
+    dialog{width:min(570px,calc(100% - 28px));max-height:min(84vh,700px);padding:0;color:var(--ink);border:1px solid var(--line-2);border-radius:17px;background:#101a14;box-shadow:0 35px 100px rgba(0,0,0,.65)}
+    dialog::backdrop{background:rgba(0,0,0,.66);backdrop-filter:blur(7px)}
+    .dialog-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;padding:19px 20px 15px;border-bottom:1px solid var(--line)}
+    .dialog-title{margin:3px 0 0;font:650 16px var(--mono);overflow-wrap:anywhere}.dialog-body{display:grid;gap:15px;padding:17px 20px 20px}
+    .detail-label{color:var(--faint);font:8px var(--mono);letter-spacing:.12em;text-transform:uppercase}
+    .detail-value{margin-top:5px;color:#dce9df;font-size:10px;line-height:1.7;overflow-wrap:anywhere}
+    .formula{padding:11px;border:1px solid var(--line);border-radius:9px;background:#09100c;color:#bde9ce;font:10px/1.7 var(--mono);overflow-wrap:anywhere}
+    .detail-tags{display:flex;flex-wrap:wrap;gap:6px}.detail-actions{display:flex;gap:7px;flex-wrap:wrap}
+    .reveal{opacity:0;transform:translateY(12px);transition:opacity .62s ease,transform .62s cubic-bezier(.2,.7,.2,1)}.reveal.in{opacity:1;transform:translateY(0)}
+    @keyframes pulse{0%,100%{opacity:.7;box-shadow:0 0 5px rgba(101,230,173,.3)}50%{opacity:1;box-shadow:0 0 13px rgba(101,230,173,.9)}}
+    @keyframes draw{to{stroke-dashoffset:0}}@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+    @media(max-width:1120px){.layout{grid-template-columns:215px minmax(0,1fr)}.visual-grid{grid-template-columns:1fr}.kind-list{grid-template-columns:repeat(3,minmax(0,1fr))}.hero-art{width:32%;opacity:.43}}
+    @media(max-width:780px){
+      .layout{display:block}.sidebar{position:sticky;top:0;width:100%;height:auto;min-height:0;padding:9px 12px 8px;display:block;border-right:0;border-bottom:1px solid var(--line);background:rgba(8,14,11,.94)}
+      .brand{display:inline-flex;padding:0 5px 7px}.brand-mark{width:30px;height:30px;border-radius:9px}.brand-mark .icon{width:18px;height:18px}.brand-name{font-size:14px}.brand-sub,.nav-caption,.side-spacer,.system-card,.side-footer{display:none}
+      .nav-list{display:flex;gap:4px;overflow-x:auto;padding:0 1px 2px;scrollbar-width:none}.nav-list::-webkit-scrollbar{display:none}
+      .nav-link{min-height:33px;flex:0 0 auto;gap:6px;padding:0 9px;font-size:8px}.nav-link .icon{width:12px;height:12px}.nav-link.active:before{left:8px;right:8px;top:auto;bottom:-8px;width:auto;height:2px}
+      .content{padding:18px 14px 42px}.topbar{margin-bottom:28px}.crumbs{font-size:8px}.search-shortcut{min-width:36px;width:36px;padding:0}.search-shortcut span,.search-shortcut kbd{display:none}
+      .hero{display:block}.hero-art{width:48%;right:-5%;bottom:-20px;opacity:.22}.hero-actions{margin-top:16px}
+      .stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.stat-card{min-height:108px;padding:12px;border-radius:14px}.stat-value{font-size:25px}
+      .section-head{margin-top:29px}.lower-grid,.quick-grid{grid-template-columns:1fr}.kind-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+      .family-list{padding-inline:12px}.family-row{grid-template-columns:minmax(95px,125px) minmax(60px,1fr) 34px;gap:8px}
+      .panel-head{padding-inline:13px}.legend{padding-inline:13px}.direction-body{grid-template-columns:100px minmax(0,1fr);gap:13px;padding-inline:13px}.donut{width:96px}
+      .registry-toolbar{align-items:stretch;padding:11px}.filters{width:100%}.search-field{flex:1 1 100%;min-width:100%}.field{min-width:0;flex:1 1 0}
+      th,td{padding-inline:11px}.footer{flex-direction:column;align-items:flex-start}
+    }
+    @media(max-width:420px){h1{font-size:34px}.kind-list{grid-template-columns:1fr}.family-row{grid-template-columns:108px minmax(56px,1fr) 31px}.hero-actions{flex-wrap:wrap}.top-actions{gap:5px}}
+    @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}.reveal{opacity:1;transform:none}}
+  </style>
+</head>
+<body>
+  <svg class="icon-library" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-orbit" viewBox="0 0 24 24"><path d="M12 3.5a8.5 8.5 0 1 0 8.5 8.5"/><path d="M12 7a5 5 0 1 0 5 5"/><path d="M12 10.2a1.8 1.8 0 1 0 1.8 1.8"/><path d="M15.5 3.5h5v5"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.6"/><path d="m16 16 4.3 4.3"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3.5 8.5 4.3-8.5 4.3-8.5-4.3L12 3.5Z"/><path d="m4 12 8 4.1 8-4.1M4 16.2l8 4.1 8-4.1"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 6h5m4 0h7M4 12h2m4 0h10M4 18h8m4 0h4"/><circle cx="11" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="14" cy="18" r="2"/></symbol>
+    <symbol id="i-activity" viewBox="0 0 24 24"><path d="M3 12h4l2.4-6 4.2 12 2.3-6H21"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 19.5V4.5M4 19.5h16"/><path d="m7 15 3.5-4 3 2.2 5-6"/></symbol>
+    <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M8 4h8v5.5a4 4 0 0 1-8 0V4Z"/><path d="M8 6H4.5v2a3.5 3.5 0 0 0 3.8 3.5M16 6h3.5v2a3.5 3.5 0 0 1-3.8 3.5M12 13.5v4M8.5 20h7M10 17.5h4"/></symbol>
+    <symbol id="i-pie" viewBox="0 0 24 24"><path d="M11 3.5a8.5 8.5 0 1 0 9.5 9.5H11V3.5Z"/><path d="M14 3.7v5.8h5.8A8.5 8.5 0 0 0 14 3.7Z"/></symbol>
+    <symbol id="i-sigma" viewBox="0 0 24 24"><path d="M18.5 4H6l7 8-7 8h12.5"/></symbol>
+    <symbol id="i-nodes" viewBox="0 0 24 24"><circle cx="6" cy="12" r="2.4"/><circle cx="18" cy="6" r="2.4"/><circle cx="18" cy="18" r="2.4"/><path d="m8.2 10.9 7.5-3.8M8.2 13.1l7.5 3.8"/></symbol>
+    <symbol id="i-ruler" viewBox="0 0 24 24"><path d="m4 17 13-13 3 3L7 20l-3-3Z"/><path d="m13.5 7.5 3 3M10.5 10.5l1.5 1.5M7.5 13.5l3 3"/></symbol>
+    <symbol id="i-network" viewBox="0 0 24 24"><circle cx="12" cy="5" r="2.3"/><circle cx="5" cy="18" r="2.3"/><circle cx="19" cy="18" r="2.3"/><path d="m10.8 7-4.5 8.8M13.2 7l4.5 8.8M7.4 18h9.2"/></symbol>
+    <symbol id="i-cluster" viewBox="0 0 24 24"><circle cx="8" cy="8" r="3.2"/><circle cx="16.5" cy="7" r="2.4"/><circle cx="15.5" cy="16" r="3.5"/><circle cx="6" cy="17" r="1.8"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.3 4.2L19 7"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="12" rx="2"/><path d="M15 8V5.5A1.5 1.5 0 0 0 13.5 4h-8A1.5 1.5 0 0 0 4 5.5v9A1.5 1.5 0 0 0 5.5 16H8"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3.5v11M7.5 10l4.5 4.5 4.5-4.5M4 18v2.5h16V18"/></symbol>
+    <symbol id="i-external" viewBox="0 0 24 24"><path d="M13 5h6v6M19 5l-9 9"/><path d="M18 13v5a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></symbol>
+    <symbol id="i-terminal" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="m7 9 3 3-3 3M13 15h4"/></symbol>
+    <symbol id="i-database" viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="8" ry="2.5"/><path d="M4 5.5v13c0 1.4 3.6 2.5 8 2.5s8-1.1 8-2.5v-13M4 12c0 1.4 3.6 2.5 8 2.5s8-1.1 8-2.5"/></symbol>
+  </svg>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <a class="brand" href="#overview" aria-label="LONO overview">
+        <span class="brand-mark"><svg class="icon"><use href="#i-orbit"/></svg></span>
+        <span><span class="brand-name">LONO</span><span class="brand-sub">metrics intelligence</span></span>
+      </a>
+      <div class="nav-caption">Workspace</div>
+      <nav class="nav-list" aria-label="Main navigation">
+        <a class="nav-link active" href="#overview"><svg class="icon"><use href="#i-grid"/></svg>Overview</a>
+        <a class="nav-link" href="#coverage"><svg class="icon"><use href="#i-chart"/></svg>Catalog coverage</a>
+        <a class="nav-link" href="#registry"><svg class="icon"><use href="#i-search"/></svg>Metric explorer</a>
+        <a class="nav-link" href="#contracts"><svg class="icon"><use href="#i-sliders"/></svg>Input contracts</a>
+        <a class="nav-link" href="#quickstart"><svg class="icon"><use href="#i-terminal"/></svg>Quick start</a>
+      </nav>
+      <div class="side-spacer"></div>
+      <div class="system-card"><div class="system-head"><span>Registry status</span><span class="live-dot"></span></div><div class="system-value" id="side-version">LONO / v2</div><div class="system-note" id="side-status">Waiting for catalog data</div></div>
+      <div class="side-footer">BUILT FOR TRUST · NOT GUESSWORK</div>
+    </aside>
+
+    <main>
+      <div class="content">
+        <header class="topbar">
+          <div class="crumbs"><span>WORKSPACE</span><span>/</span><strong>OVERVIEW</strong></div>
+          <div class="top-actions">
+            <button class="search-shortcut" id="focus-search" type="button" aria-label="Focus metric search"><svg class="icon"><use href="#i-search"/></svg><span>Search the registry</span><kbd>/</kbd></button>
+            <a class="icon-button" href="https://github.com/supremeloki/lono_libs" target="_blank" rel="noreferrer" aria-label="Open GitHub"><svg class="icon"><use href="#i-external"/></svg></a>
+          </div>
+        </header>
+
+        <section class="hero" id="overview">
+          <div class="hero-copy">
+            <div class="eyebrow">METRIC INTELLIGENCE / <span id="hero-version">V2</span></div>
+            <h1>Metrics, made <span>legible.</span></h1>
+            <p class="hero-description">One coherent registry for model evaluation. Explore the full metric catalog, understand the input contract behind every score, and see which direction means better.</p>
+            <div class="hero-meta">
+              <span class="tag"><svg class="icon"><use href="#i-check"/></svg>One source of truth</span>
+              <span class="tag"><svg class="icon"><use href="#i-database"/></svg>Registry-backed</span>
+              <span class="tag">NUMPY CORE</span>
+            </div>
+          </div>
+          <div class="hero-art" aria-hidden="true">
+            <svg viewBox="0 0 420 220" fill="none">
+              <defs><linearGradient id="trace" x1="20" y1="180" x2="390" y2="30" gradientUnits="userSpaceOnUse"><stop stop-color="#65e6ad" stop-opacity="0"/><stop offset=".55" stop-color="#65e6ad" stop-opacity=".7"/><stop offset="1" stop-color="#66d5ed" stop-opacity=".1"/></linearGradient><radialGradient id="glow"><stop stop-color="#65e6ad" stop-opacity=".2"/><stop offset="1" stop-color="#65e6ad" stop-opacity="0"/></radialGradient></defs>
+              <circle cx="275" cy="92" r="114" fill="url(#glow)"/>
+              <path d="M5 172H415M5 128H415M5 84H415M5 40H415" stroke="#91a69a" stroke-opacity=".09" stroke-dasharray="3 7"/>
+              <path d="M5 162L61 146L97 153L144 103L186 118L234 73L275 88L325 49L374 61L415 25" stroke="url(#trace)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="520" stroke-dashoffset="520" style="animation:draw 2.4s .3s cubic-bezier(.2,.7,.2,1) forwards"/>
+              <path d="M5 180C73 160 112 167 164 128S261 94 415 80" stroke="#66d5ed" stroke-opacity=".13" stroke-width="1" stroke-dasharray="4 8"/>
+              <circle cx="234" cy="73" r="4" fill="#65e6ad"/><circle cx="234" cy="73" r="10" stroke="#65e6ad" stroke-opacity=".28"/>
+              <circle cx="325" cy="49" r="3" fill="#66d5ed"/><circle cx="325" cy="49" r="8" stroke="#66d5ed" stroke-opacity=".25"/>
+              <g opacity=".48" style="animation:float 6s ease-in-out infinite"><rect x="290" y="119" width="28" height="42" rx="5" stroke="#65e6ad" stroke-opacity=".6"/><path d="M298 148v-9m7 9v-20m7 20v-13" stroke="#65e6ad" stroke-width="2" stroke-linecap="round"/></g>
+            </svg>
+          </div>
+          <div class="hero-actions">
+            <a class="button button-primary" href="#registry">Explore metrics <svg class="icon"><use href="#i-arrow"/></svg></a>
+            <a class="button" href="https://github.com/supremeloki/lono_libs/blob/main/README.md" target="_blank" rel="noreferrer">Documentation <svg class="icon"><use href="#i-external"/></svg></a>
+          </div>
+        </section>
+
+        <div class="error-banner" id="data-error" role="alert"><strong>Catalog data is unavailable.</strong> No placeholder metrics are shown. From the repository root, run <code>python docs/export_dashboard_data.py</code>, then serve the <code>docs</code> directory over HTTP.</div>
+
+        <section class="stats" aria-label="Registry summary">
+          <article class="stat-card reveal"><div class="stat-top"><span>Registered metrics</span><span class="stat-icon"><svg class="icon"><use href="#i-layers"/></svg></span></div><div class="stat-value" id="stat-metrics">—</div><div class="stat-foot">Across the full public catalog</div></article>
+          <article class="stat-card reveal"><div class="stat-top"><span>Metric families</span><span class="stat-icon cyan"><svg class="icon"><use href="#i-grid"/></svg></span></div><div class="stat-value" id="stat-families">—</div><div class="stat-foot">One consistent registry</div></article>
+          <article class="stat-card reveal"><div class="stat-top"><span>Active input kinds</span><span class="stat-icon blue"><svg class="icon"><use href="#i-sliders"/></svg></span></div><div class="stat-value" id="stat-kinds">—</div><div class="stat-foot">Declared and validated shapes</div></article>
+          <article class="stat-card reveal"><div class="stat-top"><span>Scoring directions</span><span class="stat-icon amber"><svg class="icon"><use href="#i-activity"/></svg></span></div><div class="stat-value" id="stat-directions">—</div><div class="stat-foot">Higher- and lower-is-better</div></article>
+        </section>
+
+        <div class="section-head" id="coverage"><div><div class="section-kicker">01 / THE CATALOG</div><h2>Coverage, without the noise.</h2></div><div class="section-note">Every chart is computed from registered metrics.</div></div>
+        <section class="visual-grid">
+          <article class="panel reveal">
+            <div class="panel-head"><div><div class="panel-title">Family distribution</div><div class="panel-subtitle">Metric count and input-shape mix by family</div></div><span class="panel-badge" id="family-total">— TOTAL</span></div>
+            <div class="family-list" id="family-list"><div class="empty">Loading catalog…</div></div>
+            <div class="legend" id="group-legend"></div>
+          </article>
+          <article class="panel reveal" id="contracts">
+            <div class="panel-head"><div><div class="panel-title">Input contract map</div><div class="panel-subtitle">How registered metrics expect their inputs</div></div><span class="panel-badge" id="kind-total">— KINDS</span></div>
+            <div class="kind-list" id="kind-list"><div class="empty">Loading input shapes…</div></div>
+          </article>
+        </section>
+
+        <section class="lower-grid">
+          <article class="panel reveal">
+            <div class="panel-head"><div><div class="panel-title">Scoring direction</div><div class="panel-subtitle">Optimization direction declared by each metric</div></div><span class="panel-badge">NO AMBIGUITY</span></div>
+            <div class="direction-body"><div class="donut" id="direction-donut"><div class="donut-center"><div class="donut-value" id="direction-percent">—</div><div class="donut-label">HIGHER</div></div></div><div class="direction-rows" id="direction-rows"></div></div>
+          </article>
+          <article class="panel reveal">
+            <div class="panel-head"><div><div class="panel-title">Catalog contract</div><div class="panel-subtitle">Structural guarantees derived from the registry</div></div><span class="panel-badge">LIVE CHECK</span></div>
+            <div class="contract-body" id="contract-body"></div>
+          </article>
+        </section>
+
+        <div class="section-head" id="registry"><div><div class="section-kicker">02 / DISCOVERY</div><h2>Find the right metric.</h2></div><div class="data-status" id="data-status"><span class="status-dot"></span><span>Awaiting registry</span></div></div>
+        <section class="panel reveal">
+          <div class="registry-toolbar">
+            <div class="filters">
+              <label class="search-field field" for="metric-search"><svg class="icon"><use href="#i-search"/></svg><input id="metric-search" type="search" placeholder="Search names, formulas, tags…" autocomplete="off"></label>
+              <select id="family-filter" class="field" aria-label="Filter by family"><option value="">All families</option></select>
+              <select id="kind-filter" class="field" aria-label="Filter by input kind"><option value="">All input kinds</option></select>
+              <select id="direction-filter" class="field" aria-label="Filter by direction"><option value="">Any direction</option><option value="higher">Higher is better</option><option value="lower">Lower is better</option></select>
+            </div>
+            <button class="button" id="export-csv" type="button"><svg class="icon"><use href="#i-download"/></svg>Export CSV</button>
+          </div>
+          <div class="table-wrap"><table><thead><tr><th>Metric</th><th>Family</th><th>Input kind</th><th>Direction</th><th>Tier</th></tr></thead><tbody id="metric-rows"><tr><td colspan="5" class="empty">Loading registry…</td></tr></tbody></table></div>
+          <div class="table-footer"><span id="result-count">0 metrics</span><button class="button" id="show-more" type="button" hidden>Show more</button></div>
+        </section>
+
+        <div class="section-head" id="quickstart"><div><div class="section-kicker">03 / GET STARTED</div><h2>From registry to evaluation.</h2></div><a class="inline-link" href="https://github.com/supremeloki/lono_libs" target="_blank" rel="noreferrer">View source <svg class="icon"><use href="#i-arrow"/></svg></a></div>
+        <section class="quick-grid">
+          <article class="panel quick-card reveal"><div class="panel-title">Install the core</div><p>Start with the NumPy-only core. Add model extras only when your workflow needs them.</p><div class="code-window"><div class="code-top"><span>TERMINAL</span><span class="code-dots"><i></i><i></i><i></i></span></div><pre>pip install lono_libs</pre></div></article>
+          <article class="panel quick-card reveal"><div class="panel-title">Inspect a metric contract</div><p>Look up the exact input kind, formula and optimization direction before scoring.</p><div class="code-window"><div class="code-top"><span>PYTHON</span><button class="inline-link" id="copy-snippet" type="button">Copy <svg class="icon"><use href="#i-copy"/></svg></button></div><pre><span class="comment"># Inspect a registered metric</span>
+from lono_libs import get_spec
+
+spec = get_spec("roc_auc")
+print(spec.kind, spec.formula)
+print(spec.higher_is_better)</pre></div></article>
+        </section>
+
+        <footer class="footer"><span>LONO · METRICS ENGINE FOR MACHINE LEARNING</span><span><span id="generated-at">Registry snapshot</span> · <a href="https://github.com/supremeloki/lono_libs" target="_blank" rel="noreferrer">GitHub <svg class="icon" style="width:10px;height:10px;vertical-align:-2px"><use href="#i-arrow"/></svg></a></span></footer>
+      </div>
+    </main>
+  </div>
+
+  <dialog id="metric-dialog" aria-labelledby="dialog-title">
+    <div class="dialog-head"><div><div class="section-kicker" id="dialog-family">METRIC</div><div class="dialog-title" id="dialog-title"></div></div><button class="icon-button" id="dialog-close" type="button" aria-label="Close details">×</button></div>
+    <div class="dialog-body">
+      <div><div class="detail-label">Formula</div><div class="formula" id="dialog-formula"></div></div>
+      <div class="detail-actions"><span class="tag" id="dialog-kind"></span><span class="tag" id="dialog-direction"></span><span class="tag" id="dialog-tier"></span></div>
+      <div id="dialog-notes-wrap"><div class="detail-label">Notes</div><div class="detail-value" id="dialog-notes"></div></div>
+      <div id="dialog-tags-wrap"><div class="detail-label">Tags</div><div class="detail-tags" id="dialog-tags"></div></div>
+      <div class="detail-actions"><button class="button button-primary" id="copy-metric-snippet" type="button"><svg class="icon"><use href="#i-copy"/></svg>Copy lookup snippet</button></div>
+    </div>
+  </dialog>
+
+  <script>
+    "use strict";
+    const GROUPS = [
+      {id:"numeric",label:"Numeric",color:"#65e6ad"},
+      {id:"labels",label:"Labels & clusters",color:"#66d5ed"},
+      {id:"scores",label:"Scores & ratings",color:"#f1c16b"},
+      {id:"probability",label:"Probability",color:"#8aaeff"},
+      {id:"text",label:"Text",color:"#ff947c"},
+      {id:"other",label:"Other",color:"#aabbb0"}
+    ];
+    const FAMILY_ICONS = {
+      classification:"i-sliders",regression:"i-chart",ranking:"i-trophy",probability:"i-pie",
+      statistics:"i-sigma",agreement:"i-nodes",distance:"i-ruler",information:"i-network",
+      clustering:"i-cluster",timeseries:"i-activity"
+    };
+    const FAMILY_COLORS = ["#65e6ad","#66d5ed","#8aaeff","#f1c16b","#ff947c"];
+    const $ = (selector) => document.querySelector(selector);
+    let catalog = null;
+    let visibleLimit = 18;
+    let filteredMetrics = [];
+    let selectedMetric = null;
+
+    function escapeHtml(value) {
+      return String(value == null ? "" : value).replace(/[&<>"']/g, function(char) {
+        return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char];
+      });
+    }
+    function number(value) { return new Intl.NumberFormat("en-US").format(value); }
+    function icon(id) { return '<svg class="icon" aria-hidden="true"><use href="#' + id + '"></use></svg>'; }
+    function groupColor(id) { return GROUPS.find(function(group){return group.id===id;})?.color || "#aabbb0"; }
+    function groupForKind(kind) { return catalog.kinds.find(function(item){return item.name===kind;})?.group || "other"; }
+
+    function renderStats() {
+      const totals = catalog.totals;
+      $("#stat-metrics").textContent = number(totals.metrics);
+      $("#stat-families").textContent = number(totals.families);
+      $("#stat-kinds").textContent = number(totals.active_kinds);
+      $("#stat-directions").textContent = number(totals.higher_is_better + totals.lower_is_better);
+      $("#hero-version").textContent = "V" + catalog.version;
+      $("#side-version").textContent = "LONO / v" + catalog.version;
+      $("#side-status").textContent = totals.catalog_complete ? "Catalog contract verified" : "Catalog contract incomplete";
+      $("#family-total").textContent = number(totals.metrics) + " METRICS";
+      $("#kind-total").textContent = number(totals.active_kinds) + " KINDS";
+      $("#data-status").innerHTML = '<span class="status-dot"></span><span>' + number(totals.metrics) + ' registered metrics</span>';
+      $("#generated-at").textContent = "Generated " + new Date(catalog.generated_at).toLocaleString();
+    }
+
+    function renderFamilyChart() {
+      $("#family-list").innerHTML = catalog.families.map(function(family,index) {
+        const color = FAMILY_COLORS[index % FAMILY_COLORS.length];
+        const segments = GROUPS.map(function(group) {
+          const count = family.kind_counts.filter(function(kind){return groupForKind(kind.name)===group.id;})
+            .reduce(function(sum,kind){return sum+kind.count;},0);
+          if (!count || !family.count) return "";
+          const width = (count / family.count) * 100;
+          return '<span class="stacked-segment" data-width="' + width.toFixed(2) + '" style="background:' + group.color + '" title="' + escapeHtml(group.label + ": " + count) + '"></span>';
+        }).join("");
+        return '<div class="family-row">' +
+          '<button class="family-name" type="button" data-family="' + escapeHtml(family.name) + '" style="--family-color:' + color + '" title="Filter by ' + escapeHtml(family.label) + '">' +
+          icon(FAMILY_ICONS[family.name] || "i-layers") + '<span>' + escapeHtml(family.label) + '</span></button>' +
+          '<div class="stacked-track" aria-label="' + escapeHtml(family.label) + ' input mix">' + segments + '</div>' +
+          '<span class="family-count">' + number(family.count) + '</span></div>';
+      }).join("");
+      $("#family-list").querySelectorAll(".stacked-segment").forEach(function(segment){
+        requestAnimationFrame(function(){segment.style.width=segment.dataset.width+"%";});
+      });
+      $("#group-legend").innerHTML = GROUPS.filter(function(group){
+        return catalog.kinds.some(function(kind){return kind.group===group.id;});
+      }).map(function(group){
+        return '<span class="legend-item"><i class="legend-dot" style="--dot:' + group.color + '"></i>' + escapeHtml(group.label) + '</span>';
+      }).join("");
+      $("#family-list").querySelectorAll("[data-family]").forEach(function(button){
+        button.addEventListener("click",function(){
+          $("#family-filter").value=button.dataset.family; visibleLimit=18; renderTable();
+          $("#registry").scrollIntoView({behavior:"smooth",block:"start"});
+        });
+      });
+    }
+
+    function renderKindChart() {
+      const max = Math.max(1,...catalog.kinds.map(function(kind){return kind.count;}));
+      $("#kind-list").innerHTML = catalog.kinds.map(function(kind){
+        const width=(kind.count/max)*100;
+        return '<div class="kind-row"><div class="kind-meta"><span title="' + escapeHtml(kind.name) + '">' + escapeHtml(kind.label) + '</span><span>' + number(kind.count) + '</span></div>' +
+          '<div class="kind-track"><div class="kind-fill" data-width="' + width.toFixed(2) + '" style="--kind-color:' + groupColor(kind.group) + '"></div></div></div>';
+      }).join("");
+      $("#kind-list").querySelectorAll(".kind-fill").forEach(function(bar){
+        requestAnimationFrame(function(){bar.style.width=bar.dataset.width+"%";});
+      });
+    }
+
+    function renderDirection() {
+      const totals=catalog.totals;
+      const total=totals.higher_is_better+totals.lower_is_better;
+      const higher=total?(totals.higher_is_better/total)*100:0;
+      $("#direction-donut").style.setProperty("--higher",higher*3.6+"deg");
+      $("#direction-percent").textContent=Math.round(higher)+"%";
+      const rows=[
+        {label:"Higher is better",value:totals.higher_is_better,color:"#65e6ad"},
+        {label:"Lower is better",value:totals.lower_is_better,color:"#f1c16b"}
+      ];
+      $("#direction-rows").innerHTML=rows.map(function(row){
+        const width=total?(row.value/total)*100:0;
+        return '<div><div class="direction-row"><span class="direction-label"><i class="direction-marker" style="--marker:' + row.color + '"></i>' + row.label + '</span><span class="direction-number">' + number(row.value) + '</span></div>' +
+          '<div class="direction-track"><div class="direction-fill" data-width="' + width.toFixed(2) + '" style="--marker:' + row.color + '"></div></div></div>';
+      }).join("");
+      $("#direction-rows").querySelectorAll(".direction-fill").forEach(function(bar){
+        requestAnimationFrame(function(){bar.style.width=bar.dataset.width+"%";});
+      });
+    }
+
+    function renderContract() {
+      const totals=catalog.totals;
+      const rows=[
+        ["Metric count",number(totals.metrics)+" / "+number(totals.expected_metrics),totals.catalog_complete],
+        ["Family coverage",number(totals.families)+" / 10",totals.families===10],
+        ["Per-family balance","100 metrics each",catalog.families.every(function(family){return family.count===100;})],
+        ["Input declarations",number(totals.active_kinds)+" active kinds",catalog.kinds.length===totals.active_kinds]
+      ];
+      $("#contract-body").innerHTML=rows.map(function(row){
+        return '<div class="contract-row"><span class="contract-label">' + icon("i-check") + escapeHtml(row[0]) + '</span><span class="contract-value">' + escapeHtml(row[1]) + '</span>' +
+          '<span class="contract-status" style="color:' + (row[2]?"var(--mint)":"var(--coral)") + '">' + (row[2]?"PASS":"CHECK") + '</span></div>';
+      }).join("");
+    }
+
+    function populateFilters() {
+      $("#family-filter").innerHTML='<option value="">All families</option>'+catalog.families.map(function(family){
+        return '<option value="' + escapeHtml(family.name) + '">' + escapeHtml(family.label) + '</option>';
+      }).join("");
+      $("#kind-filter").innerHTML='<option value="">All input kinds</option>'+catalog.kinds.map(function(kind){
+        return '<option value="' + escapeHtml(kind.name) + '">' + escapeHtml(kind.label) + '</option>';
+      }).join("");
+    }
+
+    function renderTable() {
+      const query=$("#metric-search").value.trim().toLowerCase();
+      const family=$("#family-filter").value;
+      const kind=$("#kind-filter").value;
+      const direction=$("#direction-filter").value;
+      filteredMetrics=catalog.metrics.filter(function(metric){
+        const text=[metric.name,metric.category,metric.kind,metric.formula,metric.notes].concat(metric.tags||[]).join(" ").toLowerCase();
+        return (!query||text.includes(query))&&(!family||metric.category===family)&&(!kind||metric.kind===kind)&&
+          (!direction||(direction==="higher"?metric.higher_is_better:!metric.higher_is_better));
+      }).sort(function(a,b){return a.name.localeCompare(b.name);});
+      const visible=filteredMetrics.slice(0,visibleLimit);
+      $("#result-count").textContent=filteredMetrics.length
+        ?"Showing "+number(visible.length)+" of "+number(filteredMetrics.length)+" metrics":"0 metrics found";
+      $("#show-more").hidden=visible.length>=filteredMetrics.length;
+      if(!visible.length){
+        $("#metric-rows").innerHTML='<tr><td colspan="5" class="empty">No metrics match these filters. Try a different search or clear a filter.</td></tr>';
+        return;
+      }
+      $("#metric-rows").innerHTML=visible.map(function(metric){
+        const category=metric.category.replace("timeseries","time series");
+        const directionText=metric.higher_is_better?"Higher is better":"Lower is better";
+        return '<tr><td><button class="metric-link" type="button" data-metric="' + escapeHtml(metric.name) + '">' + escapeHtml(metric.name) + '</button></td>' +
+          '<td><span class="pill">' + escapeHtml(category) + '</span></td><td><span class="pill">' + escapeHtml(metric.kind.replace(/_/g," ")) + '</span></td>' +
+          '<td><span class="pill ' + (metric.higher_is_better?"good":"low") + '">' + directionText + '</span></td><td>' + escapeHtml(metric.tier||"core") + '</td></tr>';
+      }).join("");
+      $("#metric-rows").querySelectorAll("[data-metric]").forEach(function(button){
+        button.addEventListener("click",function(){openMetric(button.dataset.metric);});
+      });
+    }
+
+    function openMetric(name) {
+      const metric=catalog.metrics.find(function(item){return item.name===name;});
+      if(!metric)return;
+      selectedMetric=metric;
+      $("#dialog-family").textContent=metric.category.replace("timeseries","time series").toUpperCase();
+      $("#dialog-title").textContent=metric.name;
+      $("#dialog-formula").textContent=metric.formula;
+      $("#dialog-kind").textContent="Input · "+metric.kind;
+      $("#dialog-direction").textContent=metric.higher_is_better?"Higher is better":"Lower is better";
+      $("#dialog-tier").textContent="Tier · "+(metric.tier||"core");
+      $("#dialog-notes-wrap").hidden=!metric.notes;
+      $("#dialog-notes").textContent=metric.notes||"";
+      $("#dialog-tags-wrap").hidden=!(metric.tags||[]).length;
+      $("#dialog-tags").innerHTML=(metric.tags||[]).map(function(tag){return '<span class="tag">'+escapeHtml(tag)+'</span>';}).join("");
+      $("#metric-dialog").showModal();
+    }
+
+    function csvEscape(value) {
+      const text=String(value==null?"":value);
+      return '"'+text.replace(/"/g,'""')+'"';
+    }
+    function exportCsv() {
+      const columns=["name","category","kind","higher_is_better","tier","formula","tags","notes"];
+      const lines=[columns.join(",")];
+      filteredMetrics.forEach(function(metric){
+        lines.push(columns.map(function(key){return csvEscape(key==="tags"?(metric.tags||[]).join("; "):metric[key]);}).join(","));
+      });
+      const blob=new Blob(["\uFEFF"+lines.join("\r\n")],{type:"text/csv;charset=utf-8"});
+      const url=URL.createObjectURL(blob);
+      const anchor=document.createElement("a"); anchor.href=url; anchor.download="lono-metrics.csv";
+      document.body.appendChild(anchor); anchor.click(); anchor.remove(); URL.revokeObjectURL(url);
+    }
+
+    async function copyText(value,button) {
+      try {
+        await navigator.clipboard.writeText(value);
+        if(button){const original=button.innerHTML;button.textContent="Copied";setTimeout(function(){button.innerHTML=original;},1400);}
+      } catch { window.prompt("Copy this text:",value); }
+    }
+
+    function initMotion() {
+      if(window.matchMedia("(prefers-reduced-motion: reduce)").matches){
+        document.querySelectorAll(".reveal").forEach(function(node){node.classList.add("in");});
+        return;
+      }
+      const observer=new IntersectionObserver(function(entries){
+        entries.forEach(function(entry){if(entry.isIntersecting){entry.target.classList.add("in");observer.unobserve(entry.target);}});
+      },{threshold:.08});
+      document.querySelectorAll(".reveal").forEach(function(node,index){
+        node.style.transitionDelay=Math.min(index*45,240)+"ms";observer.observe(node);
+      });
+    }
+
+    async function loadDashboard() {
+      try {
+        const response=await fetch("./dashboard-data.json",{cache:"no-store"});
+        if(!response.ok)throw new Error("HTTP "+response.status);
+        const payload=await response.json();
+        if(!payload||!payload.totals||!Array.isArray(payload.metrics)||!Array.isArray(payload.families)||!Array.isArray(payload.kinds))throw new Error("Unexpected dashboard data schema");
+        if(payload.metrics.length!==payload.totals.metrics)throw new Error("Metric count does not match payload metadata");
+        catalog=payload;
+        renderStats();renderFamilyChart();renderKindChart();renderDirection();renderContract();populateFilters();renderTable();initMotion();
+      } catch(error) {
+        $("#data-error").classList.add("visible");
+        $("#data-status").innerHTML='<span class="status-dot error"></span><span>Catalog data unavailable</span>';
+        $("#side-status").textContent="Catalog data unavailable";
+        $("#metric-rows").innerHTML='<tr><td colspan="5" class="empty">Registry JSON could not be loaded. No sample data has been substituted.</td></tr>';
+        console.error("LONO dashboard could not load registry data:",error);
+      }
+    }
+
+    $("#metric-search").addEventListener("input",function(){visibleLimit=18;if(catalog)renderTable();});
+    ["family-filter","kind-filter","direction-filter"].forEach(function(id){
+      $("#"+id).addEventListener("change",function(){visibleLimit=18;if(catalog)renderTable();});
+    });
+    $("#show-more").addEventListener("click",function(){visibleLimit+=18;renderTable();});
+    $("#export-csv").addEventListener("click",function(){if(catalog)exportCsv();});
+    $("#focus-search").addEventListener("click",function(){
+      $("#registry").scrollIntoView({behavior:"smooth"});setTimeout(function(){$("#metric-search").focus();},350);
+    });
+    $("#dialog-close").addEventListener("click",function(){$("#metric-dialog").close();});
+    $("#metric-dialog").addEventListener("click",function(event){if(event.target===$("#metric-dialog"))$("#metric-dialog").close();});
+    $("#copy-metric-snippet").addEventListener("click",function(event){
+      if(selectedMetric)copyText('from lono_libs import get_spec\n\nspec = get_spec("'+selectedMetric.name+'")',event.currentTarget);
+    });
+    $("#copy-snippet").addEventListener("click",function(event){
+      copyText('from lono_libs import get_spec\n\nspec = get_spec("roc_auc")\nprint(spec.kind, spec.formula)\nprint(spec.higher_is_better)',event.currentTarget);
+    });
+    window.addEventListener("keydown",function(event){
+      const target=event.target;
+      const typing=target&&(target.isContentEditable||["INPUT","TEXTAREA","SELECT"].includes(target.tagName));
+      if(!typing&&(event.key==="/"||((event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==="k"))){
+        event.preventDefault();$("#registry").scrollIntoView({behavior:"smooth"});setTimeout(function(){$("#metric-search").focus();},350);
+      }
+      if(event.key==="Escape"&&$("#metric-dialog").open)$("#metric-dialog").close();
+    });
+    const navLinks=Array.from(document.querySelectorAll(".nav-link"));
+    const sections=navLinks.map(function(link){return document.querySelector(link.getAttribute("href"));}).filter(Boolean);
+    if("IntersectionObserver" in window){
+      const navObserver=new IntersectionObserver(function(entries){
+        entries.forEach(function(entry){
+          if(entry.isIntersecting)navLinks.forEach(function(link){link.classList.toggle("active",link.getAttribute("href")==="#"+entry.target.id);});
+        });
+      },{rootMargin:"-24% 0px -68% 0px"});
+      sections.forEach(function(section){navObserver.observe(section);});
+    }
+    loadDashboard();
+  </script>
+</body>
+</html>
