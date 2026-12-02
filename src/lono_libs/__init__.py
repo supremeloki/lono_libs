@@ -52,7 +52,7 @@ from .types import (
     UnknownMetricError,
 )
 
-__version__ = "2.0.0"
+__version__ = "2.1.0"
 
 # Importing the families registers all metrics.
 from . import metrics  # noqa: E402,F401
@@ -148,6 +148,7 @@ _LAZY = {
     "Skewness": ("regression", "Skewness"),
     "Evaluator": ("core.evaluator", "Evaluator"),
     "ScoreAggregator": ("core.scoring", "ScoreAggregator"),
+    "MetricsOptimizer": ("optimizer", "MetricsOptimizer"),
     "IMetric": ("core", "IMetric"),
     "BestResultFinder": ("best_result", "BestResultFinder"),
     "SummaryReportGenerator": ("summary_reports", "SummaryReportGenerator"),
