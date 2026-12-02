@@ -14,6 +14,8 @@ jobs:
   lint:
     name: lint
     runs-on: ubuntu-latest
+    # A hung test must fail the job, not hold a runner for GitHub's six-hour default.
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -35,6 +37,8 @@ jobs:
   test:
     name: test (py${{ matrix.python }})
     runs-on: ubuntu-latest
+    # A hung test must fail the job, not hold a runner for GitHub's six-hour default.
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -45,11 +49,11 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
           cache: pip
-      - run: python -m pip install -q -e ".[dev]"
+      - run: python -m pip install -q -e ".[dev]" pytest-timeout
       - name: full suite
         run: |
           set -o pipefail
-          python -m pytest -q --tb=short -rf --cov=lono_libs --cov-report=term --cov-report=xml 2>&1 | tee pytest.log
+          python -m pytest -q --timeout=120 --tb=short -rf --cov=lono_libs --cov-report=term --cov-report=xml 2>&1 | tee pytest.log
       - name: publish failure summary
         if: failure()
         run: |
@@ -69,6 +73,8 @@ jobs:
     name: wheel smoke test
     needs: lint
     runs-on: ubuntu-latest
+    # A hung test must fail the job, not hold a runner for GitHub's six-hour default.
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
