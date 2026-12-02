@@ -3,6 +3,7 @@
 Run from the repository root:
     python docs/export_dashboard_data.py
 """
+
 from __future__ import annotations
 
 import argparse
@@ -25,8 +26,14 @@ KIND_GROUPS = {
     "labels": {"labels", "multilabel", "features_labels", "clusters"},
     "scores": {"scores", "ratings"},
     "probability": {
-        "proba", "distribution", "distribution_real", "distribution_positive",
-        "distribution_unit", "distribution_count", "intervals", "samples",
+        "proba",
+        "distribution",
+        "distribution_real",
+        "distribution_positive",
+        "distribution_unit",
+        "distribution_count",
+        "intervals",
+        "samples",
     },
     "text": {"strings"},
 }
@@ -57,27 +64,33 @@ def build_payload() -> dict[str, Any]:
     for category in CATEGORIES:
         family_specs = [spec for spec in specs if spec.category == category]
         local_kinds = Counter(spec.kind for spec in family_specs)
-        families.append({
-            "name": category,
-            "label": category.replace("timeseries", "time series").replace("_", " ").title(),
-            "count": category_counts[category],
-            "kind_count": len(local_kinds),
-            "kind_counts": [
-                {"name": name, "count": count}
-                for name, count in sorted(local_kinds.items(), key=lambda item: (-item[1], item[0]))
-            ],
-        })
+        families.append(
+            {
+                "name": category,
+                "label": category.replace("timeseries", "time series").replace("_", " ").title(),
+                "count": category_counts[category],
+                "kind_count": len(local_kinds),
+                "kind_counts": [
+                    {"name": name, "count": count}
+                    for name, count in sorted(
+                        local_kinds.items(), key=lambda item: (-item[1], item[0])
+                    )
+                ],
+            }
+        )
 
     kinds = []
     for name, count in sorted(kind_counts.items(), key=lambda item: (-item[1], item[0])):
         group = next((key for key, members in KIND_GROUPS.items() if name in members), "other")
-        kinds.append({
-            "name": name,
-            "label": name.replace("_", " "),
-            "count": count,
-            "group": group,
-            "group_label": GROUP_LABELS.get(group, "Other"),
-        })
+        kinds.append(
+            {
+                "name": name,
+                "label": name.replace("_", " "),
+                "count": count,
+                "group": group,
+                "group_label": GROUP_LABELS.get(group, "Other"),
+            }
+        )
 
     expected_metrics = len(CATEGORIES) * 100
     complete = len(specs) == expected_metrics and all(
