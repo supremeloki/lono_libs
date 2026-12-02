@@ -250,23 +250,29 @@ class MatthewsCorrelationCoefficient(_LegacyMetric):
     target_score = 1.0
 
     def calculate(self, y_true: np.ndarray, y_pred: np.ndarray) -> float:
+        # General (multiclass included) formula used by scikit-learn:
+        # (trace(C) * n - sum(p_k * t_k)) / sqrt((n^2 - sum(p_k^2)) * (n^2 - sum(t_k^2)))
         y_true, y_pred = np.asarray(y_true), np.asarray(y_pred)
         if y_true.size == 0:
             return 0.0
-        classes = np.unique(y_true)
-        if classes.size > 2:
-            return float(np.mean([self._binary(y_true, y_pred, label) for label in classes]))
-        return self._binary(y_true, y_pred, classes.max())
-
-    def _binary(self, y_true: np.ndarray, y_pred: np.ndarray, positive) -> float:
-        tp = float(np.sum((y_true == positive) & (y_pred == positive)))
-        fp = float(np.sum((y_true != positive) & (y_pred == positive)))
-        fn = float(np.sum((y_true == positive) & (y_pred != positive)))
-        tn = float(np.sum((y_true != positive) & (y_pred != positive)))
-        denominator = np.sqrt((tp + fp) * (tp + fn) * (tn + fp) * (tn + fn))
+        labels = np.union1d(np.unique(y_true), np.unique(y_pred))
+        index = {label: position for position, label in enumerate(labels)}
+        table = np.zeros((labels.size, labels.size), dtype=float)
+        for truth, prediction in zip(y_true, y_pred):
+            table[index[truth], index[prediction]] += 1.0
+        total = table.sum()
+        if total == 0:
+            return 0.0
+        true_counts = table.sum(axis=1)
+        pred_counts = table.sum(axis=0)
+        covariance = np.trace(table) * total - float(np.dot(true_counts, pred_counts))
+        denominator = np.sqrt(
+            max(total**2 - float(np.dot(pred_counts, pred_counts)), 0.0)
+            * max(total**2 - float(np.dot(true_counts, true_counts)), 0.0)
+        )
         if denominator == 0:
             return 0.0
-        return float((tp * tn - fp * fn) / denominator)
+        return float(covariance / denominator)
 
     def calculate_from_proba(self, y_true: np.ndarray, y_pred_proba: np.ndarray) -> float:
         return self.calculate(y_true, _labels(np.asarray(y_pred_proba)))

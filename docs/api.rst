@@ -26,6 +26,13 @@ UnifiedRunner
    :undoc-members:
    :show-inheritance:
 
+Metrics Optimizer
+-----------------
+.. automodule:: lono_libs.optimizer
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
 Base Metric Interface
 ---------------------
 .. automodule:: lono_libs.core._base_metric

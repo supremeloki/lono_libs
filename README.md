@@ -100,10 +100,34 @@ board.best().model, board.best().score
 board.to_json("leaderboard.json")
 ```
 
-Every model receives a 0–100 score per metric (min–max within the run, reversed
+Every model receives a 0-100 score per metric (min-max within the run, reversed
 for metrics where lower is better) and a composite score equal to the mean of
 those values. A model that cannot be fitted is reported as an error instead of
 aborting the run.
+
+## Composite scoring (the notebook's `MetricsOptimizer`)
+
+The seven headline metrics can be folded into a single weighted score with the
+same rules as the original notebook: fixed reference values (`Accuracy` 0.98,
+`MAE` 0.01, `Kurtosis` 3.0, ...), one normalisation per metric family, and six
+weighting schemes.
+
+```python
+from lono_libs import MetricsOptimizer
+
+opt = MetricsOptimizer()
+opt.evaluate_model(y_test, model.predict(X_test), "ridge")
+opt.evaluate_model(y_test, baseline.predict(X_test), "baseline")
+
+opt.print_results()          # metric table, every scheme, top three
+opt.print_best_metrics()     # best model per metric, per scheme, overall
+opt.plot_top_models(3)       # spider plots with a reference ring
+```
+
+`MAE` and `MSE` are normalised as `1 / (1 + value / reference)`, `Kurtosis` and
+`Skewness` by distance from their reference, everything else as
+`value / reference`. Pass `legacy_accuracy=False` to score discrete
+predictions by exact agreement instead of the notebook's Pearson correlation.
 
 ## Command line
 
