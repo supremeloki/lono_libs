@@ -1,72 +1,35 @@
 # Configuration file for the Sphinx documentation builder.
-#
-# This file only contains a selection of the most common options. For a full
-# list see the documentation:
-# https://www.sphinx-doc.org/en/master/usage/configuration.html
 
-# -- Path setup --------------------------------------------------------------
-
-# If extensions (or modules to document with autodoc) are in another directory,
-# add these directories to sys.path here. If the directory is relative to the
-# documentation root, use os.path.abspath to make it absolute, like shown here.
-#
 import os
 import sys
 
-sys.path.insert(
-    0, os.path.abspath("..")
-)  # Adjust this to point to the project root where 'lono_libs' resides
-
-
-# -- Project information -----------------------------------------------------
+sys.path.insert(0, os.path.abspath(".."))
 
 project = "lono_libs"
 copyright = "2025-2026, Kooroush Masoumi"
 author = "Kooroush Masoumi"
-
-# The short X.Y version
 version = "2.0.0"
-
-# The full version, including alpha/beta/rc tags
 release = "2.0.0"
 
-
-# -- General configuration ---------------------------------------------------
-
-# Add any Sphinx extension module names here, as strings. They can be
-# extensions coming with Sphinx (named 'sphinx.ext.*') or your custom ones.
 extensions = [
-    "sphinx.ext.autodoc",  # For automatic documentation from docstrings
-    "sphinx.ext.napoleon",  # For Google/NumPy style docstrings
-    "sphinx.ext.todo",  # To-do entries
-    "sphinx.ext.viewcode",  # Link to source code
-    "sphinx.ext.autosummary",  # Generate summary tables for API
+    "sphinx.ext.autodoc",
+    "sphinx.ext.napoleon",
+    "sphinx.ext.todo",
+    "sphinx.ext.viewcode",
+    "sphinx.ext.autosummary",
 ]
 
-# Add any paths that contain templates here, relative to this directory.
-templates_path = ["_templates"]
-
-# List of patterns, relative to source directory, that match files and
-# directories to ignore when looking for source files.
-# This pattern also affects html_static_path and html_extra_path.
+templates_path = []
 exclude_patterns = ["_build", "Thumbs.db", ".DS_Store"]
 
+html_theme = "furo"
+html_static_path = []
+# Keep the standalone explorer and its generated registry payload available
+# at the documentation root, beside the Sphinx-generated pages.
+html_extra_path = ["explorer.html", "dashboard-data.json"]
 
-# -- Options for HTML output -------------------------------------------------
-
-# The theme to use for HTML and HTML Help pages.  See the documentation for
-# a list of builtin themes.
-#
-html_theme = "furo"  # A modern, clean Sphinx theme
-
-# Add any paths that contain custom static files (such as style sheets) here,
-# relative to this directory. They are copied after the builtin static files,
-# so a file named "default.css" will overwrite the builtin "default.css".
-html_static_path = ["_static"]
-
-# Napoleon settings for docstring parsing
 napoleon_google_docstring = True
-napoleon_numpy_docstring = False  # Set to True if using NumPy style docstrings
+napoleon_numpy_docstring = False
 napoleon_include_init_with_doc = True
 napoleon_include_private_with_doc = False
 napoleon_include_special_with_doc = True
