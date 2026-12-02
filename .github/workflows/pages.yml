@@ -1,0 +1,55 @@
+name: publish dashboard
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/lono_libs/**"
+      - "docs/explorer.html"
+      - "docs/export_dashboard_data.py"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install LONO
+        run: python -m pip install -q .
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+      - name: Build registry data
+        run: |
+          mkdir -p _site
+          python docs/export_dashboard_data.py --output _site/dashboard-data.json
+      - name: Assemble static dashboard
+        run: |
+          cp docs/explorer.html _site/index.html
+          cp docs/dashboard.gif _site/dashboard.gif
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
