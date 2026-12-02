@@ -3,10 +3,10 @@
 [![CI](https://github.com/supremeloki/lono_libs/actions/workflows/ci.yml/badge.svg)](https://github.com/supremeloki/lono_libs/actions/workflows/ci.yml)
 [![Python](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
-[![Metrics](https://img.shields.io/badge/metrics-1000-blueviolet.svg)](docs/metrics-reference.md)
+[![Metrics](https://img.shields.io/badge/metrics-1000-43e3a3.svg)](docs/metrics-reference.md)
 
 <p align="center">
-  <img src="docs/dashboard.png" width="900" alt="lono_libs dashboard: 1,000 metrics in ten families, 2,208 tests, all 17 notebook sections at 10/10">
+  <img src="docs/dashboard.gif" width="900" alt="Animated LONO dashboard: 1,000 metrics in ten families, 2,208 tests, 17/17 notebook sections, 595 higher-is-better and 405 lower-is-better metrics">
 </p>
 
 LONO started as a notebook that compared about thirty estimators over seventeen
