@@ -1,11 +1,10 @@
 import logging
 import os
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Tuple
 
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-from click import Tuple
 from matplotlib.patches import Patch
 
 _logger = logging.getLogger(__name__)
