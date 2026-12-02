@@ -52,7 +52,7 @@ from .types import (
     UnknownMetricError,
 )
 
-__version__ = "2.1.0"
+__version__ = "2.0.0"
 
 # Importing the families registers all metrics.
 from . import metrics  # noqa: E402,F401
