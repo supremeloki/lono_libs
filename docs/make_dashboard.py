@@ -170,10 +170,19 @@ GROUP_DEFS = [
     ("numeric", MINT, ["vectors", "continuous", "series", "discrete"]),
     ("labels & clusters", CYAN, ["labels", "multilabel", "features_labels", "clusters"]),
     ("scores & ratings", AMBER, ["scores", "ratings"]),
-    ("probability", BLUE, [
-        "proba", "distribution_real", "distribution_positive", "distribution_count",
-        "distribution_unit", "samples", "intervals",
-    ]),
+    (
+        "probability",
+        BLUE,
+        [
+            "proba",
+            "distribution_real",
+            "distribution_positive",
+            "distribution_count",
+            "distribution_unit",
+            "samples",
+            "intervals",
+        ],
+    ),
     ("text", CORAL, ["strings"]),
 ]
 GROUP_ORDER = {name: i for i, (name, _, _) in enumerate(GROUP_DEFS)}
@@ -190,9 +199,7 @@ for _family in CATEGORY_COUNTS:
         _counts.items(), key=lambda kv: (GROUP_ORDER[KIND_GROUP[kv[0]]], -kv[1])
     )
 
-GROUP_TOTALS = {
-    name: sum(KINDS[k] for k in kinds) for name, _, kinds in GROUP_DEFS
-}
+GROUP_TOTALS = {name: sum(KINDS[k] for k in kinds) for name, _, kinds in GROUP_DEFS}
 
 
 def tint(color: tuple[int, int, int], factor: float) -> tuple[int, int, int]:
@@ -263,25 +270,38 @@ def draw_catalog(d: ImageDraw.ImageDraw, p: float):
             if seg_w >= 2.6:
                 rounded(d, (x_start + 0.6, y + 3, x_start + seg_w - 0.6, y + 15), 2.2, fill=color)
             elif seg_w > 0.3:
-                d.rectangle(
-                    [px(x_start), px(y + 3), px(x_start + seg_w), px(y + 15)], fill=color
-                )
+                d.rectangle([px(x_start), px(y + 3), px(x_start + seg_w), px(y + 15)], fill=color)
 
         n = len(comp)
-        text(d, (W - M, y + 8), (f"{n} kind" if n == 1 else f"{n} kinds") if grow > 0.5 else "",
-             font(F_MONO, 9.5), FAINT, anchor="rm")
+        text(
+            d,
+            (W - M, y + 8),
+            (f"{n} kind" if n == 1 else f"{n} kinds") if grow > 0.5 else "",
+            font(F_MONO, 9.5),
+            FAINT,
+            anchor="rm",
+        )
 
-    text(d, (M, 600),
-         "each bar is one family's 100 metrics, coloured by the input shape each metric declares",
-         font(F_REG, 10), FAINT)
+    text(
+        d,
+        (M, 600),
+        "each bar is one family's 100 metrics, coloured by the input shape each metric declares",
+        font(F_REG, 10),
+        FAINT,
+    )
 
     for i, (name, color, _kinds) in enumerate(GROUP_DEFS):
         x = M + i * 168
         d.ellipse([(px(x), px(618)), (px(x + 6), px(624))], fill=color)
         text(d, (x + 11, 621), name, font(F_REG, 10), MUTED, anchor="lm")
-        text(d, (x + 11 + d.textlength(name, font=font(F_REG, 10)) / S + 7, 621),
-             str(GROUP_TOTALS[name]), font(F_MONO, 9.5), FAINT, anchor="lm")
-
+        text(
+            d,
+            (x + 11 + d.textlength(name, font=font(F_REG, 10)) / S + 7, 621),
+            str(GROUP_TOTALS[name]),
+            font(F_MONO, 9.5),
+            FAINT,
+            anchor="lm",
+        )
 
 
 def draw_kinds(d: ImageDraw.ImageDraw, p: float):
@@ -302,13 +322,26 @@ def draw_kinds(d: ImageDraw.ImageDraw, p: float):
             tip = tx0 + 190 * (v / MAX_KIND) * grow
             if grow > 0:
                 d.line([(px(tx0), px(y + 5)), (px(tip), px(y + 5))], fill=MINT_DIM, width=px(1))
-                d.ellipse([(px(tip - 2.6), px(y + 2.4)), (px(tip + 2.6), px(y + 7.6))],
-                          fill=MINT if rp > 0.5 else MINT_DIM)
-            text(d, (tx1 + 30, y + 5), str(int(round(v * grow))), font(F_MONO, 9.5),
-                 INK if grow > 0.6 else FAINT, anchor="rm")
+                d.ellipse(
+                    [(px(tip - 2.6), px(y + 2.4)), (px(tip + 2.6), px(y + 7.6))],
+                    fill=MINT if rp > 0.5 else MINT_DIM,
+                )
+            text(
+                d,
+                (tx1 + 30, y + 5),
+                str(int(round(v * grow))),
+                font(F_MONO, 9.5),
+                INK if grow > 0.6 else FAINT,
+                anchor="rm",
+            )
 
-    text(d, (M, 856), "declared per metric, so inputs are checked before a number is scored",
-         font(F_REG, 10), FAINT)
+    text(
+        d,
+        (M, 856),
+        "declared per metric, so inputs are checked before a number is scored",
+        font(F_REG, 10),
+        FAINT,
+    )
     hairline(d, 872)
 
 
@@ -324,7 +357,13 @@ def draw_direction(d: ImageDraw.ImageDraw, p: float):
     text(d, (x1, 914), f"{int(round(LOWER * grow))} lower", font(F_REG, 9.5), AMBER, anchor="rs")
     rounded(d, (x0, 920, x0 + max(hw, 4), 928), 4, fill=MINT)
     rounded(d, (x0 + hw, 920, x0 + hw + max(lw, 4), 928), 4, fill=AMBER)
-    text(d, (x0, 948), "every score is normalised to 0-100 in its better direction", font(F_REG, 9.5), FAINT)
+    text(
+        d,
+        (x0, 948),
+        "every score is normalised to 0-100 in its better direction",
+        font(F_REG, 9.5),
+        FAINT,
+    )
 
 
 def draw_parity(d: ImageDraw.ImageDraw, p: float):
@@ -351,8 +390,12 @@ def draw_gates(d: ImageDraw.ImageDraw, p: float):
         if a <= 0:
             continue
         color = MINT if a > 0.5 else MINT_DIM
-        d.line([(px(x), px(y)), (px(x + 3), px(y + 4)), (px(x + 8), px(y - 4))],
-               fill=color, width=px(1.2), joint="curve")
+        d.line(
+            [(px(x), px(y)), (px(x + 3), px(y + 4)), (px(x + 8), px(y - 4))],
+            fill=color,
+            width=px(1.2),
+            joint="curve",
+        )
         text(d, (x + 14, y + 2), g, font(F_REG, 10), INK if a > 0.4 else MUTED, anchor="ls")
     text(d, (x0, 952), "enforced on every push", font(F_REG, 9.5), FAINT)
 
