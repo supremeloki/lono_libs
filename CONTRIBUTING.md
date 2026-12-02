@@ -35,14 +35,14 @@ make build       # sdist + wheel
 
 ## The v2 architecture
 
-- `lono_libs/types.py` — `MetricSpec`, `MetricResult`, `CATEGORIES`,
+- `src/lono_libs/types.py` — `MetricSpec`, `MetricResult`, `CATEGORIES`,
   `INPUT_KINDS`, `UnknownMetricError`.
-- `lono_libs/registry.py` — registration, lookup, search, snapshots and
+- `src/lono_libs/registry.py` — registration, lookup, search, snapshots and
   `assert_catalog()`.
-- `lono_libs/metrics/<family>.py` — the ten families, 100 metrics each.
-- `lono_libs/evaluation/` — registry evaluator, `ModelBenchmark`, reports.
-- `lono_libs/cli.py` — the `lono` command.
-- `lono_libs/classification/` and `lono_libs/regression/` — the 1.x class API,
+- `src/lono_libs/metrics/<family>.py` — the ten families, 100 metrics each.
+- `src/lono_libs/evaluation/` — registry evaluator, `ModelBenchmark`, reports.
+- `src/lono_libs/cli.py` — the `lono` command.
+- `src/lono_libs/classification/` and `src/lono_libs/regression/` — the 1.x class API,
   now thin wrappers that must stay numerically identical to the registry
   versions.
 

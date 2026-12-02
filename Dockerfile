@@ -16,6 +16,9 @@ RUN python -m pip install --upgrade pip \
 
 COPY . .
 
+# Install the project itself (dependencies are already in the cached layer).
+RUN python -m pip install --no-deps -e .
+
 # Run as an unprivileged user; tests never need to write outside /app.
 RUN useradd --create-home --uid 1000 lono \
     && chown -R lono:lono /app
