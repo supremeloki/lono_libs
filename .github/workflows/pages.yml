@@ -7,6 +7,7 @@ on:
       - "src/lono_libs/**"
       - "docs/explorer.html"
       - "docs/export_dashboard_data.py"
+      - "pyproject.toml"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 
@@ -45,7 +46,6 @@ jobs:
       - name: Assemble static dashboard
         run: |
           cp docs/explorer.html _site/index.html
-          cp docs/dashboard.gif _site/dashboard.gif
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
