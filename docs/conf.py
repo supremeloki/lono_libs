@@ -19,11 +19,11 @@ extensions = [
     "sphinx.ext.autosummary",
 ]
 
-templates_path = ["_templates"]
+templates_path = []
 exclude_patterns = ["_build", "Thumbs.db", ".DS_Store"]
 
 html_theme = "furo"
-html_static_path = ["_static"]
+html_static_path = []
 # Keep the standalone explorer and its generated registry payload available
 # at the documentation root, beside the Sphinx-generated pages.
 html_extra_path = ["explorer.html", "dashboard-data.json"]
