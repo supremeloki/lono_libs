@@ -119,9 +119,9 @@ opt = MetricsOptimizer()
 opt.evaluate_model(y_test, model.predict(X_test), "ridge")
 opt.evaluate_model(y_test, baseline.predict(X_test), "baseline")
 
-opt.print_results()          # metric table, every scheme, top three
-opt.print_best_metrics()     # best model per metric, per scheme, overall
-opt.plot_top_models(3)       # spider plots with a reference ring
+opt.print_results()  # metric table, every scheme, top three
+opt.print_best_metrics()  # best model per metric, per scheme, overall
+opt.plot_top_models(3)  # spider plots with a reference ring
 ```
 
 `MAE` and `MSE` are normalised as `1 / (1 + value / reference)`, `Kurtosis` and
