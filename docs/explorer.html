@@ -341,12 +341,30 @@ print(spec.higher_is_better)</pre></div></article>
     function groupColor(id) { return GROUPS.find(function(group){return group.id===id;})?.color || "#aabbb0"; }
     function groupForKind(kind) { return catalog.kinds.find(function(item){return item.name===kind;})?.group || "other"; }
 
+    function animateCount(node, value) {
+      const target = Number(value);
+      if (!Number.isFinite(target)) { node.textContent = "—"; return; }
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        node.textContent = number(target);
+        return;
+      }
+      const start = performance.now();
+      const duration = 820;
+      function tick(now) {
+        const progress = Math.min(1, (now - start) / duration);
+        const eased = 1 - Math.pow(1 - progress, 3);
+        node.textContent = number(Math.round(target * eased));
+        if (progress < 1) requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+    }
+
     function renderStats() {
       const totals = catalog.totals;
-      $("#stat-metrics").textContent = number(totals.metrics);
-      $("#stat-families").textContent = number(totals.families);
-      $("#stat-kinds").textContent = number(totals.active_kinds);
-      $("#stat-directions").textContent = number(totals.higher_is_better + totals.lower_is_better);
+      animateCount($("#stat-metrics"), totals.metrics);
+      animateCount($("#stat-families"), totals.families);
+      animateCount($("#stat-kinds"), totals.active_kinds);
+      animateCount($("#stat-directions"), totals.higher_is_better + totals.lower_is_better);
       $("#hero-version").textContent = "V" + catalog.version;
       $("#side-version").textContent = "LONO / v" + catalog.version;
       $("#side-status").textContent = totals.catalog_complete ? "Catalog contract verified" : "Catalog contract incomplete";
@@ -491,7 +509,9 @@ print(spec.higher_is_better)</pre></div></article>
     }
 
     function csvEscape(value) {
-      const text=String(value==null?"":value);
+      let text=String(value==null?"":value);
+      // Prefix formula-like cells to reduce spreadsheet CSV injection risk.
+      if(/^[\\t\\r\\n ]*[=+\\-@]/.test(text)) text="'"+text;
       return '"'+text.replace(/"/g,'""')+'"';
     }
     function exportCsv() {
