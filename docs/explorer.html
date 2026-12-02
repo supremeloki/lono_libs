@@ -511,7 +511,7 @@ print(spec.higher_is_better)</pre></div></article>
     function csvEscape(value) {
       let text=String(value==null?"":value);
       // Prefix formula-like cells to reduce spreadsheet CSV injection risk.
-      if(/^[\\t\\r\\n ]*[=+\\-@]/.test(text)) text="'"+text;
+      if(/^\s*[=+\-@]/.test(text)) text="'"+text;
       return '"'+text.replace(/"/g,'""')+'"';
     }
     function exportCsv() {
