@@ -5,14 +5,25 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Metrics](https://img.shields.io/badge/metrics-1000-43e3a3.svg)](docs/metrics-reference.md)
 
-[Open the interactive dashboard](https://supremeloki.github.io/lono_libs/) — explore the registry, compare metric families, inspect input contracts and search the complete catalog. The static site is published by the GitHub Pages workflow after it is enabled for the repository.
+<p align="center">
+  <img src="docs/dashboard.gif" width="900" alt="Animated LONO dashboard: twelve regressors scored on the notebook's seven metrics, the best algorithm ringed in every column, six weighting schemes and one overall winner">
+</p>
 
+[Open the interactive dashboard](https://supremeloki.github.io/lono_libs/) — explore the registry, compare metric families, inspect input contracts and search the complete catalog. The static site is published by the GitHub Pages workflow after it is enabled for the repository.
 
 LONO started as a notebook that compared about thirty estimators over seventeen
 metrics and picked the model closest to a target. Version 2 turns that idea into
 a library you can depend on: **one thousand documented metrics in ten families**,
 a searchable registry, a model benchmark with a leaderboard, a command line
 interface and a compatibility layer for the original class-based API.
+
+The artwork above is not a mock-up. `docs/make_dashboard.py` calls
+`MetricsOptimizer` at build time: it fits the twelve built-in regressors on the
+notebook's synthetic split, scores every one on the seven headline metrics,
+normalises those scores against the notebook's reference values, rings the best
+algorithm in each column, then applies the six weighting schemes to name a single
+overall winner. Change a model, a metric or a reference value and the picture
+changes with it.
 
 The core has **no dependency beyond NumPy**. scikit-learn, pandas, scipy and the
 gradient-boosting libraries are optional and only needed for the model zoo.
