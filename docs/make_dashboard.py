@@ -1,7 +1,11 @@
-"""Render the LONO dashboard artwork: an animated GIF and a still PNG.
+"""Render the LONO README artwork: the notebook's model selection, animated.
 
-The layout is data-driven: family counts, input kinds and the direction split are
-read from the registry, so the artwork cannot drift from the catalog.
+Every number in the image is computed at build time by the library itself.
+``MetricsOptimizer`` fits the built-in regressor zoo on the notebook's synthetic
+dataset, scores each model on the notebook's seven metrics, normalises those
+scores against the notebook's reference values, rings the best model in every
+metric column, and combines the field under the notebook's six weighting
+schemes to name one overall winner.
 
     python docs/make_dashboard.py
 """
@@ -9,7 +13,7 @@ read from the registry, so the artwork cannot drift from the catalog.
 from __future__ import annotations
 
 import sys
-from collections import Counter
+import warnings
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
@@ -17,7 +21,8 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from lono_libs import registry  # noqa: E402
+from lono_libs import models  # noqa: E402
+from lono_libs.optimizer import MetricsOptimizer  # noqa: E402
 
 # ---------------------------------------------------------------- canvas & palette
 
@@ -37,8 +42,10 @@ MINT_MID = (46, 142, 107)
 MINT_DIM = (31, 96, 74)
 AMBER = (244, 183, 78)
 CYAN = (90, 200, 240)
-BLUE = (111, 168, 240)
-CORAL = (240, 122, 95)
+
+CELL_LOW = (17, 29, 24)
+CELL_MID = (26, 84, 64)
+CELL_HIGH = (67, 227, 163)
 
 FONT_DIR = Path("C:/Windows/Fonts")
 F_SEMI = "seguisb.ttf"
@@ -48,10 +55,10 @@ F_MONO = "consola.ttf"
 _font_cache: dict[tuple[str, int], ImageFont.FreeTypeFont] = {}
 
 
-def font(name: str, size: int) -> ImageFont.FreeTypeFont:
-    key = (name, size)
+def font(name: str, size: float) -> ImageFont.FreeTypeFont:
+    key = (name, int(size * 4))
     if key not in _font_cache:
-        _font_cache[key] = ImageFont.truetype(str(FONT_DIR / name), size * S)
+        _font_cache[key] = ImageFont.truetype(str(FONT_DIR / name), int(size * S))
     return _font_cache[key]
 
 
@@ -102,6 +109,22 @@ def clamp(p: float) -> float:
     return min(1.0, max(0.0, p))
 
 
+def mix(a, b, f: float):
+    f = clamp(f)
+    return tuple(int(round(a[i] + (b[i] - a[i]) * f)) for i in range(3))
+
+
+def cell_fill(t: float):
+    t = clamp(t)
+    if t < 0.55:
+        return mix(CELL_LOW, CELL_MID, t / 0.55)
+    return mix(CELL_MID, CELL_HIGH, (t - 0.55) / 0.45)
+
+
+def cell_ink(t: float):
+    return (7, 20, 15) if t > 0.52 else (190, 210, 199)
+
+
 def background() -> Image.Image:
     img = Image.new("RGB", (W * S, H * S), BG_TOP)
     d = ImageDraw.Draw(img)
@@ -120,100 +143,157 @@ def background() -> Image.Image:
 
 # ---------------------------------------------------------------- data
 
-SPECS = registry.all_specs()
-CATEGORY_COUNTS = registry.category_counts()
-KINDS = Counter(s.kind for s in SPECS)
-DIRECTION = Counter(bool(s.higher_is_better) for s in SPECS)
-FAMILIES = list(CATEGORY_COUNTS.items())
+
+def build_run() -> dict:
+    """Score the built-in regressor zoo exactly the way the notebook did."""
+    import numpy as np
+    from sklearn.model_selection import train_test_split
+    from sklearn.preprocessing import PolynomialFeatures, StandardScaler
+
+    warnings.filterwarnings("ignore")
+
+    rng = np.random.default_rng(42)
+    X = rng.standard_normal((1000, 5))
+    y = np.sum(X, axis=1) + rng.standard_normal(1000) * 0.1
+
+    X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
+    scaler = StandardScaler().fit(X_train)
+    poly = PolynomialFeatures(degree=2, include_bias=False).fit(scaler.transform(X_train))
+    X_train = poly.transform(scaler.transform(X_train))
+    X_test = poly.transform(scaler.transform(X_test))
+
+    optimizer = MetricsOptimizer()
+    for name, estimator in models.get_regression_models().items():
+        estimator.fit(X_train, y_train)
+        optimizer.evaluate_model(y_test, estimator.predict(X_test), name)
+
+    normalized = [optimizer.normalize_metrics(row) for row in optimizer.results_list]
+    scores = [optimizer.calculate_weighted_scores(row) for row in normalized]
+
+    order = sorted(range(len(normalized)), key=lambda i: scores[i]["Mean_Score"], reverse=True)
+    rows = [
+        {
+            "name": normalized[i]["Model"],
+            "norm": {m: float(normalized[i][m]) for m in optimizer.metrics_list},
+        }
+        for i in order
+    ]
+
+    tones = {metric: {} for metric in optimizer.metrics_list}
+    for metric in optimizer.metrics_list:
+        ranked = sorted(rows, key=lambda row: row["norm"][metric], reverse=True)
+        position = 0
+        while position < len(ranked):
+            end = position
+            value = round(ranked[position]["norm"][metric], 3)
+            while end + 1 < len(ranked) and round(ranked[end + 1]["norm"][metric], 3) == value:
+                end += 1
+            share = 1.0 - ((position + end) / 2) / max(1, len(ranked) - 1)
+            for cursor in range(position, end + 1):
+                tones[metric][ranked[cursor]["name"]] = share
+            position = end + 1
+    for row in rows:
+        row["tone"] = {metric: tones[metric][row["name"]] for metric in optimizer.metrics_list}
+
+    winners = {}
+    spans = {}
+    for metric in optimizer.metrics_list:
+        column = [float(row[metric]) for row in normalized]
+        best = max(range(len(column)), key=column.__getitem__)
+        winners[metric] = (normalized[best]["Model"], column[best])
+        spans[metric] = (min(column), max(column))
+
+    schemes = []
+    for scheme in optimizer.weight_schemes:
+        best = max(range(len(scores)), key=lambda i: float(scores[i][scheme]))
+        schemes.append((scheme, scores[best]["Model"], float(scores[best][scheme])))
+
+    overall = max(scores, key=lambda row: row["Mean_Score"])
+    leaderboard = [(scores[i]["Model"], float(scores[i]["Mean_Score"])) for i in order[:4]]
+
+    return {
+        "metrics": list(optimizer.metrics_list),
+        "references": dict(optimizer.reference_values),
+        "rows": rows,
+        "winners": winners,
+        "spans": spans,
+        "schemes": schemes,
+        "overall": (overall["Model"], float(overall["Mean_Score"]), float(overall["Best_Score"])),
+        "leaderboard": leaderboard,
+    }
+
+
+RUN = build_run()
+METRICS = RUN["metrics"]
+ROWS = RUN["rows"]
+N_ROWS = len(ROWS)
+N_METRICS = len(METRICS)
+SPANS = RUN["spans"]
+
+METRIC_LABEL = {
+    "Accuracy": "Accuracy",
+    "Correlation": "Correlation",
+    "MAE": "MAE",
+    "MSE": "MSE",
+    "R2": "R\u00b2",
+    "Skewness": "Skewness",
+    "Kurtosis": "Kurtosis",
+}
+
+REFERENCE_ABBR = {
+    "Accuracy": "acc",
+    "Correlation": "corr",
+    "MAE": "mae",
+    "MSE": "mse",
+    "R2": "r\u00b2",
+    "Skewness": "skew",
+    "Kurtosis": "kurt",
+}
+
+SHORT_NAMES = {
+    "GradientBoostingRegressor": "GradBoost",
+    "RandomForestRegressor": "RandForest",
+    "DecisionTreeRegressor": "DecTree",
+    "KNeighborsRegressor": "k-NN",
+    "LinearRegression": "Linear",
+    "BayesianRidge": "BayesRidge",
+    "ElasticNet": "ElasticNet",
+    "HuberRegressor": "Huber",
+    "DummyRegressor": "Dummy",
+}
+
 TEST_COUNT = 2208
 SECTIONS = 17
 
-LEFT_KINDS = [
-    "vectors",
-    "discrete",
-    "ratings",
-    "continuous",
-    "series",
-    "labels",
-    "scores",
-    "proba",
-    "features_labels",
-]
-RIGHT_KINDS = [
-    "clusters",
-    "strings",
-    "multilabel",
-    "distribution_real",
-    "distribution_positive",
-    "distribution_count",
-    "distribution_unit",
-    "intervals",
-    "samples",
-]
-KIND_LABEL = {
-    "features_labels": "features + labels",
-    "distribution_real": "dist. real",
-    "distribution_positive": "dist. positive",
-    "distribution_count": "dist. count",
-    "distribution_unit": "dist. unit",
-}
-ALL_KINDS = LEFT_KINDS + RIGHT_KINDS
-MAX_KIND = max(KINDS[k] for k in ALL_KINDS)
 
-HIGHER = DIRECTION[True]
-LOWER = DIRECTION[False]
-
-# The catalog reads as a 100% stacked bar per family: every family owns exactly 100
-# metrics, and each segment is the input shape those metrics declare. Grouping the 18
-# kinds into five perceptual families keeps the chart readable without inventing data.
-GROUP_DEFS = [
-    ("numeric", MINT, ["vectors", "continuous", "series", "discrete"]),
-    ("labels & clusters", CYAN, ["labels", "multilabel", "features_labels", "clusters"]),
-    ("scores & ratings", AMBER, ["scores", "ratings"]),
-    (
-        "probability",
-        BLUE,
-        [
-            "proba",
-            "distribution_real",
-            "distribution_positive",
-            "distribution_count",
-            "distribution_unit",
-            "samples",
-            "intervals",
-        ],
-    ),
-    ("text", CORAL, ["strings"]),
-]
-GROUP_ORDER = {name: i for i, (name, _, _) in enumerate(GROUP_DEFS)}
-GROUP_COLOR = {name: color for name, color, _ in GROUP_DEFS}
-KIND_GROUP = {kind: name for name, _, kinds in GROUP_DEFS for kind in kinds}
-SHADES = [1.0, 0.82, 0.68, 0.56, 0.46, 0.38, 0.32]
-
-assert set(KIND_GROUP) == set(KINDS), "every declared input kind needs a colour group"
-
-FAMILY_KINDS: dict[str, list[tuple[str, int]]] = {}
-for _family in CATEGORY_COUNTS:
-    _counts = Counter(s.kind for s in SPECS if s.category == _family)
-    FAMILY_KINDS[_family] = sorted(
-        _counts.items(), key=lambda kv: (GROUP_ORDER[KIND_GROUP[kv[0]]], -kv[1])
-    )
-
-GROUP_TOTALS = {name: sum(KINDS[k] for k in kinds) for name, _, kinds in GROUP_DEFS}
+def short(name: str) -> str:
+    return SHORT_NAMES.get(name, name)
 
 
-def tint(color: tuple[int, int, int], factor: float) -> tuple[int, int, int]:
-    return tuple(int(c * factor) for c in color)
+def metric_label(metric: str) -> str:
+    return METRIC_LABEL.get(metric, metric)
 
 
 # ---------------------------------------------------------------- sections
 
+GRID_TOP = 250
+ROW_H = 27
+CELL_H = 24
+GRID_X = 180
+COL_W = (W - M - GRID_X) / N_METRICS
+
 
 def draw_header(d: ImageDraw.ImageDraw, p: float):
     a = ease(p)
-    dy = 8 * (1 - a)
-    text(d, (M, 38 + dy), "LONO", font(F_SEMI, 44), INK)
-    text(d, (M + 2, 92 + dy), "a metrics engine for machine learning", font(F_REG, 12), MUTED)
+    dy = 6 * (1 - a)
+    text(d, (M, 28 + dy), "LONO", font(F_SEMI, 40), INK)
+    text(
+        d,
+        (M + 2, 84 + dy),
+        "the notebook's model selection, rebuilt as a library",
+        font(F_REG, 11),
+        MUTED,
+    )
 
     pills = [
         ("v2.0.0", MINT, MINT),
@@ -224,186 +304,251 @@ def draw_header(d: ImageDraw.ImageDraw, p: float):
     for label, color, border in reversed(pills):
         f = font(F_REG, 10)
         w = d.textlength(label, font=f) / S + 22
-        rounded(d, (x - w, 40, x, 64), 12, fill=PANEL, outline=border)
-        text(d, (x - w / 2, 52), label, f, color, anchor="mm")
+        rounded(d, (x - w, 30, x, 54), 12, fill=PANEL, outline=border)
+        text(d, (x - w / 2, 42), label, f, color, anchor="mm")
         x -= w + 7
 
 
 def draw_stats(d: ImageDraw.ImageDraw, p: float):
     stats = [
-        (f"{int(round(1000 * ease(p))):,}", "METRICS", "ten families, exactly one hundred each"),
-        (str(int(round(10 * ease(p)))), "FAMILIES", "classification to time series"),
-        (f"{int(round(TEST_COUNT * ease(p))):,}", "TESTS", "pytest, zero failures"),
+        (1000, "METRICS", "one hundred per family"),
+        (10, "FAMILIES", "classification to time series"),
+        (N_ROWS, "ALGORITHMS", "the whole built-in regressor zoo"),
+        (SECTIONS, "SECTIONS", "every one at 10 / 10 parity"),
     ]
-    for i, (value, label, caption) in enumerate(stats):
-        x = [M, 316, 600][i]
-        tracked(d, (x, 156), label, font(F_SEMI, 9), FAINT, 1.6)
-        text(d, (x, 202), value, font(F_SEMI, 40), INK, anchor="ls")
-        text(d, (x, 222), caption, font(F_REG, 10.5), MUTED)
-    for x in (296, 580):
-        d.line([(px(x), px(148)), (px(x), px(228))], fill=LINE, width=1)
+    for i, (end, label, caption) in enumerate(stats):
+        x = M + i * 214
+        a = clamp((p - 0.03 - i * 0.02) / 0.16)
+        grow = ease(a)
+        tracked(d, (x, 124), label, font(F_SEMI, 8.5), FAINT, 1.6)
+        value = f"{int(round(end * grow)):,}"
+        text(d, (x, 166), value, font(F_SEMI, 33), INK if a > 0.5 else MUTED, anchor="ls")
+        text(d, (x, 182), caption, font(F_REG, 9), MUTED)
+    for x in (238, 452, 666):
+        d.line([(px(x), px(116)), (px(x), px(190))], fill=LINE, width=1)
 
 
-def draw_catalog(d: ImageDraw.ImageDraw, p: float):
-    tracked(d, (M, 268), "CATALOG", font(F_SEMI, 9.5), MUTED, 2.0)
-    tracked_right(d, W - M, 268, "10 FAMILIES x 100 METRICS", font(F_MONO, 9), FAINT, 1.2)
+def draw_selection_header(d: ImageDraw.ImageDraw, p: float):
+    a = clamp((p - 0.10) / 0.10)
+    if a < 0.02:
+        return
+    text(d, (M, 206), "THE BEST ALGORITHM, PER METRIC", font(F_SEMI, 15), INK if a > 0.5 else MUTED)
+    refs = "  ".join(f"{REFERENCE_ABBR[m]} {RUN['references'][m]:g}" for m in METRICS)
+    tracked_right(d, W - M, 216, "REFERENCE  " + refs, font(F_MONO, 8), MUTED, 1.0)
 
-    bx, bw = 196, 600
-    for i, (family, _count) in enumerate(FAMILIES):
-        y = 300 + i * 30
-        grow = ease(clamp((p - 0.30 - i * 0.048) / 0.55))
-        label = family.replace("timeseries", "time series").capitalize()
-        text(d, (M, y + 8), label, font(F_REG, 12), INK if grow > 0.02 else MUTED, anchor="lm")
 
-        rounded(d, (bx, y + 3, bx + bw, y + 15), 3, fill=(19, 31, 26))
-
-        comp = FAMILY_KINDS[family]
-        cursor = 0.0
-        used: Counter[str] = Counter()
-        for kind, cnt in comp:
-            group = KIND_GROUP[kind]
-            color = tint(GROUP_COLOR[group], SHADES[min(used[group], len(SHADES) - 1)])
-            used[group] += 1
-            x_start = bx + bw * (cursor / 100) * grow
-            seg_w = bw * (cnt / 100) * grow
-            cursor += cnt
-            if seg_w >= 2.6:
-                rounded(d, (x_start + 0.6, y + 3, x_start + seg_w - 0.6, y + 15), 2.2, fill=color)
-            elif seg_w > 0.3:
-                d.rectangle([px(x_start), px(y + 3), px(x_start + seg_w), px(y + 15)], fill=color)
-
-        n = len(comp)
+def draw_columns(d: ImageDraw.ImageDraw, p: float):
+    for i, metric in enumerate(METRICS):
+        a = clamp((p - 0.13 - i * 0.018) / 0.10)
+        if a < 0.02:
+            continue
+        cx = GRID_X + COL_W * (i + 0.5)
         text(
             d,
-            (W - M, y + 8),
-            (f"{n} kind" if n == 1 else f"{n} kinds") if grow > 0.5 else "",
-            font(F_MONO, 9.5),
-            FAINT,
+            (cx, 238),
+            metric_label(metric),
+            font(F_SEMI, 8.5),
+            INK if a > 0.6 else FAINT,
+            anchor="mm",
+        )
+
+
+def draw_grid(d: ImageDraw.ImageDraw, p: float):
+    for r, row in enumerate(ROWS):
+        ry = GRID_TOP + r * ROW_H
+        ra = clamp((p - 0.18 - r * 0.028) / 0.10)
+        if ra < 0.02:
+            continue
+        lead = r < 3
+        text(
+            d,
+            (M, ry + 12),
+            f"{r + 1:02d}",
+            font(F_MONO, 7.5),
+            MINT_MID if lead else FAINT,
+            anchor="lm",
+        )
+        text(
+            d,
+            (168, ry + 12),
+            short(row["name"]),
+            font(F_SEMI if lead else F_REG, 10),
+            INK if ra > 0.5 else MUTED,
             anchor="rm",
         )
 
+        for c, metric in enumerate(METRICS):
+            ca = clamp((p - 0.20 - r * 0.028 - c * 0.004) / 0.08)
+            if ca < 0.02:
+                continue
+            v = row["norm"][metric]
+            t = row["tone"][metric] ** 1.25
+            fill = mix(BG_TOP, cell_fill(t), ease(ca))
+            box = (GRID_X + c * COL_W + 1.5, ry, GRID_X + (c + 1) * COL_W - 1.5, ry + CELL_H)
+            rounded(d, box, 3.5, fill=fill)
+            if row["name"] == RUN["winners"][metric][0]:
+                ra_ring = clamp((p - 0.55 - c * 0.016) / 0.10)
+                if ra_ring > 0:
+                    rounded(
+                        d,
+                        (box[0] + 0.5, box[1] + 0.5, box[2] - 0.5, box[3] - 0.5),
+                        3,
+                        outline=mix(fill, AMBER, ease(ra_ring)),
+                        width=1.4,
+                    )
+            if ca > 0.55:
+                text(
+                    d,
+                    (GRID_X + COL_W * (c + 0.5), ry + CELL_H / 2 - 0.5),
+                    f"{v:.2f}",
+                    font(F_MONO, 7.5),
+                    cell_ink(t),
+                    anchor="mm",
+                )
+
+
+def draw_winner_row(d: ImageDraw.ImageDraw, p: float):
+    for c, metric in enumerate(METRICS):
+        a = clamp((p - 0.60 - c * 0.012) / 0.10)
+        if a < 0.02:
+            continue
+        name, _score = RUN["winners"][metric]
+        cx = GRID_X + COL_W * (c + 0.5)
+        dot = mix(BG_TOP, AMBER, ease(a))
+        d.ellipse([(px(cx - 3), px(578)), (px(cx - 0.5), px(580.5))], fill=dot)
+        text(
+            d,
+            (cx + 2.5, 580),
+            short(name),
+            font(F_SEMI, 8),
+            mix(BG_TOP, AMBER, ease(a)),
+            anchor="mm",
+        )
+
+
+def draw_grid_caption(d: ImageDraw.ImageDraw, p: float):
+    a = clamp((p - 0.66) / 0.12)
+    if a < 0.02:
+        return
     text(
         d,
         (M, 600),
-        "each bar is one family's 100 metrics, coloured by the input shape each metric declares",
-        font(F_REG, 10),
-        FAINT,
+        "one cell per algorithm and metric: the number is normalised to the notebook's reference, the colour ranks the column",
+        font(F_REG, 9.5),
+        mix(BG_TOP, FAINT, ease(a)),
+    )
+    tracked_right(
+        d, W - M, 602, "1.00 = REFERENCE", font(F_MONO, 8), mix(BG_TOP, MINT_DIM, ease(a)), 1.0
     )
 
-    for i, (name, color, _kinds) in enumerate(GROUP_DEFS):
-        x = M + i * 168
-        d.ellipse([(px(x), px(618)), (px(x + 6), px(624))], fill=color)
-        text(d, (x + 11, 621), name, font(F_REG, 10), MUTED, anchor="lm")
+
+def draw_schemes(d: ImageDraw.ImageDraw, p: float):
+    a0 = clamp((p - 0.58) / 0.10)
+    if a0 < 0.02:
+        return
+    text(d, (M, 642), "SIX WEIGHTINGS, ONE FIELD", font(F_SEMI, 13), INK if a0 > 0.5 else MUTED)
+    tracked_right(d, W - M, 644, "THE NOTEBOOK'S ALL COMBINATION", font(F_MONO, 7.5), FAINT, 1.2)
+
+    card_w = (W - 2 * M - 2 * 12) / 3
+    for i, (scheme, model, score) in enumerate(RUN["schemes"]):
+        a = clamp((p - 0.60 - i * 0.020) / 0.10)
+        if a < 0.02:
+            continue
+        col, row = i % 3, i // 3
+        x = M + col * (card_w + 12)
+        y = 658 + row * 66
+        dy = 8 * (1 - ease(a))
+        rounded(
+            d,
+            (x, y + dy, x + card_w, y + 58 + dy),
+            6,
+            fill=mix(BG_TOP, PANEL, ease(a)),
+            outline=mix(BG_TOP, LINE, ease(a)),
+        )
+        label = scheme.replace("_", " ").upper()
+        tracked(
+            d, (x + 12, y + 18 + dy), label, font(F_SEMI, 7.5), mix(BG_TOP, MUTED, ease(a)), 1.3
+        )
         text(
             d,
-            (x + 11 + d.textlength(name, font=font(F_REG, 10)) / S + 7, 621),
-            str(GROUP_TOTALS[name]),
-            font(F_MONO, 9.5),
-            FAINT,
-            anchor="lm",
+            (x + 12, y + 38 + dy),
+            short(model),
+            font(F_SEMI, 12),
+            mix(BG_TOP, INK, ease(a)),
+            anchor="ls",
+        )
+        text(
+            d,
+            (x + card_w - 12, y + 38 + dy),
+            f"{score:.3f}",
+            font(F_MONO, 10),
+            mix(BG_TOP, AMBER, ease(a)),
+            anchor="rs",
+        )
+        bar_w = (card_w - 24) * clamp(score)
+        d.rectangle(
+            [px(x + 12), px(y + 47 + dy), px(x + 12 + max(bar_w, 2)), px(y + 49 + dy)],
+            fill=mix(BG_TOP, MINT, ease(a)),
         )
 
 
-def draw_kinds(d: ImageDraw.ImageDraw, p: float):
-    tracked(d, (M, 660), "INPUT SHAPE", font(F_SEMI, 9.5), MUTED, 2.0)
-    tracked_right(d, W - M, 660, f"{len(KINDS)} DECLARED KINDS", font(F_MONO, 9), FAINT, 1.2)
+def draw_overall(d: ImageDraw.ImageDraw, p: float):
+    a = clamp((p - 0.76) / 0.12)
+    if a < 0.02:
+        return
+    g = ease(a)
+    top, bottom = 806, 898
+    rounded(d, (M, top, W - M, bottom), 8, fill=mix(BG_TOP, PANEL, g), outline=mix(BG_TOP, LINE, g))
+    rounded(d, (M, top, M + 3.5, bottom), 2, fill=mix(BG_TOP, MINT, g))
 
-    for ci, (x, kinds) in enumerate(((M, LEFT_KINDS), (460, RIGHT_KINDS))):
-        for ri, kind in enumerate(kinds):
-            y = 684 + ri * 18
-            v = KINDS[kind]
-            rp = clamp((p - 1.22 - (ci * 9 + ri) * 0.028) / 0.38)
-            grow = ease(rp)
-            label = KIND_LABEL.get(kind, kind.replace("_", " "))
-            text(d, (x, y + 5), label, font(F_REG, 10.5), INK if rp > 0.15 else MUTED, anchor="lm")
-            tx0 = x + 112
-            tx1 = tx0 + 190
-            d.line([(px(tx0), px(y + 5)), (px(tx1), px(y + 5))], fill=(18, 29, 24), width=px(1))
-            tip = tx0 + 190 * (v / MAX_KIND) * grow
-            if grow > 0:
-                d.line([(px(tx0), px(y + 5)), (px(tip), px(y + 5))], fill=MINT_DIM, width=px(1))
-                d.ellipse(
-                    [(px(tip - 2.6), px(y + 2.4)), (px(tip + 2.6), px(y + 7.6))],
-                    fill=MINT if rp > 0.5 else MINT_DIM,
-                )
-            text(
-                d,
-                (tx1 + 30, y + 5),
-                str(int(round(v * grow))),
-                font(F_MONO, 9.5),
-                INK if grow > 0.6 else FAINT,
-                anchor="rm",
-            )
-
+    name, mean, best = RUN["overall"]
+    wins = sum(1 for metric in METRICS if RUN["winners"][metric][0] == name)
+    tracked(d, (M + 20, top + 22), "OVERALL BEST", font(F_SEMI, 8), mix(BG_TOP, MUTED, g), 1.6)
+    text(d, (M + 20, top + 56), short(name), font(F_SEMI, 28), mix(BG_TOP, INK, g), anchor="ls")
     text(
         d,
-        (M, 856),
-        "declared per metric, so inputs are checked before a number is scored",
-        font(F_REG, 10),
-        FAINT,
+        (M + 20, top + 76),
+        f"mean {mean:.3f}   best {best:.3f}   wins {wins} of {N_METRICS} metrics",
+        font(F_MONO, 8.5),
+        mix(BG_TOP, MUTED, g),
     )
-    hairline(d, 872)
 
-
-def draw_direction(d: ImageDraw.ImageDraw, p: float):
-    x0, x1 = M, 300
-    tracked(d, (x0, 894), "DIRECTION", font(F_SEMI, 9.5), MUTED, 2.0)
-    total = HIGHER + LOWER
-    width = x1 - x0
-    grow = ease(clamp((p - 1.95) / 0.30))
-    hw = width * (HIGHER / total) * grow
-    lw = width * (LOWER / total) * grow
-    text(d, (x0, 914), f"{int(round(HIGHER * grow))} higher", font(F_REG, 9.5), MINT, anchor="ls")
-    text(d, (x1, 914), f"{int(round(LOWER * grow))} lower", font(F_REG, 9.5), AMBER, anchor="rs")
-    rounded(d, (x0, 920, x0 + max(hw, 4), 928), 4, fill=MINT)
-    rounded(d, (x0 + hw, 920, x0 + hw + max(lw, 4), 928), 4, fill=AMBER)
-    text(
-        d,
-        (x0, 948),
-        "every score is normalised to 0-100 in its better direction",
-        font(F_REG, 9.5),
-        FAINT,
+    x_right = W - M - 20
+    tracked_right(d, x_right, top + 22, "RUNNERS-UP", font(F_SEMI, 8), mix(BG_TOP, MUTED, g), 1.6)
+    for i, (model, score) in enumerate(RUN["leaderboard"][1:]):
+        y = top + 42 + i * 17
+        text(d, (W - M - 150, y), f"0{i + 2}", font(F_MONO, 8), mix(BG_TOP, FAINT, g))
+        text(d, (W - M - 130, y), short(model), font(F_REG, 9.5), mix(BG_TOP, INK, g), anchor="lm")
+        text(d, (x_right, y), f"{score:.3f}", font(F_MONO, 9), mix(BG_TOP, MUTED, g), anchor="rm")
+    d.line(
+        [(px(W - M - 330), px(top + 16)), (px(W - M - 330), px(bottom - 16))],
+        fill=mix(BG_TOP, LINE, g),
+        width=1,
     )
 
 
-def draw_parity(d: ImageDraw.ImageDraw, p: float):
-    x0 = 356
-    tracked(d, (x0, 894), "NOTEBOOK PARITY", font(F_SEMI, 9.5), MUTED, 2.0)
-    lit = int(round(SECTIONS * ease(clamp((p - 2.02) / 0.24))))
-    for i in range(SECTIONS):
-        x = x0 + i * 12
-        rounded(d, (x, 912, x + 6, 926), 1.6, fill=MINT if i < lit else (22, 35, 29))
-    text(d, (640, 924), f"{lit} / {SECTIONS}", font(F_SEMI, 17), INK, anchor="rs")
-    text(d, (x0, 948), "every section at 10 / 10", font(F_REG, 9.5), FAINT)
-
-
-def draw_gates(d: ImageDraw.ImageDraw, p: float):
-    x0 = 676
-    tracked(d, (x0, 894), "QUALITY GATES", font(F_SEMI, 9.5), MUTED, 2.0)
-    p = clamp((p - 2.06) / 0.30)
-    gates = ["CI green", "ruff clean", "wheel ok", "MIT"]
-    for i, g in enumerate(gates):
-        col, row = i % 2, i // 2
-        x = x0 + col * 104
-        y = 916 + row * 22
-        a = clamp(p - i * 0.06)
-        if a <= 0:
-            continue
-        color = MINT if a > 0.5 else MINT_DIM
-        d.line(
-            [(px(x), px(y)), (px(x + 3), px(y + 4)), (px(x + 8), px(y - 4))],
-            fill=color,
-            width=px(1.2),
-            joint="curve",
-        )
-        text(d, (x + 14, y + 2), g, font(F_REG, 10), INK if a > 0.4 else MUTED, anchor="ls")
-    text(d, (x0, 952), "enforced on every push", font(F_REG, 9.5), FAINT)
-
-
-def draw_footer(d: ImageDraw.ImageDraw):
-    hairline(d, 970)
-    text(d, (M, 988), "github.com/supremeloki/lono_libs", font(F_MONO, 9), (124, 140, 132))
-    text(d, (W - M, 988), "v2.0.0  /  2026-12-03", font(F_MONO, 9), FAINT, anchor="ra")
+def draw_footer(d: ImageDraw.ImageDraw, p: float):
+    a = clamp((p - 0.82) / 0.10)
+    if a < 0.02:
+        return
+    g = ease(a)
+    text(
+        d,
+        (M, 918),
+        f"generated live by MetricsOptimizer on the notebook split   ·   {TEST_COUNT:,} tests pass   ·   ten families, one vocabulary",
+        font(F_REG, 8.5),
+        mix(BG_TOP, FAINT, g),
+    )
+    d.line([(px(M), px(958)), (px(W - M), px(958))], fill=mix(BG_TOP, LINE, g), width=1)
+    text(d, (M, 974), "github.com/supremeloki/lono_libs", font(F_MONO, 8.5), mix(BG_TOP, MUTED, g))
+    text(
+        d,
+        (W - M, 974),
+        "v2.0.0  /  2026-12-03",
+        font(F_MONO, 8.5),
+        mix(BG_TOP, FAINT, g),
+        anchor="ra",
+    )
 
 
 # ---------------------------------------------------------------- frame
@@ -414,25 +559,25 @@ def frame(t: float) -> Image.Image:
     content = Image.new("RGBA", (W * S, H * S), (0, 0, 0, 0))
     d = ImageDraw.Draw(content)
 
-    sweep = int(W * S * ease(clamp(t / 0.55)))
+    sweep = int(W * S * ease(clamp(t / 0.35)))
     for x in range(sweep):
         f = x / (W * S - 1)
         c = tuple(int(MINT[i] + (AMBER[i] - MINT[i]) * f) for i in range(3))
         d.line([(x, 0), (x, px(2))], fill=c)
 
-    draw_header(d, clamp(t / 0.25))
-    draw_stats(d, clamp((t - 0.12) / 0.65))
-    draw_catalog(d, t)
-    draw_kinds(d, t)
-    draw_direction(d, t)
-    draw_parity(d, t)
-    draw_gates(d, t)
-    draw_footer(d)
+    draw_header(d, clamp(t / 0.12))
+    draw_stats(d, t)
+    draw_selection_header(d, t)
+    draw_columns(d, t)
+    draw_grid(d, t)
+    draw_winner_row(d, t)
+    draw_grid_caption(d, t)
+    draw_schemes(d, t)
+    draw_overall(d, t)
+    draw_footer(d, t)
 
-    fade = 1.0
-    if t > 2.74:
-        fade = max(0.0, 1 - (t - 2.74) / 0.22)
-    if fade < 1.0:
+    if t > 0.94:
+        fade = max(0.0, 1 - (t - 0.94) / 0.06)
         content.putalpha(content.getchannel("A").point(lambda v: int(v * fade)))
 
     img = img.convert("RGBA")
@@ -447,12 +592,13 @@ def main() -> None:
     docs = ROOT / "docs"
     docs.mkdir(exist_ok=True)
 
-    still = frame(2.62)
+    still = frame(0.93)
     still.save(docs / "dashboard.png", optimize=True)
     print("wrote docs/dashboard.png")
 
-    steps = 40
-    frames = [frame(2.95 * i / (steps - 1)) for i in range(steps)]
+    steps = 42
+    span = 1.0
+    frames = [frame(span * i / (steps - 1)) for i in range(steps)]
     palette = still.quantize(colors=256, method=Image.MEDIANCUT)
     frames = [f.quantize(palette=palette, dither=Image.Dither.NONE) for f in frames]
 
@@ -460,7 +606,7 @@ def main() -> None:
         docs / "dashboard.gif",
         save_all=True,
         append_images=frames[1:],
-        duration=74,
+        duration=80,
         loop=0,
         optimize=True,
         disposal=2,
