@@ -7,6 +7,8 @@ on:
       - "src/lono_libs/**"
       - "docs/explorer.html"
       - "docs/export_dashboard_data.py"
+      - "docs/build_model_dashboard.py"
+      - "docs/model_dashboard_template.html"
       - "pyproject.toml"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
@@ -35,17 +37,18 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-      - name: Install LONO
-        run: python -m pip install -q .
+      - name: Install LONO with its models
+        run: python -m pip install -q ".[models]"
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
-      - name: Build registry data
+      - name: Build the model-selection dashboard
         run: |
           mkdir -p _site
-          python docs/export_dashboard_data.py --output _site/dashboard-data.json
-      - name: Assemble static dashboard
-        run: |
-          cp docs/explorer.html _site/index.html
+          python docs/build_model_dashboard.py --output _site/index.html
+      - name: Build the metric-registry data
+        run: python docs/export_dashboard_data.py --output _site/dashboard-data.json
+      - name: Assemble the registry explorer
+        run: cp docs/explorer.html _site/registry.html
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:

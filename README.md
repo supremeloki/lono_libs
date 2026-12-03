@@ -6,10 +6,15 @@
 [![Metrics](https://img.shields.io/badge/metrics-1000-43e3a3.svg)](docs/metrics-reference.md)
 
 <p align="center">
-  <img src="docs/dashboard.gif" width="900" alt="Animated LONO dashboard: twelve regressors scored on the notebook's seven metrics, the best algorithm ringed in every column, six weighting schemes and one overall winner">
+  <a href="https://supremeloki.github.io/lono_libs/"><img src="docs/dashboard.png" width="1160" alt="The LONO model-selection dashboard: twelve regressors scored on the notebook's seven metrics, the best algorithm marked in every column, six weighting schemes and one overall winner"></a>
 </p>
 
-[Open the interactive dashboard](https://supremeloki.github.io/lono_libs/) — explore the registry, compare metric families, inspect input contracts and search the complete catalog. The static site is published by the GitHub Pages workflow after it is enabled for the repository.
+**[Open the live dashboard](https://supremeloki.github.io/lono_libs/)** — twelve
+regressors scored on the notebook's seven metrics, the best algorithm in every
+column, and the six weighting schemes of the `All Combination` section. Click a
+column to sort, switch a scheme or move the weight sliders and the ranking
+recomputes in the page. The [metric registry](https://supremeloki.github.io/lono_libs/registry.html)
+lives beside it.
 
 LONO started as a notebook that compared about thirty estimators over seventeen
 metrics and picked the model closest to a target. Version 2 turns that idea into
@@ -17,13 +22,14 @@ a library you can depend on: **one thousand documented metrics in ten families**
 a searchable registry, a model benchmark with a leaderboard, a command line
 interface and a compatibility layer for the original class-based API.
 
-The artwork above is not a mock-up. `docs/make_dashboard.py` calls
-`MetricsOptimizer` at build time: it fits the twelve built-in regressors on the
-notebook's synthetic split, scores every one on the seven headline metrics,
-normalises those scores against the notebook's reference values, rings the best
-algorithm in each column, then applies the six weighting schemes to name a single
-overall winner. Change a model, a metric or a reference value and the picture
-changes with it.
+The page is not a mock-up. `docs/build_model_dashboard.py`
+calls `MetricsOptimizer` at build time: it fits the twelve built-in regressors on
+the notebook's synthetic split, scores every one on the seven headline metrics,
+normalises those scores against the notebook's reference values, marks the best
+algorithm in every column, then applies the six weighting schemes to name a
+single overall winner. The page then recomputes columns, schemes and custom
+weights in the browser, so changing a model, a metric or a reference value
+changes the dashboard with it.
 
 The core has **no dependency beyond NumPy**. scikit-learn, pandas, scipy and the
 gradient-boosting libraries are optional and only needed for the model zoo.

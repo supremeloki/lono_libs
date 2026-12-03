@@ -1,0 +1,785 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#080d0b">
+<meta name="description" content="LONO model selection: twelve regressors scored on the notebook's seven metrics, the best algorithm in every column, and six weighting schemes behind one winner.">
+<title>LONO - model selection</title>
+<style>
+  :root{
+    color-scheme: dark;
+    --bg:#080d0b; --surface:#0e1712; --surface-2:#111d16; --surface-3:#15231a;
+    --line:rgba(171,207,185,.12); --line-2:rgba(171,207,185,.22);
+    --ink:#edf5ef; --muted:#91a69a; --faint:#61766a;
+    --mint:#65e6ad; --mint-deep:#37a97a; --cyan:#66d5ed; --amber:#f1c16b; --coral:#ff947c;
+    --radius:16px;
+    --mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace;
+    --sans:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(ellipse at 88% -14%,rgba(55,150,105,.14),transparent 40rem),var(--bg);color:var(--ink);font:14px/1.55 var(--sans)}
+  button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+  a{color:inherit;text-decoration:none}
+  button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+  .wrap{width:min(1440px,100%);margin:0 auto;padding:22px clamp(16px,3vw,40px) 64px}
+
+  .top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-bottom:18px;border-bottom:1px solid var(--line)}
+  .brand{display:flex;align-items:center;gap:11px}
+  .brand-mark{width:36px;height:36px;display:grid;place-items:center;color:var(--mint);border:1px solid rgba(101,230,173,.3);border-radius:11px;background:linear-gradient(145deg,rgba(101,230,173,.14),rgba(101,230,173,.02));font:600 15px var(--mono)}
+  .brand-name{font-size:16px;font-weight:760;letter-spacing:.19em}
+  .brand-sub{display:block;color:var(--faint);font:9px var(--mono);letter-spacing:.11em;text-transform:uppercase}
+  .top-links{display:flex;flex-wrap:wrap;gap:7px}
+  .chip{display:inline-flex;align-items:center;gap:6px;padding:7px 11px;color:#b8c9be;border:1px solid var(--line);border-radius:9px;background:rgba(255,255,255,.03);font:10px var(--mono)}
+  .chip:hover{color:var(--mint);border-color:rgba(101,230,173,.34)}
+
+  .hero{display:flex;align-items:flex-end;justify-content:space-between;gap:26px;flex-wrap:wrap;margin:34px 0 24px}
+  .eyebrow{display:flex;align-items:center;gap:9px;color:var(--mint);font:9px var(--mono);letter-spacing:.17em;text-transform:uppercase}
+  .eyebrow:before{content:"";width:24px;height:1px;background:var(--mint)}
+  h1{margin:13px 0 10px;font-size:clamp(30px,3.6vw,46px);line-height:1.08;letter-spacing:-.045em;font-weight:690;max-width:20ch}
+  .lede{max-width:62ch;margin:0;color:var(--muted);font-size:12.5px;line-height:1.8}
+  .facts{display:grid;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden;min-width:min(100%,330px)}
+  .fact{display:flex;align-items:baseline;justify-content:space-between;gap:16px;padding:9px 13px;background:var(--surface)}
+  .fact dt{color:var(--faint);font-size:10px}
+  .fact dd{margin:0;color:#d6e6dc;font:11px var(--mono)}
+
+  .grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(300px,.72fr);gap:13px;align-items:start;margin-bottom:13px}
+  .panel{min-width:0;border:1px solid var(--line);border-radius:var(--radius);background:linear-gradient(160deg,rgba(16,27,21,.97),rgba(10,17,13,.96));box-shadow:inset 0 1px rgba(255,255,255,.025)}
+  .panel-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:16px 18px 12px}
+  h2{margin:0;font-size:12px;font-weight:670;letter-spacing:.01em}
+  .sub{margin-top:4px;color:var(--faint);font-size:10px;line-height:1.6}
+  .badge{padding:4px 8px;color:var(--muted);border:1px solid var(--line);border-radius:6px;font:9px var(--mono);white-space:nowrap}
+  .badge.live{color:var(--mint);border-color:rgba(101,230,173,.28);background:rgba(101,230,173,.06)}
+
+  /* matrix */
+  .matrix-scroll{overflow-x:auto;padding:0 10px 6px}
+  table{border-collapse:separate;border-spacing:4px;width:100%;min-width:660px}
+  th,td{padding:0}
+  thead th{vertical-align:bottom}
+  .colhead{display:block;width:100%;padding:6px 4px 8px;text-align:center;border-radius:8px;border:1px solid transparent}
+  .colhead:hover{background:rgba(255,255,255,.04)}
+  .colhead.on{border-color:rgba(101,230,173,.4);background:rgba(101,230,173,.07)}
+  .col-label{display:block;color:#cfe0d5;font:11px var(--mono);letter-spacing:.02em}
+  .col-ref{display:block;margin-top:2px;color:var(--faint);font:8.5px var(--mono)}
+  .col-best{display:block;margin-top:4px;color:var(--amber);font:8.5px var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .corner{width:150px;text-align:left;padding-left:6px;color:var(--faint);font:9px var(--mono);letter-spacing:.1em;text-transform:uppercase;font-weight:500}
+  .rowhead{width:150px;text-align:left}
+  .rowbtn{display:flex;align-items:center;gap:8px;width:100%;padding:7px 8px;border-radius:9px;border:1px solid transparent;color:#c8d8ce;font-size:11px;text-align:left}
+  .rowbtn:hover{background:rgba(255,255,255,.04);color:var(--ink)}
+  .rowbtn.on{border-color:rgba(101,230,173,.35);background:rgba(101,230,173,.08);color:var(--ink)}
+  .dot{flex:0 0 auto;width:5px;height:5px;border-radius:50%;background:var(--mint-deep)}
+  .rowbtn.on .dot{background:var(--mint)}
+  .pos{flex:0 0 auto;color:var(--faint);font:9px var(--mono)}
+
+  td.cell{padding:0}
+  .cellbtn{position:relative;display:grid;place-items:center;width:100%;height:38px;border-radius:8px;border:1px solid rgba(255,255,255,.05);font:11.5px var(--mono);font-variant-numeric:tabular-nums}
+  .cellbtn:hover{border-color:rgba(255,255,255,.3)}
+  .cellbtn.best{border-color:var(--amber);box-shadow:inset 0 0 0 1px rgba(241,193,107,.28)}
+  .cellbtn.best:after{content:"";position:absolute;top:3px;right:3px;width:4px;height:4px;border-radius:50%;background:var(--amber)}
+  .cellbtn.sel{outline:1px solid rgba(101,230,173,.55);outline-offset:1px}
+  .scorehead{width:64px}
+  .scorecell{display:grid;place-items:center;height:38px;border-radius:8px;border:1px solid rgba(101,230,173,.2);background:rgba(101,230,173,.06);color:var(--mint);font:11.5px var(--mono);font-variant-numeric:tabular-nums}
+  .scorecell.best{border-color:var(--amber);color:var(--amber);background:rgba(241,193,107,.08)}
+
+  .legend{display:flex;align-items:center;gap:7px;color:var(--faint);font:9px var(--mono)}
+  .ramp{display:flex;gap:2px}
+  .ramp i{width:13px;height:8px;border-radius:2px;display:block}
+  .matrix-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:4px 18px 14px;color:var(--faint);font:9.5px var(--mono)}
+  .matrix-foot b{color:var(--muted);font-weight:500}
+
+  /* winners strip */
+  .strip{display:flex;flex-wrap:wrap;gap:6px;padding:0 14px 14px}
+  .win{display:inline-flex;align-items:center;gap:6px;padding:6px 9px;border:1px solid var(--line);border-radius:8px;font:9.5px var(--mono);color:var(--muted)}
+  .win:hover{border-color:rgba(241,193,107,.4);color:var(--ink)}
+  .win b{color:var(--amber);font-weight:500}
+  .win.on{border-color:rgba(241,193,107,.5);background:rgba(241,193,107,.07)}
+
+  /* schemes */
+  .scheme-list{display:grid;gap:7px;padding:0 14px 12px}
+  .scheme{display:flex;align-items:center;gap:10px;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.02)}
+  .scheme:hover{border-color:var(--line-2)}
+  .scheme.on{border-color:rgba(101,230,173,.45);background:rgba(101,230,173,.07)}
+  .scheme-name{flex:1;text-align:left;font-size:10.5px;color:#c3d4c9}
+  .scheme.on .scheme-name{color:var(--ink)}
+  .scheme-score{font:10px var(--mono);color:var(--mint);font-variant-numeric:tabular-nums}
+  .scheme-win{font:9px var(--mono);color:var(--amber);max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+  .weights{padding:2px 14px 14px;border-top:1px solid var(--line);margin-top:2px}
+  .weights-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 0 8px}
+  .weights-title{color:var(--faint);font:9px var(--mono);letter-spacing:.12em;text-transform:uppercase}
+  .reset{padding:4px 8px;border:1px solid var(--line);border-radius:6px;color:var(--muted);font:9px var(--mono)}
+  .reset:hover{color:var(--mint);border-color:rgba(101,230,173,.35)}
+  .wrow{display:grid;grid-template-columns:64px minmax(0,1fr) 40px;align-items:center;gap:9px;padding:3px 0}
+  .wlabel{color:#b9cabd;font:9.5px var(--mono)}
+  .wval{text-align:right;color:var(--faint);font:9px var(--mono);font-variant-numeric:tabular-nums}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:3px;border-radius:3px;background:rgba(171,207,185,.18);cursor:pointer}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:11px;height:11px;border-radius:50%;background:var(--mint);border:2px solid #08110c}
+  input[type=range]::-moz-range-thumb{width:9px;height:9px;border-radius:50%;background:var(--mint);border:2px solid #08110c}
+
+  /* ranking */
+  .rank{padding:2px 14px 14px}
+  .ranktable{display:grid;gap:5px}
+  .rrow{display:grid;grid-template-columns:20px minmax(0,1fr) 78px;align-items:center;gap:9px;width:100%;padding:6px 8px;border-radius:9px;border:1px solid transparent;text-align:left}
+  .rrow:hover{background:rgba(255,255,255,.035)}
+  .rrow.on{border-color:rgba(101,230,173,.3);background:rgba(101,230,173,.06)}
+  .rnum{color:var(--faint);font:9.5px var(--mono);text-align:right}
+  .rbody{display:block;min-width:0}
+  .rname{display:flex;justify-content:space-between;gap:8px;font-size:10.5px;color:#cbdad0}
+  .rrow.on .rname{color:var(--ink)}
+  .rname small{color:var(--faint);font:8.5px var(--mono)}
+  .rbar{display:block;position:relative;height:5px;margin-top:5px;border-radius:3px;background:rgba(171,207,185,.12);overflow:hidden}
+  .rbar i{position:absolute;inset:0 auto 0 0;display:block;background:linear-gradient(90deg,#2b8a61,var(--mint));border-radius:3px}
+  .rrow.top .rbar i{background:linear-gradient(90deg,#c99a41,var(--amber))}
+  .rscore{text-align:right;color:var(--mint);font:10.5px var(--mono);font-variant-numeric:tabular-nums}
+  .rrow.top .rscore{color:var(--amber)}
+
+  /* detail */
+  .detail{padding:2px 14px 14px}
+  .dhead{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:2px 0 10px}
+  .dname{font-size:15px;font-weight:640;letter-spacing:-.02em}
+  .dmeta{color:var(--faint);font:9px var(--mono)}
+  .drow{display:grid;grid-template-columns:74px minmax(0,1fr) 62px;align-items:center;gap:10px;padding:5px 0}
+  .dlabel{color:#b9cabd;font:9.5px var(--mono)}
+  .dbar{position:relative;height:6px;border-radius:3px;background:rgba(171,207,185,.1)}
+  .dbar i{position:absolute;inset:0 auto 0 0;border-radius:3px;background:var(--mint-deep)}
+  .dbar em{position:absolute;top:-2px;bottom:-2px;width:1px;background:rgba(255,255,255,.45)}
+  .dval{text-align:right;font:9px var(--mono);font-variant-numeric:tabular-nums;line-height:1.3}
+  .dval b{display:block;color:var(--mint);font-weight:500}
+  .dval em{display:block;color:var(--faint);font-style:normal;font-size:8px}
+  .dfoot{margin-top:10px;padding-top:10px;border-top:1px solid var(--line);color:var(--faint);font:9px var(--mono);line-height:1.7}
+
+  .note{margin:0;color:var(--faint);font-size:10px;line-height:1.7}
+  footer{margin-top:22px;padding-top:14px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;color:var(--faint);font:9px var(--mono);line-height:1.7}
+
+  @media(max-width:1040px){.grid{grid-template-columns:minmax(0,1fr)}}
+  @media(max-width:560px){.hero{gap:18px}.facts{min-width:100%}.drow{grid-template-columns:64px minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <span class="brand-mark">L</span>
+      <div>
+        <span class="brand-name">LONO</span>
+        <span class="brand-sub">model selection</span>
+      </div>
+    </div>
+    <nav class="top-links">
+      <a class="chip" href="registry.html">Metric registry</a>
+      <a class="chip" href="https://github.com/supremeloki/lono_libs">Source</a>
+      <button class="chip" id="download" type="button">Download JSON</button>
+    </nav>
+  </header>
+
+  <section class="hero">
+    <div>
+      <div class="eyebrow">the notebook, run live</div>
+      <h1>Twelve regressors, seven metrics, one winner.</h1>
+      <p class="lede">
+        Every number below comes from one <code>MetricsOptimizer</code> run on the
+        notebook's synthetic split. Sort a column, pick a weighting scheme or move
+        the sliders and the ranking recomputes in this page - the same maths the
+        library ships.
+      </p>
+    </div>
+    <dl class="facts" id="facts"></dl>
+  </section>
+
+  <div class="grid">
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <h2 id="matrix-title">Score matrix</h2>
+          <div class="sub" id="matrix-sub">Normalised against the notebook's reference; 1.00 is the reference.</div>
+        </div>
+        <div class="legend">
+          <span>column rank</span>
+          <span class="ramp" id="ramp"></span>
+          <span>best</span>
+        </div>
+      </div>
+      <div class="matrix-scroll">
+        <table>
+          <thead><tr id="thead"></tr></thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+      <div class="strip" id="strip"></div>
+      <div class="matrix-foot">
+        <span>Rows sorted by <b id="sort-label">mean scheme score</b> &#183; click a column to re-sort</span>
+        <span><b id="ref-count"></b> references &#183; <b>7</b> notebook metrics</span>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <h2>Weighting scheme</h2>
+          <div class="sub">The notebook's <code>All Combination</code> section.</div>
+        </div>
+        <span class="badge live" id="scheme-badge">Balanced</span>
+      </div>
+      <div class="scheme-list" id="schemes"></div>
+      <div class="weights">
+        <div class="weights-head">
+          <span class="weights-title">Weights</span>
+          <button class="reset" id="reset" type="button">Reset to Balanced</button>
+        </div>
+        <div id="wrows"></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="grid">
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <h2>Ranking</h2>
+          <div class="sub" id="rank-sub">Combined score under the active weights.</div>
+        </div>
+        <span class="badge" id="rank-badge"></span>
+      </div>
+      <div class="rank"><div class="ranktable" id="ranktable"></div></div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <h2>Model detail</h2>
+          <div class="sub">Raw metric next to its normalised score.</div>
+        </div>
+      </div>
+      <div class="detail" id="detail"></div>
+    </section>
+  </div>
+
+  <footer>
+    <span id="foot-left"></span>
+    <span id="foot-right"></span>
+  </footer>
+</div>
+<script>window.LONO_DATA = {"generated_at":"2026-12-03T21:00:07Z","library_version":"2.0.0","dataset":{"samples":1000,"features":5,"poly_features":20,"train":800,"test":200,"seed":42},"metrics":[{"key":"Accuracy","label":"Accuracy","reference":0.98},{"key":"Correlation","label":"Correlation","reference":0.98},{"key":"MAE","label":"MAE","reference":0.01},{"key":"MSE","label":"MSE","reference":0.01},{"key":"R2","label":"R\u00b2","reference":1.0},{"key":"Skewness","label":"Skewness","reference":0.0},{"key":"Kurtosis","label":"Kurtosis","reference":3.0}],"schemes":[{"name":"Balanced","label":"Balanced","weights":{"Accuracy":0.2,"Correlation":0.2,"MAE":0.15,"MSE":0.15,"R2":0.2,"Skewness":0.05,"Kurtosis":0.05},"winner":"Ridge","winner_short":"Ridge","score":0.7457178561795186},{"name":"Accuracy_Focus","label":"Accuracy focus","weights":{"Accuracy":0.4,"Correlation":0.1,"MAE":0.1,"MSE":0.1,"R2":0.2,"Skewness":0.05,"Kurtosis":0.05},"winner":"Ridge","winner_short":"Ridge","score":0.816254060236823},{"name":"Error_Focus","label":"Error focus","weights":{"Accuracy":0.1,"Correlation":0.1,"MAE":0.3,"MSE":0.3,"R2":0.1,"Skewness":0.05,"Kurtosis":0.05},"winner":"Ridge","winner_short":"Ridge","score":0.5362349900642901},{"name":"Distribution_Focus","label":"Distribution focus","weights":{"Accuracy":0.1,"Correlation":0.1,"MAE":0.1,"MSE":0.1,"R2":0.2,"Skewness":0.2,"Kurtosis":0.2},"winner":"GradientBoostingRegressor","winner_short":"GradBoost","score":0.6643824960253578},{"name":"Correlation_Focus","label":"Correlation focus","weights":{"Accuracy":0.1,"Correlation":0.4,"MAE":0.1,"MSE":0.1,"R2":0.2,"Skewness":0.05,"Kurtosis":0.05},"winner":"Ridge","winner_short":"Ridge","score":0.816254060236823},{"name":"R2_Focus","label":"R\u00b2 focus","weights":{"Accuracy":0.1,"Correlation":0.1,"MAE":0.1,"MSE":0.1,"R2":0.4,"Skewness":0.1,"Kurtosis":0.1},"winner":"Ridge","winner_short":"Ridge","score":0.7540577957802791}],"models":[{"name":"Ridge","short":"Ridge","raw":{"Accuracy":0.9991322781518163,"Correlation":0.9991322781518163,"MAE":0.07795256578741733,"MSE":0.009431672736844894,"R2":0.9982652722411243,"Skewness":0.06909431514619199,"Kurtosis":-0.15226699830398305},"norm":{"Accuracy":1.019522732807976,"Correlation":1.019522732807976,"MAE":0.11369764952815761,"MSE":0.5146237349417039,"R2":0.9982652722411243,"Skewness":0.930905684853808,"Kurtosis":-0.05075566610132776},"mean":0.7184897509508393,"best":0.816254060236823,"mean_rank":1},{"name":"BayesianRidge","short":"BayesRidge","raw":{"Accuracy":0.9991321234732246,"Correlation":0.9991321234732246,"MAE":0.07818075930220672,"MSE":0.009439968693325952,"R2":0.9982637464008628,"Skewness":0.07825745247434099,"Kurtosis":-0.17928860709805594},"norm":{"Accuracy":1.0195225749726782,"Correlation":1.0195225749726782,"MAE":0.11340342359412808,"MSE":0.5144041205906447,"R2":0.9982637464008628,"Skewness":0.921742547525659,"Kurtosis":-0.05976286903268524},"mean":0.716902378678337,"best":0.8152937751096376,"mean_rank":2},{"name":"LinearRegression","short":"Linear","raw":{"Accuracy":0.9991321160226482,"Correlation":0.9991321160226482,"MAE":0.07819361728214907,"MSE":0.009440753047579069,"R2":0.9982636021378956,"Skewness":0.0786456241587437,"Kurtosis":-0.1805073064844782},"norm":{"Accuracy":1.0195225673700492,"Correlation":1.0195225673700492,"MAE":0.11338689021007034,"MSE":0.5143833665046883,"R2":0.9982636021378956,"Skewness":0.9213543758412563,"Kurtosis":-0.06016910216149274},"mean":0.7168308620944649,"best":0.8152502934680677,"mean_rank":3},{"name":"HuberRegressor","short":"Huber","raw":{"Accuracy":0.9991215670993338,"Correlation":0.9991215670993338,"MAE":0.07932272270172899,"MSE":0.009614740163827743,"R2":0.9982316014219393,"Skewness":0.06800548677408393,"Kurtosis":-0.29603697005034757},"norm":{"Accuracy":1.0195118031625854,"Correlation":1.0195118031625854,"MAE":0.11195359587719368,"MSE":0.5098206714173744,"R2":0.9982316014219393,"Skewness":0.9319945132259161,"Kurtosis":-0.0986789900167826},"mean":0.7136484294964403,"best":0.813245424755594,"mean_rank":4},{"name":"GradientBoostingRegressor","short":"GradBoost","raw":{"Accuracy":0.9843578007604628,"Correlation":0.9843578007604628,"MAE":0.3694570564223594,"MSE":0.22144942523863803,"R2":0.959269741872208,"Skewness":0.03484690015438804,"Kurtosis":1.0747895690119043},"norm":{"Accuracy":1.00444673546986,"Correlation":1.00444673546986,"MAE":0.02635344324410027,"MSE":0.043205983292848575,"R2":0.959269741872208,"Skewness":0.9651530998456119,"Kurtosis":0.35826318967063475},"mean":0.6627962987813535,"best":0.767204073238879,"mean_rank":5},{"name":"ElasticNet","short":"ElasticNet","raw":{"Accuracy":0.9991153912018609,"Correlation":0.9991153912018609,"MAE":0.19732458180058807,"MSE":0.061881487556209785,"R2":0.9886183991727227,"Skewness":-0.1409550546160301,"Kurtosis":-0.26642943583497836},"norm":{"Accuracy":1.0195055012263887,"Correlation":1.0195055012263887,"MAE":0.048233547190358474,"MSE":0.1391178777731918,"R2":0.9886183991727227,"Skewness":0.8590449453839699,"Kurtosis":-0.08880981194499271},"mean":0.6447635332193039,"best":0.7647233296160428,"mean_rank":6},{"name":"Lasso","short":"Lasso","raw":{"Accuracy":0.9991060465446854,"Correlation":0.9991060465446854,"MAE":0.2025341984983879,"MSE":0.06510415017226753,"R2":0.9880256684394215,"Skewness":-0.1372484166504897,"Kurtosis":-0.2645783886986264},"norm":{"Accuracy":1.0194959658619238,"Correlation":1.0194959658619238,"MAE":0.04705125137814398,"MSE":0.1331484342351634,"R2":0.9880256684394215,"Skewness":0.8627515833495103,"Kurtosis":-0.08819279623287546},"mean":0.6439790711707875,"best":0.7641010245360087,"mean_rank":7},{"name":"RandomForestRegressor","short":"RandForest","raw":{"Accuracy":0.9689489669847053,"Correlation":0.9689489669847053,"MAE":0.5721191064385444,"MSE":0.5660416431277681,"R2":0.8958903496325222,"Skewness":-0.07501752850160975,"Kurtosis":0.6655100860591991},"norm":{"Accuracy":0.9887234356986789,"Correlation":0.9887234356986789,"MAE":0.017178614976548143,"MSE":0.01735985604391793,"R2":0.8958903496325222,"Skewness":0.9249824714983903,"Kurtosis":0.22183669535306638},"mean":0.6241452682854602,"best":0.7343345932204633,"mean_rank":8},{"name":"KNeighborsRegressor","short":"k-NN","raw":{"Accuracy":0.9677053824705121,"Correlation":0.9677053824705121,"MAE":0.5383300608086248,"MSE":0.5457077903629348,"R2":0.8996302693498648,"Skewness":-0.7723867462660756,"Kurtosis":2.7056474226926284},"norm":{"Accuracy":0.9874544719086858,"Correlation":0.9874544719086858,"MAE":0.018237190908798537,"MSE":0.01799506894346211,"R2":0.8996302693498648,"Skewness":0.22761325373392438,"Kurtosis":0.9018824742308761},"mean":0.6233289298048363,"best":0.733751302207782,"mean_rank":9},{"name":"DecisionTreeRegressor","short":"DecTree","raw":{"Accuracy":0.8636813907046823,"Correlation":0.8636813907046823,"MAE":0.9105713904963292,"MSE":1.4187780614040932,"R2":0.7390501393048796,"Skewness":-0.5506528650265542,"Kurtosis":1.5542713876518945},"norm":{"Accuracy":0.8813075415353901,"Correlation":0.8813075415353901,"MAE":0.010862818574677262,"MSE":0.00699898764554991,"R2":0.7390501393048796,"Skewness":0.4493471349734458,"Kurtosis":0.5180904625506315},"mean":0.5370469330360593,"best":0.6386218591268976,"mean_rank":10},{"name":"DummyRegressor","short":"Dummy","raw":{"Accuracy":2.856819375697003e-17,"Correlation":2.856819375697003e-17,"MAE":1.892274659076508,"MSE":5.59789232627051,"R2":-0.029596708931996618,"Skewness":-0.061693301323381675,"Kurtosis":-0.09749562122421462},"norm":{"Accuracy":2.915121811935717e-17,"Correlation":2.915121811935717e-17,"MAE":0.005256864434526332,"MSE":0.0017832011419253535,"R2":-0.029596708931996618,"Skewness":0.9383066986766183,"Kurtosis":-0.03249854040807154},"mean":0.07006873554377696,"best":0.1759462964249552,"mean_rank":11},{"name":"SVR","short":"SVR","raw":{"Accuracy":0.922194303294163,"Correlation":0.922194303294163,"MAE":0.3617627762460715,"MSE":0.8648312549841538,"R2":0.8409352374045316,"Skewness":-2.2668852426843893,"Kurtosis":26.537221989508943},"norm":{"Accuracy":0.9410145951981255,"Correlation":0.9410145951981255,"MAE":0.026898873795210075,"MSE":0.011430775870234694,"R2":0.8409352374045316,"Skewness":-1.2668852426843893,"Kurtosis":-6.845740663169647},"mean":-0.17474795861487472,"best":0.2368960147538116,"mean_rank":12}],"winners":{"Accuracy":{"model":"Ridge","name":"Ridge","score":1.019522732807976},"Correlation":{"model":"Ridge","name":"Ridge","score":1.019522732807976},"MAE":{"model":"Ridge","name":"Ridge","score":0.11369764952815761},"MSE":{"model":"Ridge","name":"Ridge","score":0.5146237349417039},"R2":{"model":"Ridge","name":"Ridge","score":0.9982652722411243},"Skewness":{"model":"GradBoost","name":"GradientBoostingRegressor","score":0.9651530998456119},"Kurtosis":{"model":"k-NN","name":"KNeighborsRegressor","score":0.9018824742308761}},"overall":{"model":"Ridge","short":"Ridge","mean":0.7184897509508393,"best":0.816254060236823}};</script>
+<script>
+(function () {
+  "use strict";
+  var DATA = window.LONO_DATA;
+  var METRICS = DATA.metrics;
+  var MODELS = DATA.models;
+  var SCHEMES = DATA.schemes;
+  var BY_NAME = {};
+  MODELS.forEach(function (m) { BY_NAME[m.name] = m; });
+
+  function lerp(a, b, t) {
+    var ah = parseInt(a.slice(1), 16), bh = parseInt(b.slice(1), 16);
+    var ar = (ah >> 16) & 255, ag = (ah >> 8) & 255, ab = ah & 255;
+    var br = (bh >> 16) & 255, bg = (bh >> 8) & 255, bb = bh & 255;
+    var r = Math.round(ar + (br - ar) * t);
+    var g = Math.round(ag + (bg - ag) * t);
+    var bl = Math.round(ab + (bb - ab) * t);
+    return "rgb(" + r + "," + g + "," + bl + ")";
+  }
+
+  function round3(v) { return Math.round(v * 1000) / 1000; }
+  function fmt(v) {
+    if (!isFinite(v)) return "-";
+    var a = Math.abs(v);
+    if (a === 0) return "0.000";
+    if (a < 0.01) return v.toFixed(4);
+    if (a < 10) return v.toFixed(3);
+    return v.toFixed(2);
+  }
+  // ---- ranking of each column (ordinal, ties share a tone) -------------
+  var COLUMN = {};
+  METRICS.forEach(function (metric) {
+    var key = metric.key;
+    var order = MODELS.slice().sort(function (a, b) { return b.norm[key] - a.norm[key]; });
+    var n = order.length;
+    var stat = {};
+    var i = 0;
+    while (i < n) {
+      var j = i;
+      var value = round3(order[i].norm[key]);
+      while (j + 1 < n && round3(order[j + 1].norm[key]) === value) j += 1;
+      var tone = n > 1 ? 1 - ((i + j) / 2) / (n - 1) : 1;
+      for (var k = i; k <= j; k += 1) {
+        stat[order[k].name] = { rank: i + 1, tie: j > i, tone: tone };
+      }
+      i = j + 1;
+    }
+    COLUMN[key] = stat;
+  });
+
+  function toneColor(t) { return lerp("#0c1710", "#4fdc9d", Math.pow(Math.max(0, Math.min(1, t)), 0.9)); }
+  function toneInk(t) { return t >= 0.58 ? "#06150e" : "#d5ecdf"; }
+
+  function bestSet(metric) {
+    var key = metric.key;
+    var max = -Infinity;
+    MODELS.forEach(function (m) { if (m.norm[key] > max) max = m.norm[key]; });
+    var target = round3(max);
+    return MODELS.filter(function (m) { return round3(m.norm[key]) === target; });
+  }
+
+  var MEAN_ORDER = MODELS.slice().sort(function (a, b) { return b.mean - a.mean; });
+  var MEAN_RANK = {};
+  MEAN_ORDER.forEach(function (m, i) { MEAN_RANK[m.name] = i + 1; });
+
+  function columnsWon(model) {
+    var won = 0;
+    METRICS.forEach(function (metric) {
+      bestSet(metric).forEach(function (m) { if (m.name === model.name) won += 1; });
+    });
+    return won;
+  }
+
+  function bestSchemeOf(model) {
+    var best = null;
+    var score = -Infinity;
+    SCHEMES.forEach(function (scheme) {
+      var s = scoreOf(model, scheme.weights);
+      if (s > score) { score = s; best = scheme; }
+    });
+    return best ? best.label : "";
+  }
+
+  // ---- state -----------------------------------------------------------
+  var balanced = {};
+  SCHEMES.forEach(function (s) { if (s.name === "Balanced") balanced = s.weights; });
+  var state = {
+    sort: { type: "score" },
+    scheme: "Balanced",
+    weights: Object.assign({}, balanced),
+    selected: DATA.overall.model,
+    custom: false
+  };
+
+  function currentWeights() {
+    if (!state.custom) {
+      for (var i = 0; i < SCHEMES.length; i += 1) {
+        if (SCHEMES[i].name === state.scheme) return SCHEMES[i].weights;
+      }
+    }
+    return state.weights;
+  }
+
+  function scoreOf(model, weights) {
+    var total = 0;
+    var mass = 0;
+    METRICS.forEach(function (m) {
+      total += (weights[m.key] || 0) * model.norm[m.key];
+      mass += weights[m.key] || 0;
+    });
+    return mass > 0 ? total / mass : 0;
+  }
+
+  function activeLabel() {
+    if (state.custom) return "Custom weights";
+    for (var i = 0; i < SCHEMES.length; i += 1) {
+      if (SCHEMES[i].name === state.scheme) return SCHEMES[i].label;
+    }
+    return state.scheme;
+  }
+
+  function ranked() {
+    var weights = currentWeights();
+    var rows = MODELS.map(function (m) {
+      return { model: m, score: scoreOf(m, weights) };
+    });
+    rows.sort(function (a, b) { return b.score - a.score; });
+    return rows;
+  }
+
+  function sortValue(model) {
+    if (state.sort.type === "metric") return model.norm[state.sort.key];
+    return scoreOf(model, currentWeights());
+  }
+
+  function orderedModels() {
+    return MODELS.slice().sort(function (a, b) {
+      var d = sortValue(b) - sortValue(a);
+      return Math.abs(d) > 1e-12 ? d : b.mean - a.mean;
+    });
+  }
+
+  // ---- render ----------------------------------------------------------
+  function el(tag, cls, text) {
+    var node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+
+  function renderFacts() {
+    var d = DATA.dataset;
+    var facts = document.getElementById("facts");
+    facts.innerHTML = "";
+    var rows = [
+      ["samples", d.samples.toLocaleString()],
+      ["features", String(d.features) + " -> " + String(d.poly_features) + " (poly 2)"],
+      ["split", d.train.toLocaleString() + " train / " + d.test.toLocaleString() + " test"],
+      ["models", String(MODELS.length) + " regressors"],
+      ["metrics", String(METRICS.length) + " notebook metrics"],
+      ["run", DATA.generated_at + " UTC"]
+    ];
+    rows.forEach(function (pair) {
+      var dl = el("div", "fact");
+      dl.appendChild(el("dt", null, pair[0]));
+      dl.appendChild(el("dd", null, pair[1]));
+      facts.appendChild(dl);
+    });
+  }
+
+  function renderRamp() {
+    var ramp = document.getElementById("ramp");
+    ramp.innerHTML = "";
+    for (var step = 0; step <= 5; step += 1) {
+      var i = el("i");
+      i.style.background = toneColor(step / 5);
+      ramp.appendChild(i);
+    }
+  }
+
+  function renderHead() {
+    var tr = document.getElementById("thead");
+    tr.innerHTML = "";
+    var corner = el("th", "corner", "algorithm");
+    tr.appendChild(corner);
+    METRICS.forEach(function (metric) {
+      var th = el("th");
+      var btn = el("button", "colhead");
+      btn.type = "button";
+      if (state.sort.type === "metric" && state.sort.key === metric.key) btn.className += " on";
+      btn.setAttribute("aria-label", "Sort by " + metric.label);
+      btn.appendChild(el("span", "col-label", metric.label));
+      btn.appendChild(el("span", "col-ref", "ref " + fmt(metric.reference)));
+      var tops = bestSet(metric);
+      btn.appendChild(el("span", "col-best", tops[0].short + (tops.length > 1 ? " +" + (tops.length - 1) : "")));
+      btn.addEventListener("click", function () {
+        if (state.sort.type === "metric" && state.sort.key === metric.key) {
+          state.sort = { type: "score" };
+        } else {
+          state.sort = { type: "metric", key: metric.key };
+        }
+        render();
+      });
+      th.appendChild(btn);
+      tr.appendChild(th);
+    });
+    var th2 = el("th", "scorehead");
+    var b2 = el("button", "colhead");
+    b2.type = "button";
+    b2.appendChild(el("span", "col-label", "score"));
+    b2.appendChild(el("span", "col-ref", activeLabel()));
+    b2.disabled = true;
+    b2.style.cursor = "default";
+    th2.appendChild(b2);
+    tr.appendChild(th2);
+  }
+
+  function renderBody() {
+    var body = document.getElementById("tbody");
+    body.innerHTML = "";
+    var rows = orderedModels();
+    var weights = currentWeights();
+    var scored = ranked();
+    var top = scored[0].model.name;
+    var position = {};
+    scored.forEach(function (r, i) { position[r.model.name] = i + 1; });
+
+    rows.forEach(function (model) {
+      var tr = el("tr");
+      var head = el("th", "rowhead");
+      var btn = el("button", "rowbtn");
+      btn.type = "button";
+      if (model.name === state.selected) btn.className += " on";
+      btn.appendChild(el("span", "dot"));
+      btn.appendChild(el("span", "pos", String(position[model.name]).padStart(2, "0")));
+      btn.appendChild(el("span", null, model.short));
+      btn.title = model.name;
+      btn.addEventListener("click", function () {
+        state.selected = model.name;
+        render();
+      });
+      head.appendChild(btn);
+      tr.appendChild(head);
+
+      METRICS.forEach(function (metric) {
+        var td = el("td", "cell");
+        var key = metric.key;
+        var n = model.norm[key];
+        var stat = COLUMN[key][model.name];
+        var cell = el("button", "cellbtn", n.toFixed(2));
+        cell.type = "button";
+        var ti = stat.tone;
+        cell.style.background = toneColor(ti);
+        cell.style.color = toneInk(ti);
+        if (bestSet(metric).some(function (m) { return m.name === model.name; })) cell.className += " best";
+        if (model.name === state.selected) cell.className += " sel";
+        cell.title = metric.label + ": raw " + fmt(model.raw[key]) +
+          ", normalised " + n.toFixed(3) +
+          ", rank " + stat.rank + " of " + MODELS.length;
+        cell.setAttribute("aria-label", cell.title);
+        cell.addEventListener("click", function () {
+          state.selected = model.name;
+          state.sort = { type: "metric", key: key };
+          render();
+        });
+        td.appendChild(cell);
+        tr.appendChild(td);
+      });
+
+      var td2 = el("td", "cell");
+      var sc = el("div", "scorecell", scoreOf(model, weights).toFixed(2));
+      if (model.name === top) sc.className += " best";
+      td2.appendChild(sc);
+      tr.appendChild(td2);
+      body.appendChild(tr);
+    });
+  }
+
+  function renderStrip() {
+    var strip = document.getElementById("strip");
+    strip.innerHTML = "";
+    METRICS.forEach(function (metric) {
+      var tops = bestSet(metric);
+      var best = tops[0];
+      var btn = el("button", "win");
+      btn.type = "button";
+      if (state.sort.type === "metric" && state.sort.key === metric.key) btn.className += " on";
+      btn.appendChild(el("span", null, metric.label + " "));
+      btn.appendChild(el("b", null, best.short + (tops.length > 1 ? " \u00d7" + tops.length : "")));
+      btn.title = "Best " + metric.label + ": " + tops.map(function (m) { return m.name; }).join(", ") +
+        " at " + best.norm[metric.key].toFixed(3);
+      btn.addEventListener("click", function () {
+        state.selected = best.name;
+        state.sort = { type: "metric", key: metric.key };
+        render();
+      });
+      strip.appendChild(btn);
+    });
+  }
+
+  function renderSchemes() {
+    var box = document.getElementById("schemes");
+    box.innerHTML = "";
+    SCHEMES.forEach(function (scheme) {
+      var winner = null;
+      var best = -Infinity;
+      MODELS.forEach(function (m) {
+        var s = scoreOf(m, scheme.weights);
+        if (s > best) { best = s; winner = m; }
+      });
+      var row = el("button", "scheme");
+      row.type = "button";
+      if (!state.custom && state.scheme === scheme.name) row.className += " on";
+      row.appendChild(el("span", "scheme-name", scheme.label));
+      row.appendChild(el("span", "scheme-win", winner.short));
+      row.appendChild(el("span", "scheme-score", best.toFixed(3)));
+      row.title = scheme.label + ": " + winner.name + " at " + best.toFixed(4);
+      row.addEventListener("click", function () {
+        state.scheme = scheme.name;
+        state.custom = false;
+        state.weights = Object.assign({}, scheme.weights);
+        render();
+      });
+      box.appendChild(row);
+    });
+    document.getElementById("scheme-badge").textContent = activeLabel();
+  }
+
+  function percentWeights() {
+    var weights = currentWeights();
+    var mass = 0;
+    var out = {};
+    METRICS.forEach(function (m) { mass += weights[m.key] || 0; });
+    METRICS.forEach(function (m) {
+      out[m.key] = mass > 0 ? ((weights[m.key] || 0) / mass) * 100 : 100 / METRICS.length;
+    });
+    return out;
+  }
+
+  function syncWeights(exceptKey) {
+    var pct = percentWeights();
+    var inputs = document.querySelectorAll("#wrows input[type=range]");
+    var values = document.querySelectorAll("#wrows .wval");
+    METRICS.forEach(function (metric, index) {
+      if (!inputs[index] || !values[index]) return;
+      values[index].textContent = Math.round(pct[metric.key]) + "%";
+      if (metric.key !== exceptKey) inputs[index].value = String(Math.round(pct[metric.key]));
+    });
+  }
+
+  function renderWeights() {
+    var box = document.getElementById("wrows");
+    box.innerHTML = "";
+    var pct = percentWeights();
+    METRICS.forEach(function (metric) {
+      var row = el("div", "wrow");
+      row.appendChild(el("span", "wlabel", metric.label));
+      var input = document.createElement("input");
+      input.type = "range";
+      input.min = "0";
+      input.max = "100";
+      input.step = "1";
+      input.value = String(Math.round(pct[metric.key]));
+      input.setAttribute("aria-label", metric.label + " weight");
+      input.addEventListener("input", function () {
+        var target = Number(input.value);
+        var rest = 100 - target;
+        var others = 0;
+        METRICS.forEach(function (m) { if (m.key !== metric.key) others += pct[m.key]; });
+        var next = {};
+        METRICS.forEach(function (m) {
+          if (m.key === metric.key) {
+            next[m.key] = target;
+          } else if (others > 0) {
+            next[m.key] = (pct[m.key] / others) * rest;
+          } else {
+            next[m.key] = rest / (METRICS.length - 1);
+          }
+        });
+        state.weights = next;
+        state.custom = true;
+        state.scheme = "";
+        syncWeights(metric.key);
+        render({ keepWeights: true });
+      });
+      row.appendChild(input);
+      row.appendChild(el("span", "wval", Math.round(pct[metric.key]) + "%"));
+      box.appendChild(row);
+    });
+  }
+
+  function renderMatrixMeta() {
+    var label = "combined score (" + activeLabel() + ")";
+    if (state.sort.type === "metric") {
+      METRICS.forEach(function (m) { if (m.key === state.sort.key) label = m.label; });
+    }
+    document.getElementById("sort-label").textContent = label;
+    var refs = METRICS.map(function (m) { return fmt(m.reference); });
+    document.getElementById("ref-count").textContent = refs.join(" / ");
+  }
+
+  function renderRanking() {
+    var box = document.getElementById("ranktable");
+    box.innerHTML = "";
+    var rows = ranked();
+    var top = rows[0].score;
+    var best = rows[0].score;
+    rows.forEach(function (row, i) {
+      var btn = el("button", "rrow");
+      btn.type = "button";
+      if (row.model.name === state.selected) btn.className += " on";
+      if (i === 0) btn.className += " top";
+      btn.appendChild(el("span", "rnum", String(i + 1).padStart(2, "0")));
+      var body = el("span", "rbody");
+      var name = el("span", "rname");
+      name.appendChild(el("span", null, row.model.short));
+      name.appendChild(el("small", null, columnsWon(row.model) + "/" + METRICS.length));
+      body.appendChild(name);
+      var bar = el("span", "rbar");
+      var fill = el("i");
+      var width = best > 0 ? Math.max(2, Math.min(100, (row.score / best) * 100)) : 2;
+      fill.style.width = width + "%";
+      bar.appendChild(fill);
+      body.appendChild(bar);
+      btn.appendChild(body);
+      btn.appendChild(el("span", "rscore", row.score.toFixed(3)));
+      btn.title = row.model.name + ": " + row.score.toFixed(4) + " under " + activeLabel() +
+        "; best scheme " + bestSchemeOf(row.model) + "; best in " + columnsWon(row.model) + " of " + METRICS.length + " metrics";
+      btn.addEventListener("click", function () {
+        state.selected = row.model.name;
+        render();
+      });
+      box.appendChild(btn);
+    });
+    document.getElementById("rank-badge").textContent = activeLabel();
+    document.getElementById("rank-sub").textContent =
+      "Combined score under " + activeLabel().toLowerCase() + "; bars are relative to the leader.";
+  }
+
+  function renderDetail() {
+    var box = document.getElementById("detail");
+    var model = BY_NAME[state.selected] || MODELS[0];
+    box.innerHTML = "";
+    var head = el("div", "dhead");
+    var left = el("div");
+    left.appendChild(el("div", "dname", model.name));
+    var meta = el("div", "dmeta", "mean " + model.mean.toFixed(3) + " \u00b7 best " + model.best.toFixed(3));
+    left.appendChild(meta);
+    head.appendChild(left);
+    head.appendChild(el("span", "badge", "#" + MEAN_RANK[model.name] + " by mean"));
+    box.appendChild(head);
+
+    METRICS.forEach(function (metric) {
+      var key = metric.key;
+      var n = model.norm[key];
+      var row = el("div", "drow");
+      row.appendChild(el("span", "dlabel", metric.label));
+      var bar = el("div", "dbar");
+      var fill = el("i");
+      fill.style.width = Math.max(1, Math.min(100, n * 100)) + "%";
+      bar.appendChild(fill);
+      var ref = el("em");
+      ref.style.left = "100%";
+      bar.appendChild(ref);
+      row.appendChild(bar);
+      var value = el("span", "dval");
+      value.appendChild(el("b", null, n.toFixed(2)));
+      value.appendChild(el("em", null, fmt(model.raw[key])));
+      row.appendChild(value);
+      row.title = metric.label + ": raw " + fmt(model.raw[key]) + " -> normalised " + n.toFixed(3) +
+        " against reference " + fmt(metric.reference);
+      box.appendChild(row);
+    });
+
+    var foot = el("div", "dfoot");
+    foot.innerHTML = "rank " + MEAN_RANK[model.name] + " by mean \u00b7 best in " + columnsWon(model) + " of " + METRICS.length + " columns<br>score " + scoreOf(model, currentWeights()).toFixed(4) + " under " + activeLabel().toLowerCase();
+    box.appendChild(foot);
+  }
+
+  function render(options) {
+    var keepWeights = options && options.keepWeights;
+    renderHead();
+    renderBody();
+    renderStrip();
+    renderSchemes();
+    if (!keepWeights) renderWeights();
+    renderMatrixMeta();
+    renderRanking();
+    renderDetail();
+  }
+
+  document.getElementById("reset").addEventListener("click", function () {
+    state.weights = Object.assign({}, balanced);
+    state.custom = false;
+    state.scheme = "Balanced";
+    render();
+  });
+
+  document.getElementById("download").addEventListener("click", function () {
+    var payload = JSON.stringify(DATA, null, 2);
+    var blob = new Blob([payload], { type: "application/json" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = "lono-model-selection.json";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  });
+
+  document.getElementById("foot-left").textContent =
+    "MetricsOptimizer \u00b7 " + DATA.library_version + " \u00b7 generated " + DATA.generated_at + " UTC";
+  document.getElementById("foot-right").textContent =
+    "12 regressors \u00b7 7 metrics \u00b7 6 schemes \u00b7 " + DATA.dataset.test + " holdout rows";
+
+  renderFacts();
+  renderRamp();
+  render();
+})();
+</script>
+</body>
+</html>

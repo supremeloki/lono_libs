@@ -24,9 +24,9 @@ exclude_patterns = ["_build", "Thumbs.db", ".DS_Store"]
 
 html_theme = "furo"
 html_static_path = []
-# Keep the standalone explorer and its generated registry payload available
-# at the documentation root, beside the Sphinx-generated pages.
-html_extra_path = ["explorer.html", "dashboard-data.json"]
+# Keep the standalone dashboards and their generated data available at the
+# documentation root, beside the Sphinx-generated pages.
+html_extra_path = ["model-dashboard.html", "explorer.html", "dashboard-data.json"]
 
 napoleon_google_docstring = True
 napoleon_numpy_docstring = False
