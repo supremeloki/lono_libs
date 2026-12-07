@@ -76,3 +76,10 @@ coverage.xml
 .mypy_cache/
 *.egg-info/
 
+# The arena ships one small public table so a clone can run `python server.py`
+!docs/arena/data/diabetes.csv
+
+# Node tooling for the arena UI (npm install in docs/arena/ui)
+node_modules/
+.vercel/
+

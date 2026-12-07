@@ -4,6 +4,44 @@ All notable changes to `lono_libs` are documented here.  The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.1.0] - 2026-12-07
+
+Arena release: the notebook's model-selection rule becomes a page you can open,
+and the two numbers the notebook defines twice are now documented instead of
+implied.
+
+### Added
+
+- **`docs/arena/`** - a thousand configured estimators (500 regression, 500
+  classification) fitted on two bundled tables, twenty metrics per slot, and a
+  React dashboard that re-sorts every column by `|test - target|`, ranks all
+  1,000 slots, and reproduces the notebook's `All Combination` weighting schemes.
+- **`docs/arena/build_site.py`** - assembles a static copy of the arena so a host
+  without Python can serve the two saved runs read-only.
+- **`schemeScores`** in `docs/arena/ui/src/lib.js` - the notebook's
+  `normalize_metrics` transliterated, so the seven schemes name a winner in the
+  browser.
+
+### Fixed
+
+- **Regression `Recall`** was computed on continuous predictions, so it came back
+  as `None` for 470 of 490 rows and as a meaningless number for the other 18.
+  It is now computed on the same median-binarised labels as `Precision`, `F1`,
+  `Kappa`, `Bal. acc.` and `MCC`.
+- **Stale run files** - every saved slot now matches the current zoo label
+  (0 of 1,000 drifted, previously 415).
+- **Seven duplicated font files** replaced by the two variable fonts they
+  actually were; the static payload drops from 508 KB to 123 KB.
+
+### Changed
+
+- **Skewness is documented as the notebook's own ambiguity.** Section 6 computes
+  `skew(y_true - y_pred)`, section 17 computes `skew(y_pred - y_true)`.
+  `lono_libs.regression.Skewness` follows section 6, `skewness_residuals` and the
+  arena follow section 17, and `tests/regression/test_skewness.py` now pins both
+  and asserts they are exact negatives. The target is 0 either way, so neither
+  ranking changes.
+
 ## [2.0.0] - 2026-12-02
 
 The 2.x line rebuilds LONO from a notebook into a library with a stable,

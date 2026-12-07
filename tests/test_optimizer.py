@@ -33,8 +33,8 @@ def test_reference_values_match_notebook():
     }
 
 
-def test_six_schemes_and_weights():
-    assert len(WEIGHT_SCHEMES) == 6
+def test_seven_schemes_and_weights():
+    assert len(WEIGHT_SCHEMES) == 7
     assert set(WEIGHT_SCHEMES) == {
         "Balanced",
         "Accuracy_Focus",
@@ -42,6 +42,7 @@ def test_six_schemes_and_weights():
         "Distribution_Focus",
         "Correlation_Focus",
         "R2_Focus",
+        "Error_Distribution",
     }
     for name, scheme in WEIGHT_SCHEMES.items():
         assert set(scheme) == set(REFERENCE_VALUES), name

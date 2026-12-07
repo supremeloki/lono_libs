@@ -1,0 +1,436 @@
+{
+  "source": {
+    "name": "Lono.ipynb",
+    "sha256": "5493fc5f5034c3fb69ee9c19009c3d728a5db66454537bb5d1e9bafaa2c0eda4",
+    "bytes": 7098370,
+    "cells": 47,
+    "code_cells": 29,
+    "markdown_cells": 18
+  },
+  "models": {
+    "classifiers": [
+      "LogisticRegression",
+      "RandomForestClassifier",
+      "GradientBoostingClassifier",
+      "XGBoostClassifier",
+      "LightGBMClassifier",
+      "CatBoostClassifier",
+      "SVC",
+      "DecisionTreeClassifier",
+      "KNeighborsClassifier",
+      "NaiveBayes",
+      "AdaBoostClassifier",
+      "LinearDiscriminantAnalysis",
+      "QuadraticDiscriminantAnalysis",
+      "MLPClassifier",
+      "BaggingClassifier",
+      "StochasticGradientDescent",
+      "DummyClassifier"
+    ],
+    "regressors": [
+      "LinearRegression",
+      "RandomForestRegressor",
+      "GradientBoostingRegressor",
+      "XGBoostRegressor",
+      "LightGBMRegressor",
+      "CatBoostRegressor",
+      "SVR",
+      "DecisionTreeRegressor",
+      "KNeighborsRegressor",
+      "Lasso",
+      "Ridge",
+      "ElasticNet",
+      "LassoLars",
+      "HuberRegressor",
+      "BayesianRidge"
+    ],
+    "section17": [
+      "HuberRegressor",
+      "Lasso",
+      "LinearRegression",
+      "Ridge"
+    ]
+  },
+  "schemes": {
+    "names": [
+      "Balanced",
+      "Accuracy_Focus",
+      "Error_Focus",
+      "Distribution_Focus",
+      "Correlation_Focus",
+      "R2_Focus",
+      "Error_Distribution"
+    ],
+    "weights": {
+      "Balanced": {
+        "Accuracy": 0.2,
+        "Correlation": 0.2,
+        "MAE": 0.15,
+        "MSE": 0.15,
+        "R2": 0.2,
+        "Skewness": 0.05,
+        "Kurtosis": 0.05
+      },
+      "Accuracy_Focus": {
+        "Accuracy": 0.4,
+        "Correlation": 0.1,
+        "MAE": 0.1,
+        "MSE": 0.1,
+        "R2": 0.2,
+        "Skewness": 0.05,
+        "Kurtosis": 0.05
+      },
+      "Error_Focus": {
+        "Accuracy": 0.1,
+        "Correlation": 0.1,
+        "MAE": 0.3,
+        "MSE": 0.3,
+        "R2": 0.1,
+        "Skewness": 0.05,
+        "Kurtosis": 0.05
+      },
+      "Distribution_Focus": {
+        "Accuracy": 0.1,
+        "Correlation": 0.1,
+        "MAE": 0.1,
+        "MSE": 0.1,
+        "R2": 0.2,
+        "Skewness": 0.2,
+        "Kurtosis": 0.2
+      },
+      "Correlation_Focus": {
+        "Accuracy": 0.1,
+        "Correlation": 0.4,
+        "MAE": 0.1,
+        "MSE": 0.1,
+        "R2": 0.2,
+        "Skewness": 0.05,
+        "Kurtosis": 0.05
+      },
+      "R2_Focus": {
+        "Accuracy": 0.1,
+        "Correlation": 0.1,
+        "MAE": 0.1,
+        "MSE": 0.1,
+        "R2": 0.4,
+        "Skewness": 0.1,
+        "Kurtosis": 0.1
+      },
+      "Error_Distribution": {
+        "Accuracy": 0.1,
+        "Correlation": 0.1,
+        "MAE": 0.2,
+        "MSE": 0.2,
+        "R2": 0.1,
+        "Skewness": 0.15,
+        "Kurtosis": 0.15
+      }
+    }
+  },
+  "sections": [
+    {
+      "n": 1,
+      "title": "1. Accuracy",
+      "metric": "Accuracy",
+      "cell": 8,
+      "computed": "accuracy_score(y_test, y_pred_test)",
+      "loops": 2,
+      "has_output": false,
+      "stored": {
+        "model": null,
+        "family": null,
+        "score": null
+      }
+    },
+    {
+      "n": 2,
+      "title": "2. Correlation",
+      "metric": "Correlation",
+      "cell": 10,
+      "computed": "np.corrcoef(y_test, y_pred_test)[0, 1]",
+      "loops": 2,
+      "has_output": true,
+      "stored": {
+        "model": "LogisticRegression",
+        "family": "Classification",
+        "score": "0.9801"
+      }
+    },
+    {
+      "n": 3,
+      "title": "3.MAE",
+      "metric": "MAE",
+      "cell": 12,
+      "computed": "mean_absolute_error(y_test, y_pred_test)",
+      "loops": 2,
+      "has_output": true,
+      "stored": {
+        "model": "LogisticRegression",
+        "family": "Classification",
+        "score": "0.0100"
+      }
+    },
+    {
+      "n": 4,
+      "title": "4.MSE",
+      "metric": "MSE",
+      "cell": 14,
+      "computed": "mean_squared_error(y_test, y_pred_test)",
+      "loops": 2,
+      "has_output": true,
+      "stored": {
+        "model": "LogisticRegression",
+        "family": "Classification",
+        "score": "0.0100"
+      }
+    },
+    {
+      "n": 5,
+      "title": "5.R2",
+      "metric": "R2",
+      "cell": 16,
+      "computed": "r2_score(y_test, y_pred_test)",
+      "loops": 2,
+      "has_output": true,
+      "stored": {
+        "model": "LinearRegression",
+        "family": "Regression",
+        "score": null
+      }
+    },
+    {
+      "n": 6,
+      "title": "6.Skewness",
+      "metric": "Skewness",
+      "cell": 18,
+      "computed": "skew(y_test - y_pred_test)",
+      "loops": 2,
+      "has_output": true,
+      "stored": {
+        "model": "GradientBoostingRegressor",
+        "family": "Regression",
+        "score": "-0.0011"
+      }
+    },
+    {
+      "n": 7,
+      "title": "7.Kurtosis",
+      "metric": "Kurtosis",
+      "cell": 20,
+      "computed": "kurtosis(y_test - y_pred_test)",
+      "loops": 2,
+      "has_output": true,
+      "stored": {
+        "model": "DecisionTreeClassifier",
+        "family": "Classification",
+        "score": "2.8790"
+      }
+    },
+    {
+      "n": 8,
+      "title": "8.ROC-AUC",
+      "metric": "ROC-AUC",
+      "cell": 22,
+      "computed": "roc_auc_score(y_test_class.codes, y_pred_test)",
+      "loops": 1,
+      "has_output": true,
+      "stored": {
+        "model": "GradientBoostingClassifier",
+        "family": "Classification",
+        "score": "0.9819"
+      }
+    },
+    {
+      "n": 9,
+      "title": "9.Precision",
+      "metric": "Precision",
+      "cell": 24,
+      "computed": "precision_score(y_test_binary, y_pred_test_binary)",
+      "loops": 2,
+      "has_output": true,
+      "stored": {
+        "model": "LogisticRegression",
+        "family": "Classification",
+        "score": "0.9902"
+      }
+    },
+    {
+      "n": 10,
+      "title": "10.Recall",
+      "metric": "Recall",
+      "cell": 26,
+      "computed": "recall_score(y_test_class.codes, y_pred_test, average='weighted')",
+      "loops": 2,
+      "has_output": true,
+      "stored": {
+        "model": "LogisticRegression",
+        "family": "Classification",
+        "score": "0.9900"
+      }
+    },
+    {
+      "n": 11,
+      "title": "11.F1-Score",
+      "metric": "F1-Score",
+      "cell": 28,
+      "computed": "f1_score(y_test_binary, y_pred_test_binary)",
+      "loops": 2,
+      "has_output": true,
+      "stored": {
+        "model": "LogisticRegression",
+        "family": "Classification",
+        "score": "0.9900"
+      }
+    },
+    {
+      "n": 12,
+      "title": "12.Cohen's Kappa",
+      "metric": "Cohen's Kappa",
+      "cell": 30,
+      "computed": "cohen_kappa_score(y_test_binary, y_pred_test_binary)",
+      "loops": 2,
+      "has_output": true,
+      "stored": {
+        "model": "LogisticRegression",
+        "family": "Classification",
+        "score": "0.9800"
+      }
+    },
+    {
+      "n": 13,
+      "title": "13.Balanced Accuracy",
+      "metric": "Balanced Accuracy",
+      "cell": 32,
+      "computed": "balanced_accuracy_score(y_test_binary, y_pred_test_binary)",
+      "loops": 2,
+      "has_output": true,
+      "stored": {
+        "model": "LogisticRegression",
+        "family": "Classification",
+        "score": "0.9906"
+      }
+    },
+    {
+      "n": 14,
+      "title": "14.Matthews Correlation Coefficient",
+      "metric": "Matthews Correlation Coefficient",
+      "cell": 34,
+      "computed": "matthews_corrcoef(y_test_binary, y_pred_test_binary)",
+      "loops": 2,
+      "has_output": true,
+      "stored": {
+        "model": "LogisticRegression",
+        "family": "Classification",
+        "score": "0.9801"
+      }
+    },
+    {
+      "n": 15,
+      "title": "15.Log Loss",
+      "metric": "Log Loss",
+      "cell": 36,
+      "computed": "log_loss(y_test_binary, y_pred_test_binary)",
+      "loops": 2,
+      "has_output": true,
+      "stored": {
+        "model": "HuberRegressor",
+        "family": "Regression",
+        "score": "0.2515"
+      }
+    },
+    {
+      "n": 16,
+      "title": "16.Confusion Matrix",
+      "metric": "Confusion Matrix",
+      "cell": 38,
+      "computed": "(tp_test + tn_test) / (tp_test + tn_test + fp_test + fn_test)",
+      "loops": 2,
+      "has_output": true,
+      "stored": {
+        "model": "LogisticRegression",
+        "family": "Classification",
+        "score": "0.9900"
+      }
+    },
+    {
+      "n": 17,
+      "title": "17.All Combination",
+      "metric": "All Combination",
+      "cell": 40,
+      "computed": null,
+      "loops": 0,
+      "has_output": false,
+      "stored": {
+        "model": null,
+        "family": null,
+        "score": null
+      }
+    }
+  ],
+  "replay": {
+    "best_per_metric": {
+      "Accuracy": {
+        "model": "LinearRegression",
+        "score": 1.0193
+      },
+      "Correlation": {
+        "model": "LinearRegression",
+        "score": 1.0193
+      },
+      "MAE": {
+        "model": "LinearRegression",
+        "score": 0.1105
+      },
+      "MSE": {
+        "model": "LinearRegression",
+        "score": 0.4936
+      },
+      "R2": {
+        "model": "LinearRegression",
+        "score": 0.9979
+      },
+      "Skewness": {
+        "model": "Lasso",
+        "score": 0.9561
+      },
+      "Kurtosis": {
+        "model": "Ridge",
+        "score": 0.0185
+      },
+      "Balanced": {
+        "model": "Ridge",
+        "score": 0.7377
+      }
+    },
+    "best_per_scheme": {
+      "Accuracy_Focus": {
+        "model": "Ridge",
+        "score": 0.8095
+      },
+      "Error_Focus": {
+        "model": "Ridge",
+        "score": 0.5246
+      },
+      "Distribution_Focus": {
+        "model": "Ridge",
+        "score": 0.6233
+      },
+      "Correlation_Focus": {
+        "model": "Ridge",
+        "score": 0.8095
+      },
+      "R2_Focus": {
+        "model": "Ridge",
+        "score": 0.7431
+      },
+      "Error_Distribution": {
+        "model": "Ridge",
+        "score": 0.544
+      }
+    },
+    "overall": {
+      "model": "Ridge",
+      "mean_score": 0.6845
+    }
+  }
+}

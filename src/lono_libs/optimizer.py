@@ -52,7 +52,7 @@ BALANCED_WEIGHTS: Dict[str, float] = {
     "Kurtosis": 0.05,
 }
 
-#: The six weighting schemes of the notebook.
+#: The seven weighting schemes of the notebook.
 WEIGHT_SCHEMES: Dict[str, Dict[str, float]] = {
     "Balanced": BALANCED_WEIGHTS,
     "Accuracy_Focus": {
@@ -99,6 +99,15 @@ WEIGHT_SCHEMES: Dict[str, Dict[str, float]] = {
         "R2": 0.4,
         "Skewness": 0.1,
         "Kurtosis": 0.1,
+    },
+    "Error_Distribution": {
+        "Accuracy": 0.1,
+        "Correlation": 0.1,
+        "MAE": 0.2,
+        "MSE": 0.2,
+        "R2": 0.1,
+        "Skewness": 0.15,
+        "Kurtosis": 0.15,
     },
 }
 

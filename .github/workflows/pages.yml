@@ -9,6 +9,7 @@ on:
       - "docs/export_dashboard_data.py"
       - "docs/build_model_dashboard.py"
       - "docs/model_dashboard_template.html"
+      - "docs/arena/**"
       - "pyproject.toml"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
@@ -49,6 +50,11 @@ jobs:
         run: python docs/export_dashboard_data.py --output _site/dashboard-data.json
       - name: Assemble the registry explorer
         run: cp docs/explorer.html _site/registry.html
+      - name: Assemble the arena
+        run: |
+          python docs/arena/build_site.py
+          mkdir -p _site/arena
+          cp -r docs/arena/site/. _site/arena/
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
