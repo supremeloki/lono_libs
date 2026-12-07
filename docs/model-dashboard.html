@@ -4,782 +4,599 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#080d0b">
-<meta name="description" content="LONO model selection: twelve regressors scored on the notebook's seven metrics, the best algorithm in every column, and six weighting schemes behind one winner.">
-<title>LONO - model selection</title>
+<meta name="description" content="LONO arena: the notebook's seventeen sections rebuilt as one table, with training score, testing score, their difference and the distance from each section's target.">
+<title>LONO - the notebook's own table</title>
 <style>
   :root{
     color-scheme: dark;
     --bg:#080d0b; --surface:#0e1712; --surface-2:#111d16; --surface-3:#15231a;
-    --line:rgba(171,207,185,.12); --line-2:rgba(171,207,185,.22);
-    --ink:#edf5ef; --muted:#91a69a; --faint:#61766a;
+    --line:rgba(171,207,185,.13); --line-2:rgba(171,207,185,.24);
+    --ink:#edf5ef; --muted:#93a89b; --faint:#64796d;
     --mint:#65e6ad; --mint-deep:#37a97a; --cyan:#66d5ed; --amber:#f1c16b; --coral:#ff947c;
-    --radius:16px;
+    --radius:14px;
     --mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace;
-    --sans:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+    --sans:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
   }
   *{box-sizing:border-box}
-  body{margin:0;background:radial-gradient(ellipse at 88% -14%,rgba(55,150,105,.14),transparent 40rem),var(--bg);color:var(--ink);font:14px/1.55 var(--sans)}
+  html,body{margin:0;max-width:100%;overflow-x:hidden}
+  body{background:radial-gradient(ellipse at 85% -12%,rgba(55,150,105,.15),transparent 42rem),var(--bg);color:var(--ink);font:14px/1.55 var(--sans)}
+  a{color:var(--mint)}
   button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
-  a{color:inherit;text-decoration:none}
-  button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
-  .wrap{width:min(1440px,100%);margin:0 auto;padding:22px clamp(16px,3vw,40px) 64px}
-
-  .top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-bottom:18px;border-bottom:1px solid var(--line)}
-  .brand{display:flex;align-items:center;gap:11px}
-  .brand-mark{width:36px;height:36px;display:grid;place-items:center;color:var(--mint);border:1px solid rgba(101,230,173,.3);border-radius:11px;background:linear-gradient(145deg,rgba(101,230,173,.14),rgba(101,230,173,.02));font:600 15px var(--mono)}
-  .brand-name{font-size:16px;font-weight:760;letter-spacing:.19em}
-  .brand-sub{display:block;color:var(--faint);font:9px var(--mono);letter-spacing:.11em;text-transform:uppercase}
-  .top-links{display:flex;flex-wrap:wrap;gap:7px}
-  .chip{display:inline-flex;align-items:center;gap:6px;padding:7px 11px;color:#b8c9be;border:1px solid var(--line);border-radius:9px;background:rgba(255,255,255,.03);font:10px var(--mono)}
-  .chip:hover{color:var(--mint);border-color:rgba(101,230,173,.34)}
-
-  .hero{display:flex;align-items:flex-end;justify-content:space-between;gap:26px;flex-wrap:wrap;margin:34px 0 24px}
-  .eyebrow{display:flex;align-items:center;gap:9px;color:var(--mint);font:9px var(--mono);letter-spacing:.17em;text-transform:uppercase}
-  .eyebrow:before{content:"";width:24px;height:1px;background:var(--mint)}
-  h1{margin:13px 0 10px;font-size:clamp(30px,3.6vw,46px);line-height:1.08;letter-spacing:-.045em;font-weight:690;max-width:20ch}
-  .lede{max-width:62ch;margin:0;color:var(--muted);font-size:12.5px;line-height:1.8}
-  .facts{display:grid;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden;min-width:min(100%,330px)}
-  .fact{display:flex;align-items:baseline;justify-content:space-between;gap:16px;padding:9px 13px;background:var(--surface)}
-  .fact dt{color:var(--faint);font-size:10px}
-  .fact dd{margin:0;color:#d6e6dc;font:11px var(--mono)}
-
-  .grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(300px,.72fr);gap:13px;align-items:start;margin-bottom:13px}
-  .panel{min-width:0;border:1px solid var(--line);border-radius:var(--radius);background:linear-gradient(160deg,rgba(16,27,21,.97),rgba(10,17,13,.96));box-shadow:inset 0 1px rgba(255,255,255,.025)}
-  .panel-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:16px 18px 12px}
-  h2{margin:0;font-size:12px;font-weight:670;letter-spacing:.01em}
-  .sub{margin-top:4px;color:var(--faint);font-size:10px;line-height:1.6}
-  .badge{padding:4px 8px;color:var(--muted);border:1px solid var(--line);border-radius:6px;font:9px var(--mono);white-space:nowrap}
-  .badge.live{color:var(--mint);border-color:rgba(101,230,173,.28);background:rgba(101,230,173,.06)}
-
-  /* matrix */
-  .matrix-scroll{overflow-x:auto;padding:0 10px 6px}
-  table{border-collapse:separate;border-spacing:4px;width:100%;min-width:660px}
-  th,td{padding:0}
-  thead th{vertical-align:bottom}
-  .colhead{display:block;width:100%;padding:6px 4px 8px;text-align:center;border-radius:8px;border:1px solid transparent}
-  .colhead:hover{background:rgba(255,255,255,.04)}
-  .colhead.on{border-color:rgba(101,230,173,.4);background:rgba(101,230,173,.07)}
-  .col-label{display:block;color:#cfe0d5;font:11px var(--mono);letter-spacing:.02em}
-  .col-ref{display:block;margin-top:2px;color:var(--faint);font:8.5px var(--mono)}
-  .col-best{display:block;margin-top:4px;color:var(--amber);font:8.5px var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .corner{width:150px;text-align:left;padding-left:6px;color:var(--faint);font:9px var(--mono);letter-spacing:.1em;text-transform:uppercase;font-weight:500}
-  .rowhead{width:150px;text-align:left}
-  .rowbtn{display:flex;align-items:center;gap:8px;width:100%;padding:7px 8px;border-radius:9px;border:1px solid transparent;color:#c8d8ce;font-size:11px;text-align:left}
-  .rowbtn:hover{background:rgba(255,255,255,.04);color:var(--ink)}
-  .rowbtn.on{border-color:rgba(101,230,173,.35);background:rgba(101,230,173,.08);color:var(--ink)}
-  .dot{flex:0 0 auto;width:5px;height:5px;border-radius:50%;background:var(--mint-deep)}
-  .rowbtn.on .dot{background:var(--mint)}
-  .pos{flex:0 0 auto;color:var(--faint);font:9px var(--mono)}
-
-  td.cell{padding:0}
-  .cellbtn{position:relative;display:grid;place-items:center;width:100%;height:38px;border-radius:8px;border:1px solid rgba(255,255,255,.05);font:11.5px var(--mono);font-variant-numeric:tabular-nums}
-  .cellbtn:hover{border-color:rgba(255,255,255,.3)}
-  .cellbtn.best{border-color:var(--amber);box-shadow:inset 0 0 0 1px rgba(241,193,107,.28)}
-  .cellbtn.best:after{content:"";position:absolute;top:3px;right:3px;width:4px;height:4px;border-radius:50%;background:var(--amber)}
-  .cellbtn.sel{outline:1px solid rgba(101,230,173,.55);outline-offset:1px}
-  .scorehead{width:64px}
-  .scorecell{display:grid;place-items:center;height:38px;border-radius:8px;border:1px solid rgba(101,230,173,.2);background:rgba(101,230,173,.06);color:var(--mint);font:11.5px var(--mono);font-variant-numeric:tabular-nums}
-  .scorecell.best{border-color:var(--amber);color:var(--amber);background:rgba(241,193,107,.08)}
-
-  .legend{display:flex;align-items:center;gap:7px;color:var(--faint);font:9px var(--mono)}
-  .ramp{display:flex;gap:2px}
-  .ramp i{width:13px;height:8px;border-radius:2px;display:block}
-  .matrix-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:4px 18px 14px;color:var(--faint);font:9.5px var(--mono)}
-  .matrix-foot b{color:var(--muted);font-weight:500}
-
-  /* winners strip */
-  .strip{display:flex;flex-wrap:wrap;gap:6px;padding:0 14px 14px}
-  .win{display:inline-flex;align-items:center;gap:6px;padding:6px 9px;border:1px solid var(--line);border-radius:8px;font:9.5px var(--mono);color:var(--muted)}
-  .win:hover{border-color:rgba(241,193,107,.4);color:var(--ink)}
-  .win b{color:var(--amber);font-weight:500}
-  .win.on{border-color:rgba(241,193,107,.5);background:rgba(241,193,107,.07)}
-
-  /* schemes */
-  .scheme-list{display:grid;gap:7px;padding:0 14px 12px}
-  .scheme{display:flex;align-items:center;gap:10px;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.02)}
-  .scheme:hover{border-color:var(--line-2)}
-  .scheme.on{border-color:rgba(101,230,173,.45);background:rgba(101,230,173,.07)}
-  .scheme-name{flex:1;text-align:left;font-size:10.5px;color:#c3d4c9}
-  .scheme.on .scheme-name{color:var(--ink)}
-  .scheme-score{font:10px var(--mono);color:var(--mint);font-variant-numeric:tabular-nums}
-  .scheme-win{font:9px var(--mono);color:var(--amber);max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-
-  .weights{padding:2px 14px 14px;border-top:1px solid var(--line);margin-top:2px}
-  .weights-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 0 8px}
-  .weights-title{color:var(--faint);font:9px var(--mono);letter-spacing:.12em;text-transform:uppercase}
-  .reset{padding:4px 8px;border:1px solid var(--line);border-radius:6px;color:var(--muted);font:9px var(--mono)}
-  .reset:hover{color:var(--mint);border-color:rgba(101,230,173,.35)}
-  .wrow{display:grid;grid-template-columns:64px minmax(0,1fr) 40px;align-items:center;gap:9px;padding:3px 0}
-  .wlabel{color:#b9cabd;font:9.5px var(--mono)}
-  .wval{text-align:right;color:var(--faint);font:9px var(--mono);font-variant-numeric:tabular-nums}
-  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:3px;border-radius:3px;background:rgba(171,207,185,.18);cursor:pointer}
-  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:11px;height:11px;border-radius:50%;background:var(--mint);border:2px solid #08110c}
-  input[type=range]::-moz-range-thumb{width:9px;height:9px;border-radius:50%;background:var(--mint);border:2px solid #08110c}
-
-  /* ranking */
-  .rank{padding:2px 14px 14px}
-  .ranktable{display:grid;gap:5px}
-  .rrow{display:grid;grid-template-columns:20px minmax(0,1fr) 78px;align-items:center;gap:9px;width:100%;padding:6px 8px;border-radius:9px;border:1px solid transparent;text-align:left}
-  .rrow:hover{background:rgba(255,255,255,.035)}
-  .rrow.on{border-color:rgba(101,230,173,.3);background:rgba(101,230,173,.06)}
-  .rnum{color:var(--faint);font:9.5px var(--mono);text-align:right}
-  .rbody{display:block;min-width:0}
-  .rname{display:flex;justify-content:space-between;gap:8px;font-size:10.5px;color:#cbdad0}
-  .rrow.on .rname{color:var(--ink)}
-  .rname small{color:var(--faint);font:8.5px var(--mono)}
-  .rbar{display:block;position:relative;height:5px;margin-top:5px;border-radius:3px;background:rgba(171,207,185,.12);overflow:hidden}
-  .rbar i{position:absolute;inset:0 auto 0 0;display:block;background:linear-gradient(90deg,#2b8a61,var(--mint));border-radius:3px}
-  .rrow.top .rbar i{background:linear-gradient(90deg,#c99a41,var(--amber))}
-  .rscore{text-align:right;color:var(--mint);font:10.5px var(--mono);font-variant-numeric:tabular-nums}
-  .rrow.top .rscore{color:var(--amber)}
-
-  /* detail */
-  .detail{padding:2px 14px 14px}
-  .dhead{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:2px 0 10px}
-  .dname{font-size:15px;font-weight:640;letter-spacing:-.02em}
-  .dmeta{color:var(--faint);font:9px var(--mono)}
-  .drow{display:grid;grid-template-columns:74px minmax(0,1fr) 62px;align-items:center;gap:10px;padding:5px 0}
-  .dlabel{color:#b9cabd;font:9.5px var(--mono)}
-  .dbar{position:relative;height:6px;border-radius:3px;background:rgba(171,207,185,.1)}
-  .dbar i{position:absolute;inset:0 auto 0 0;border-radius:3px;background:var(--mint-deep)}
-  .dbar em{position:absolute;top:-2px;bottom:-2px;width:1px;background:rgba(255,255,255,.45)}
-  .dval{text-align:right;font:9px var(--mono);font-variant-numeric:tabular-nums;line-height:1.3}
-  .dval b{display:block;color:var(--mint);font-weight:500}
-  .dval em{display:block;color:var(--faint);font-style:normal;font-size:8px}
-  .dfoot{margin-top:10px;padding-top:10px;border-top:1px solid var(--line);color:var(--faint);font:9px var(--mono);line-height:1.7}
-
-  .note{margin:0;color:var(--faint);font-size:10px;line-height:1.7}
-  footer{margin-top:22px;padding-top:14px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;color:var(--faint);font:9px var(--mono);line-height:1.7}
-
-  @media(max-width:1040px){.grid{grid-template-columns:minmax(0,1fr)}}
-  @media(max-width:560px){.hero{gap:18px}.facts{min-width:100%}.drow{grid-template-columns:64px minmax(0,1fr)}}
+  .wrap{max-width:1280px;margin:0 auto;padding:28px 22px 64px}
+  header.top{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-end;justify-content:space-between;margin-bottom:22px}
+  .eyebrow{font:11px/1 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--mint-deep);margin:0 0 10px}
+  h1{font-size:clamp(24px,3.4vw,40px);line-height:1.05;margin:0;letter-spacing:-.02em}
+  h1 span{color:var(--mint)}
+  .lede{color:var(--muted);max-width:60ch;margin:10px 0 0}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+  .chip{font:11px/1 var(--mono);color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:6px 9px;white-space:nowrap}
+  .chip b{color:var(--ink);font-weight:600}
+  .tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:18px 0 20px;overflow-x:auto;scrollbar-width:none}
+  .tabs::-webkit-scrollbar{display:none}
+  .tab{font:12px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--faint);padding:11px 13px;border-bottom:2px solid transparent;white-space:nowrap}
+  .tab.on{color:var(--mint);border-bottom-color:var(--mint)}
+  .panel{display:none}
+  .panel.on{display:block}
+  .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+  .bar .label{font:11px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--faint);margin-right:4px}
+  .pill{border:1px solid var(--line-2);border-radius:999px;padding:6px 11px;font:12px/1 var(--mono);color:var(--muted);white-space:nowrap}
+  .pill:hover{border-color:var(--mint-deep);color:var(--ink)}
+  .pill.on{border-color:var(--mint);color:var(--mint);background:rgba(101,230,173,.08)}
+  .note{color:var(--faint);font-size:12px;margin:0 0 14px}
+  .note b{color:var(--muted);font-weight:600}
+  .grid{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:18px;align-items:start}
+  .grid > *{min-width:0}
+  @media(max-width:1000px){.grid{grid-template-columns:1fr}}
+  .card{background:linear-gradient(180deg,var(--surface-2),var(--surface));border:1px solid var(--line);border-radius:var(--radius)}
+  .scroller{overflow:auto;max-width:100%;border-radius:var(--radius);border:1px solid var(--line);background:var(--surface)}
+  table{border-collapse:separate;border-spacing:0;width:100%;min-width:900px}
+  th,td{padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  thead th{position:sticky;top:0;background:var(--surface-3);font:10px/1.3 var(--mono);color:var(--muted);font-weight:500;border-bottom:1px solid var(--line-2);cursor:pointer;user-select:none}
+  thead th:first-child{text-align:left;padding-left:12px}
+  thead th small{display:block;color:var(--faint);font-size:9px;margin-top:2px}
+  thead th.on{color:var(--mint)}
+  tbody td{border-bottom:1px solid rgba(171,207,185,.07);font-size:12.5px}
+  tbody tr:last-child td{border-bottom:0}
+  tbody tr.row{cursor:pointer}
+  tbody tr.row:hover td{background:rgba(101,230,173,.05)}
+  td.model{text-align:left;padding-left:12px;font-weight:600;font-size:13px}
+  td.model small{display:block;font:10px/1.3 var(--mono);color:var(--faint);font-weight:400}
+  td.fam{text-align:left;font:10px/1 var(--mono);color:var(--faint)}
+  td.fam.c{color:var(--cyan)}
+  td.fam.r{color:var(--mint-deep)}
+  td.num{position:relative;cursor:crosshair}
+  td.num.win{box-shadow:inset 0 0 0 1.5px var(--amber);border-radius:4px}
+  td.num.pick{box-shadow:inset 0 0 0 1.5px var(--mint);border-radius:4px}
+  td.num.na{color:var(--faint);opacity:.5}
+  td.score{font-weight:700;color:var(--mint);background:rgba(101,230,173,.05)}
+  .foot{display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between;border-top:1px solid var(--line);margin-top:14px;padding-top:12px;font-size:12px;color:var(--faint)}
+  .foot b{color:var(--ink)}
+  .detail{padding:16px;position:sticky;top:14px}
+  .detail h3{margin:0 0 2px;font-size:15px}
+  .detail .meta{font:11px/1.5 var(--mono);color:var(--faint);margin:0 0 10px}
+  .radar{width:100%;height:auto;display:block}
+  .kv{display:flex;justify-content:space-between;gap:10px;font-size:12px;padding:4px 0;border-bottom:1px solid rgba(171,207,185,.07)}
+  .kv:last-child{border-bottom:0}
+  .kv span{color:var(--muted)}
+  .kv b{font-weight:600;font-variant-numeric:tabular-nums}
+  .kv i{font-style:normal;color:var(--faint);font:10px/1 var(--mono)}
+  .kv.hot{border-color:rgba(101,230,173,.5)}
+  .kv.hot span,.kv.hot b{color:var(--mint)}
+  .sliders{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px 16px;margin:10px 0 4px}
+  .slider label{display:flex;justify-content:space-between;font:11px/1 var(--mono);color:var(--muted);margin-bottom:2px}
+  .slider input{width:100%;accent-color:var(--mint);height:18px}
+  .wtotal{font:11px/1 var(--mono);color:var(--faint);margin-top:6px}
+  .sections{display:grid;gap:8px}
+  .sec{display:grid;grid-template-columns:34px 170px minmax(0,1fr) 220px;gap:12px;align-items:start;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+  @media(max-width:820px){.sec{grid-template-columns:28px 1fr;gap:6px 10px}.sec .computed,.sec .stored{grid-column:2}}
+  .sec .n{font:12px/1.6 var(--mono);color:var(--faint)}
+  .sec .name{font-weight:600;font-size:13px}
+  .sec .target{font:10px/1.5 var(--mono);color:var(--faint);display:block;margin-top:2px}
+  .sec .computed{font:11px/1.5 var(--mono);color:var(--muted);word-break:break-word}
+  .sec .stored{font-size:11px;color:var(--muted);text-align:right}
+  @media(max-width:820px){.sec .stored{text-align:left}}
+  .badge{display:inline-block;font:10px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;padding:3px 6px;border-radius:4px;margin-right:6px}
+  .badge.ok{color:#0b1a12;background:var(--mint)}
+  .badge.mixed{color:#241a06;background:var(--amber)}
+  .badge.broken{color:#2a0f09;background:var(--coral)}
+  .sec p{margin:4px 0 0;font-size:11.5px;color:var(--faint)}
+  .mtable{width:100%;min-width:720px}
+  .mtable td{white-space:normal;text-align:left;font-size:12px;vertical-align:top}
+  .mtable th{text-align:left}
+  .src{font:10px/1 var(--mono);text-transform:uppercase;letter-spacing:.06em;padding:3px 5px;border-radius:4px;border:1px solid var(--line-2);color:var(--muted)}
+  .src.notebook{color:var(--mint);border-color:rgba(101,230,173,.4)}
+  .src.added{color:var(--amber);border-color:rgba(241,193,107,.4)}
+  .quirks{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+  .quirks li{padding:10px 12px;border-left:2px solid var(--coral);background:rgba(255,148,124,.05);border-radius:0 8px 8px 0}
+  .quirks b{display:block;font-size:13px;margin-bottom:2px}
+  .quirks span{color:var(--muted);font-size:12px}
+  h2{font-size:13px;font:600 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:26px 0 10px}
+  h2:first-child{margin-top:0}
+  .cm{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:8px 0 4px}
+  .cm div{border:1px solid var(--line);border-radius:6px;padding:7px;font:10px/1.4 var(--mono);color:var(--muted);text-align:center}
+  .cm b{display:block;font:600 15px/1.2 var(--sans);color:var(--ink)}
+  .cgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+  .scard{padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+  .scard h4{margin:0 0 2px;font-size:13px}
+  .scard .s{font:600 22px/1.2 var(--sans);color:var(--mint)}
+  .scard .m{font:11px/1.5 var(--mono);color:var(--faint)}
+  .scard .w{font:10px/1.6 var(--mono);color:var(--faint);margin-top:6px}
+  .scard.top{border-color:var(--amber)}
+  .foot-note{margin-top:36px;padding-top:14px;border-top:1px solid var(--line);color:var(--faint);font:11px/1.6 var(--mono)}
+  .foot-note a{color:var(--muted)}
+  .warn{border:1px solid rgba(241,193,107,.35);background:rgba(241,193,107,.06);color:var(--amber);border-radius:8px;padding:8px 10px;font-size:12px;margin-bottom:10px}
+  .dl{display:inline-block;border:1px solid var(--line-2);border-radius:8px;padding:7px 11px;font:12px/1 var(--mono);color:var(--ink);text-decoration:none;background:var(--surface-2)}
+  .dl:hover{border-color:var(--mint);color:var(--mint)}
+  .lgd{font:10px/1.6 var(--mono);color:var(--faint)}
+  .lgd b{color:var(--amber)}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header class="top">
-    <div class="brand">
-      <span class="brand-mark">L</span>
-      <div>
-        <span class="brand-name">LONO</span>
-        <span class="brand-sub">model selection</span>
-      </div>
+    <div>
+      <p class="eyebrow">LONO / the notebook's own table</p>
+      <h1><span id="h1-count">30</span> estimators. <span id="h1-metrics">20</span> metric sections.<br><span id="h1-sections">17</span> sections, as written.</h1>
+      <p class="lede">Every section of <code>Lono.ipynb</code> printed the same table: model, family, training score, testing score, the gap between them, and the distance from a per-section target. This page rebuilds that table from real fits, and the winner of each column is still the model the notebook would pick: the one <b>closest to the target</b>, not the best.</p>
     </div>
-    <nav class="top-links">
-      <a class="chip" href="registry.html">Metric registry</a>
-      <a class="chip" href="https://github.com/supremeloki/lono_libs">Source</a>
-      <button class="chip" id="download" type="button">Download JSON</button>
-    </nav>
+    <div class="chips" id="chips"></div>
   </header>
 
-  <section class="hero">
-    <div>
-      <div class="eyebrow">the notebook, run live</div>
-      <h1>Twelve regressors, seven metrics, one winner.</h1>
-      <p class="lede">
-        Every number below comes from one <code>MetricsOptimizer</code> run on the
-        notebook's synthetic split. Sort a column, pick a weighting scheme or move
-        the sliders and the ranking recomputes in this page - the same maths the
-        library ships.
-      </p>
+  <nav class="tabs" role="tablist">
+    <button class="tab on" data-tab="arena">Arena</button>
+    <button class="tab" data-tab="sections">17 sections</button>
+    <button class="tab" data-tab="schemes">7 schemes</button>
+    <button class="tab" data-tab="method">Method</button>
+  </nav>
+
+  <section class="panel on" id="panel-arena">
+    <div class="bar" id="filters"></div>
+    <p class="note" id="arena-note"></p>
+    <div class="grid">
+      <div>
+        <div class="scroller">
+          <table id="arena-table"></table>
+        </div>
+        <div class="foot" id="arena-foot"></div>
+        <p class="lgd" id="legend"></p>
+      </div>
+      <aside class="card detail" id="arena-detail"></aside>
     </div>
-    <dl class="facts" id="facts"></dl>
   </section>
 
-  <div class="grid">
-    <section class="panel">
-      <div class="panel-head">
-        <div>
-          <h2 id="matrix-title">Score matrix</h2>
-          <div class="sub" id="matrix-sub">Normalised against the notebook's reference; 1.00 is the reference.</div>
-        </div>
-        <div class="legend">
-          <span>column rank</span>
-          <span class="ramp" id="ramp"></span>
-          <span>best</span>
-        </div>
-      </div>
-      <div class="matrix-scroll">
-        <table>
-          <thead><tr id="thead"></tr></thead>
-          <tbody id="tbody"></tbody>
-        </table>
-      </div>
-      <div class="strip" id="strip"></div>
-      <div class="matrix-foot">
-        <span>Rows sorted by <b id="sort-label">mean scheme score</b> &#183; click a column to re-sort</span>
-        <span><b id="ref-count"></b> references &#183; <b>7</b> notebook metrics</span>
-      </div>
-    </section>
+  <section class="panel" id="panel-sections">
+    <p class="note">The seventeen numbered sections of the notebook, in order. <b>Target</b> is the value read from the cell; <b>stored</b> is the winner saved in the notebook's own output; <b>today</b> is the same section re-run here with the same rule. The two can disagree, and when they do the page says so instead of hiding it.
+      <span class="badge ok">ok</span> compares like with like · <span class="badge mixed">mixed</span> ranks two families together · <span class="badge broken">broken</span> cannot mean what its label says.</p>
+    <div class="sections" id="sections"></div>
+  </section>
 
-    <section class="panel">
-      <div class="panel-head">
-        <div>
-          <h2>Weighting scheme</h2>
-          <div class="sub">The notebook's <code>All Combination</code> section.</div>
-        </div>
-        <span class="badge live" id="scheme-badge">Balanced</span>
-      </div>
-      <div class="scheme-list" id="schemes"></div>
-      <div class="weights">
-        <div class="weights-head">
-          <span class="weights-title">Weights</span>
-          <button class="reset" id="reset" type="button">Reset to Balanced</button>
-        </div>
-        <div id="wrows"></div>
-      </div>
-    </section>
-  </div>
+  <section class="panel" id="panel-schemes">
+    <p class="note">Section 17 of the notebook: the seven metrics are normalised, then seven weight schemes pick a champion. Only linear regressors were in that run, so only regressors are scored here. Move a slider and the arena's score column follows.</p>
+    <div class="cgrid" id="scheme-cards"></div>
+    <h2>Custom weights</h2>
+    <div class="sliders" id="sliders"></div>
+    <div class="wtotal" id="wtotal"></div>
+  </section>
 
-  <div class="grid">
-    <section class="panel">
-      <div class="panel-head">
-        <div>
-          <h2>Ranking</h2>
-          <div class="sub" id="rank-sub">Combined score under the active weights.</div>
-        </div>
-        <span class="badge" id="rank-badge"></span>
-      </div>
-      <div class="rank"><div class="ranktable" id="ranktable"></div></div>
-    </section>
+  <section class="panel" id="panel-method">
+    <h2>Where the numbers come from</h2>
+    <div class="card" style="padding:16px"><div id="provenance"></div></div>
+    <h2>Twenty metric columns</h2>
+    <p class="note">Sixteen come from the notebook's numbered sections, four are additions (marked <span class="src added">added</span>) with their own reference value. The score column is section 17.</p>
+    <div class="scroller"><table class="mtable" id="metric-table"></table></div>
+    <h2>Run facts</h2>
+    <div class="card" style="padding:16px"><div id="facts"></div></div>
+    <h2>Replay of section 17</h2>
+    <p class="note">Four linear models, raw features, seed 42, seven schemes — the numbers stored in cell 41, next to today's overall winner.</p>
+    <div class="scroller"><table id="replay-table"></table></div>
+    <h2>What the source does that the labels do not admit</h2>
+    <ul class="quirks" id="quirks"></ul>
+    <p style="margin-top:16px"><a class="dl" id="download" href="#">Download the exact payload (JSON)</a></p>
+  </section>
 
-    <section class="panel">
-      <div class="panel-head">
-        <div>
-          <h2>Model detail</h2>
-          <div class="sub">Raw metric next to its normalised score.</div>
-        </div>
-      </div>
-      <div class="detail" id="detail"></div>
-    </section>
-  </div>
-
-  <footer>
-    <span id="foot-left"></span>
-    <span id="foot-right"></span>
-  </footer>
+  <p class="foot-note" id="colophon"></p>
 </div>
-<script>window.LONO_DATA = {"generated_at":"2026-12-03T21:00:07Z","library_version":"2.0.0","dataset":{"samples":1000,"features":5,"poly_features":20,"train":800,"test":200,"seed":42},"metrics":[{"key":"Accuracy","label":"Accuracy","reference":0.98},{"key":"Correlation","label":"Correlation","reference":0.98},{"key":"MAE","label":"MAE","reference":0.01},{"key":"MSE","label":"MSE","reference":0.01},{"key":"R2","label":"R\u00b2","reference":1.0},{"key":"Skewness","label":"Skewness","reference":0.0},{"key":"Kurtosis","label":"Kurtosis","reference":3.0}],"schemes":[{"name":"Balanced","label":"Balanced","weights":{"Accuracy":0.2,"Correlation":0.2,"MAE":0.15,"MSE":0.15,"R2":0.2,"Skewness":0.05,"Kurtosis":0.05},"winner":"Ridge","winner_short":"Ridge","score":0.7457178561795186},{"name":"Accuracy_Focus","label":"Accuracy focus","weights":{"Accuracy":0.4,"Correlation":0.1,"MAE":0.1,"MSE":0.1,"R2":0.2,"Skewness":0.05,"Kurtosis":0.05},"winner":"Ridge","winner_short":"Ridge","score":0.816254060236823},{"name":"Error_Focus","label":"Error focus","weights":{"Accuracy":0.1,"Correlation":0.1,"MAE":0.3,"MSE":0.3,"R2":0.1,"Skewness":0.05,"Kurtosis":0.05},"winner":"Ridge","winner_short":"Ridge","score":0.5362349900642901},{"name":"Distribution_Focus","label":"Distribution focus","weights":{"Accuracy":0.1,"Correlation":0.1,"MAE":0.1,"MSE":0.1,"R2":0.2,"Skewness":0.2,"Kurtosis":0.2},"winner":"GradientBoostingRegressor","winner_short":"GradBoost","score":0.6643824960253578},{"name":"Correlation_Focus","label":"Correlation focus","weights":{"Accuracy":0.1,"Correlation":0.4,"MAE":0.1,"MSE":0.1,"R2":0.2,"Skewness":0.05,"Kurtosis":0.05},"winner":"Ridge","winner_short":"Ridge","score":0.816254060236823},{"name":"R2_Focus","label":"R\u00b2 focus","weights":{"Accuracy":0.1,"Correlation":0.1,"MAE":0.1,"MSE":0.1,"R2":0.4,"Skewness":0.1,"Kurtosis":0.1},"winner":"Ridge","winner_short":"Ridge","score":0.7540577957802791}],"models":[{"name":"Ridge","short":"Ridge","raw":{"Accuracy":0.9991322781518163,"Correlation":0.9991322781518163,"MAE":0.07795256578741733,"MSE":0.009431672736844894,"R2":0.9982652722411243,"Skewness":0.06909431514619199,"Kurtosis":-0.15226699830398305},"norm":{"Accuracy":1.019522732807976,"Correlation":1.019522732807976,"MAE":0.11369764952815761,"MSE":0.5146237349417039,"R2":0.9982652722411243,"Skewness":0.930905684853808,"Kurtosis":-0.05075566610132776},"mean":0.7184897509508393,"best":0.816254060236823,"mean_rank":1},{"name":"BayesianRidge","short":"BayesRidge","raw":{"Accuracy":0.9991321234732246,"Correlation":0.9991321234732246,"MAE":0.07818075930220672,"MSE":0.009439968693325952,"R2":0.9982637464008628,"Skewness":0.07825745247434099,"Kurtosis":-0.17928860709805594},"norm":{"Accuracy":1.0195225749726782,"Correlation":1.0195225749726782,"MAE":0.11340342359412808,"MSE":0.5144041205906447,"R2":0.9982637464008628,"Skewness":0.921742547525659,"Kurtosis":-0.05976286903268524},"mean":0.716902378678337,"best":0.8152937751096376,"mean_rank":2},{"name":"LinearRegression","short":"Linear","raw":{"Accuracy":0.9991321160226482,"Correlation":0.9991321160226482,"MAE":0.07819361728214907,"MSE":0.009440753047579069,"R2":0.9982636021378956,"Skewness":0.0786456241587437,"Kurtosis":-0.1805073064844782},"norm":{"Accuracy":1.0195225673700492,"Correlation":1.0195225673700492,"MAE":0.11338689021007034,"MSE":0.5143833665046883,"R2":0.9982636021378956,"Skewness":0.9213543758412563,"Kurtosis":-0.06016910216149274},"mean":0.7168308620944649,"best":0.8152502934680677,"mean_rank":3},{"name":"HuberRegressor","short":"Huber","raw":{"Accuracy":0.9991215670993338,"Correlation":0.9991215670993338,"MAE":0.07932272270172899,"MSE":0.009614740163827743,"R2":0.9982316014219393,"Skewness":0.06800548677408393,"Kurtosis":-0.29603697005034757},"norm":{"Accuracy":1.0195118031625854,"Correlation":1.0195118031625854,"MAE":0.11195359587719368,"MSE":0.5098206714173744,"R2":0.9982316014219393,"Skewness":0.9319945132259161,"Kurtosis":-0.0986789900167826},"mean":0.7136484294964403,"best":0.813245424755594,"mean_rank":4},{"name":"GradientBoostingRegressor","short":"GradBoost","raw":{"Accuracy":0.9843578007604628,"Correlation":0.9843578007604628,"MAE":0.3694570564223594,"MSE":0.22144942523863803,"R2":0.959269741872208,"Skewness":0.03484690015438804,"Kurtosis":1.0747895690119043},"norm":{"Accuracy":1.00444673546986,"Correlation":1.00444673546986,"MAE":0.02635344324410027,"MSE":0.043205983292848575,"R2":0.959269741872208,"Skewness":0.9651530998456119,"Kurtosis":0.35826318967063475},"mean":0.6627962987813535,"best":0.767204073238879,"mean_rank":5},{"name":"ElasticNet","short":"ElasticNet","raw":{"Accuracy":0.9991153912018609,"Correlation":0.9991153912018609,"MAE":0.19732458180058807,"MSE":0.061881487556209785,"R2":0.9886183991727227,"Skewness":-0.1409550546160301,"Kurtosis":-0.26642943583497836},"norm":{"Accuracy":1.0195055012263887,"Correlation":1.0195055012263887,"MAE":0.048233547190358474,"MSE":0.1391178777731918,"R2":0.9886183991727227,"Skewness":0.8590449453839699,"Kurtosis":-0.08880981194499271},"mean":0.6447635332193039,"best":0.7647233296160428,"mean_rank":6},{"name":"Lasso","short":"Lasso","raw":{"Accuracy":0.9991060465446854,"Correlation":0.9991060465446854,"MAE":0.2025341984983879,"MSE":0.06510415017226753,"R2":0.9880256684394215,"Skewness":-0.1372484166504897,"Kurtosis":-0.2645783886986264},"norm":{"Accuracy":1.0194959658619238,"Correlation":1.0194959658619238,"MAE":0.04705125137814398,"MSE":0.1331484342351634,"R2":0.9880256684394215,"Skewness":0.8627515833495103,"Kurtosis":-0.08819279623287546},"mean":0.6439790711707875,"best":0.7641010245360087,"mean_rank":7},{"name":"RandomForestRegressor","short":"RandForest","raw":{"Accuracy":0.9689489669847053,"Correlation":0.9689489669847053,"MAE":0.5721191064385444,"MSE":0.5660416431277681,"R2":0.8958903496325222,"Skewness":-0.07501752850160975,"Kurtosis":0.6655100860591991},"norm":{"Accuracy":0.9887234356986789,"Correlation":0.9887234356986789,"MAE":0.017178614976548143,"MSE":0.01735985604391793,"R2":0.8958903496325222,"Skewness":0.9249824714983903,"Kurtosis":0.22183669535306638},"mean":0.6241452682854602,"best":0.7343345932204633,"mean_rank":8},{"name":"KNeighborsRegressor","short":"k-NN","raw":{"Accuracy":0.9677053824705121,"Correlation":0.9677053824705121,"MAE":0.5383300608086248,"MSE":0.5457077903629348,"R2":0.8996302693498648,"Skewness":-0.7723867462660756,"Kurtosis":2.7056474226926284},"norm":{"Accuracy":0.9874544719086858,"Correlation":0.9874544719086858,"MAE":0.018237190908798537,"MSE":0.01799506894346211,"R2":0.8996302693498648,"Skewness":0.22761325373392438,"Kurtosis":0.9018824742308761},"mean":0.6233289298048363,"best":0.733751302207782,"mean_rank":9},{"name":"DecisionTreeRegressor","short":"DecTree","raw":{"Accuracy":0.8636813907046823,"Correlation":0.8636813907046823,"MAE":0.9105713904963292,"MSE":1.4187780614040932,"R2":0.7390501393048796,"Skewness":-0.5506528650265542,"Kurtosis":1.5542713876518945},"norm":{"Accuracy":0.8813075415353901,"Correlation":0.8813075415353901,"MAE":0.010862818574677262,"MSE":0.00699898764554991,"R2":0.7390501393048796,"Skewness":0.4493471349734458,"Kurtosis":0.5180904625506315},"mean":0.5370469330360593,"best":0.6386218591268976,"mean_rank":10},{"name":"DummyRegressor","short":"Dummy","raw":{"Accuracy":2.856819375697003e-17,"Correlation":2.856819375697003e-17,"MAE":1.892274659076508,"MSE":5.59789232627051,"R2":-0.029596708931996618,"Skewness":-0.061693301323381675,"Kurtosis":-0.09749562122421462},"norm":{"Accuracy":2.915121811935717e-17,"Correlation":2.915121811935717e-17,"MAE":0.005256864434526332,"MSE":0.0017832011419253535,"R2":-0.029596708931996618,"Skewness":0.9383066986766183,"Kurtosis":-0.03249854040807154},"mean":0.07006873554377696,"best":0.1759462964249552,"mean_rank":11},{"name":"SVR","short":"SVR","raw":{"Accuracy":0.922194303294163,"Correlation":0.922194303294163,"MAE":0.3617627762460715,"MSE":0.8648312549841538,"R2":0.8409352374045316,"Skewness":-2.2668852426843893,"Kurtosis":26.537221989508943},"norm":{"Accuracy":0.9410145951981255,"Correlation":0.9410145951981255,"MAE":0.026898873795210075,"MSE":0.011430775870234694,"R2":0.8409352374045316,"Skewness":-1.2668852426843893,"Kurtosis":-6.845740663169647},"mean":-0.17474795861487472,"best":0.2368960147538116,"mean_rank":12}],"winners":{"Accuracy":{"model":"Ridge","name":"Ridge","score":1.019522732807976},"Correlation":{"model":"Ridge","name":"Ridge","score":1.019522732807976},"MAE":{"model":"Ridge","name":"Ridge","score":0.11369764952815761},"MSE":{"model":"Ridge","name":"Ridge","score":0.5146237349417039},"R2":{"model":"Ridge","name":"Ridge","score":0.9982652722411243},"Skewness":{"model":"GradBoost","name":"GradientBoostingRegressor","score":0.9651530998456119},"Kurtosis":{"model":"k-NN","name":"KNeighborsRegressor","score":0.9018824742308761}},"overall":{"model":"Ridge","short":"Ridge","mean":0.7184897509508393,"best":0.816254060236823}};</script>
+
 <script>
-(function () {
-  "use strict";
-  var DATA = window.LONO_DATA;
-  var METRICS = DATA.metrics;
-  var MODELS = DATA.models;
-  var SCHEMES = DATA.schemes;
-  var BY_NAME = {};
-  MODELS.forEach(function (m) { BY_NAME[m.name] = m; });
+const DATA = {"generated_at":"2026-12-07T12:58:18+00:00","notebook":{"sha256":"5493fc5f5034c3fb69ee9c19009c3d728a5db66454537bb5d1e9bafaa2c0eda4","sha8":"5493fc5f","cells":47,"code_cells":29,"markdown_cells":18,"bytes":7098370},"run":{"seed":42,"samples":1000,"features":5,"poly_features":20,"train":800,"test":200,"split":"80 / 20, random_state=42","recipe":"X = randn(1000, 5); y = sum(X) + 0.1 * randn(1000)"},"metrics":[{"key":"AccExact","label":"Accuracy","section":1,"source":"notebook","target":0.98,"raw":"accuracy_score(y_true, y_pred)","norm":"v / 0.98","rule":"closest","families":"both","note":"Exact-match accuracy on the same array the model was fitted on. For regression targets this is the share of predictions that equal the target to the last bit, so it collapses to ~0.000."},{"key":"Correlation","label":"Correlation","section":2,"source":"notebook","target":0.98,"raw":"np.corrcoef(y_true, y_pred)[0, 1]","norm":"v / 0.98","rule":"closest","families":"both","note":"Pearson correlation between target and prediction."},{"key":"MAE","label":"MAE","section":3,"source":"notebook","target":0.01,"raw":"mean|y_true - y_pred|","norm":"1 / (1 + v / 0.01)","rule":"closest","families":"both","note":"Mean absolute error. For classifiers the target is the class code, so this is really an error rate on 0/1 labels."},{"key":"MSE","label":"MSE","section":4,"source":"notebook","target":0.01,"raw":"mean((y_true - y_pred)^2)","norm":"1 / (1 + v / 0.01)","rule":"closest","families":"both","note":"Mean squared error, same target split as MAE."},{"key":"R2","label":"R\u00b2","section":5,"source":"notebook","target":1.0,"raw":"1 - SS_res / SS_tot","norm":"v / 1.0","rule":"closest","families":"both","note":"Coefficient of determination, computed on class codes for classifiers."},{"key":"Skewness","label":"Skewness","section":6,"source":"notebook","target":0.0,"raw":"skew(y_pred - y_true)","norm":"1 - |v|","rule":"closest","families":"both","note":"Skew of the residual, so zero is the good value."},{"key":"Kurtosis","label":"Kurtosis","section":7,"source":"notebook","target":3.0,"raw":"kurtosis(y_pred - y_true), excess","norm":"1 - |v - 3.0| / 3.0","rule":"closest","families":"both","note":"scipy returns excess kurtosis (normal = 0) but the cell compares it to 3.0."},{"key":"ROC_AUC","label":"ROC-AUC","section":8,"source":"notebook","target":0.98,"raw":"roc_auc_score(y_true, predict_proba)","norm":"v / 0.98","rule":"closest","families":"classification","note":"Classifiers only; the section has no regression loop."},{"key":"Precision","label":"Precision","section":9,"source":"notebook","target":1.0,"raw":"precision_score(..., average='weighted')","norm":"v / 1.0","rule":"closest","families":"both","note":"Weighted for classifiers; regressors are binarised at the training median."},{"key":"Recall","label":"Recall","section":10,"source":"notebook","target":1.0,"raw":"recall_score(..., average='weighted')","norm":"v / 1.0","rule":"closest","families":"both","note":"The regression loop passes continuous y to recall_score, which raises; the notebook prints 'Skipping' and drops those rows."},{"key":"F1","label":"F1","section":11,"source":"notebook","target":1.0,"raw":"f1_score(..., average='weighted')","norm":"v / 1.0","rule":"closest","families":"both","note":"Weighted for classifiers; regressors are binarised at the training median."},{"key":"Kappa","label":"Kappa","section":12,"source":"notebook","target":1.0,"raw":"cohen_kappa_score(y_true, y_pred)","norm":"v / 1.0","rule":"closest","families":"both","note":"Cohen's kappa on binarised targets for both families."},{"key":"BalAcc","label":"Bal. acc.","section":13,"source":"notebook","target":1.0,"raw":"balanced_accuracy_score(y_true, y_pred)","norm":"v / 1.0","rule":"closest","families":"both","note":"Balanced accuracy on binarised targets for both families."},{"key":"MCC","label":"MCC","section":14,"source":"notebook","target":1.0,"raw":"matthews_corrcoef(y_true, y_pred)","norm":"v / 1.0","rule":"closest","families":"both","note":"Matthews correlation on binarised targets for both families."},{"key":"LogLoss","label":"Log loss","section":15,"source":"notebook","target":0.0,"raw":"log_loss(y_true, sigmoid(y_pred))","norm":"1 / (1 + v)","rule":"closest","families":"both","note":"The cell pushes predictions through a sigmoid first, including regressor output. The section target is 0.0, which cannot be divided by; the page normalises as 1/(1+v)."},{"key":"CMAcc","label":"CM acc.","section":16,"source":"notebook","target":1.0,"raw":"(TP + TN) / total, from confusion_matrix","norm":"v / 1.0","rule":"closest","families":"classification","note":"confusion_matrix raises on continuous predictions, so every regressor is skipped."},{"key":"RMSE","label":"RMSE","section":null,"source":"added","target":0.01,"raw":"sqrt(mean((y_true - y_pred)^2))","norm":"1 / (1 + v / 0.01)","rule":"closest","families":"both","note":"Added: the root of the notebook's own MSE, on the same residual."},{"key":"MedAE","label":"MedAE","section":null,"source":"added","target":0.01,"raw":"median|y_true - y_pred|","norm":"1 / (1 + v / 0.01)","rule":"closest","families":"both","note":"Added: median absolute error, the robust twin of MAE."},{"key":"ExplVar","label":"Expl. var.","section":null,"source":"added","target":1.0,"raw":"1 - Var(residual) / Var(y_true)","norm":"v / 1.0","rule":"closest","families":"both","note":"Added: explained variance, unbiased by the mean error that R\u00b2 punishes."},{"key":"Specificity","label":"Specificity","section":null,"source":"added","target":1.0,"raw":"TN / (TN + FP)","norm":"v / 1.0","rule":"closest","families":"classification","note":"Added: the true-negative rate, the one side of the confusion matrix the notebook never scores."}],"models":[{"name":"BayesianRidge","short":"BayesRidge","params":"default","family":"Regression","family_key":"regression","proba":null,"train":{"AccExact":0.0,"Correlation":0.9990072708412234,"MAE":0.07878545517399076,"MSE":0.010024656347613648,"R2":0.9980155245992851,"Skewness":-0.10337748244737492,"Kurtosis":0.06587970171765445,"ROC_AUC":null,"Precision":0.9899497487437185,"Recall":null,"F1":0.9874686716791979,"Kappa":0.975,"BalAcc":0.9875,"MCC":0.9750121877285204,"LogLoss":0.24459777668778812,"CMAcc":null,"RMSE":0.10012320583967359,"MedAE":0.06377663672074729,"ExplVar":0.9980155245992851,"Specificity":null},"test":{"AccExact":0.0,"Correlation":0.9989803521556498,"MAE":0.07927580061145786,"MSE":0.009909191758197669,"R2":0.997903207197634,"Skewness":-0.0016666949038998417,"Kurtosis":-0.33272749568331417,"ROC_AUC":null,"Precision":0.9772727272727273,"Recall":null,"F1":0.9885057471264368,"Kappa":0.9796582587469488,"BalAcc":0.9912280701754386,"MCC":0.979861006320049,"LogLoss":0.26322405551822475,"CMAcc":null,"RMSE":0.09954492331705153,"MedAE":0.06554149159602435,"ExplVar":0.9979123800999059,"Specificity":null},"diff":{"AccExact":0.0,"Correlation":-2.691868557358479e-05,"MAE":0.0004903454374671073,"MSE":-0.00011546458941597872,"R2":-0.00011231740165107418,"Skewness":0.10171078754347508,"Kurtosis":-0.3986071974009686,"ROC_AUC":null,"Precision":-0.012677021470991257,"Recall":null,"F1":0.0010370754472388555,"Kappa":0.004658258746948807,"BalAcc":0.003728070175438525,"MCC":0.004848818591528636,"LogLoss":0.018626278830436632,"CMAcc":null,"RMSE":-0.0005782825226220561,"MedAE":0.0017648548752770554,"ExplVar":-0.00010314449937920411,"Specificity":null},"norm":{"AccExact":0.0,"Correlation":1.0193677062812754,"MAE":0.11201243709391699,"MSE":0.5022805607305716,"R2":0.997903207197634,"Skewness":0.9983333050961002,"Kurtosis":-0.11090916522777139,"ROC_AUC":null,"Precision":0.9772727272727273,"Recall":null,"F1":0.9885057471264368,"Kappa":0.9796582587469488,"BalAcc":0.9912280701754386,"MCC":0.979861006320049,"LogLoss":0.7916252034875636,"CMAcc":null,"RMSE":0.09128674973880256,"MedAE":0.13237758202442335,"ExplVar":0.9979123800999059,"Specificity":null,"Score":0.6945},"delta":{"AccExact":0.98,"Correlation":0.01898035215564986,"MAE":0.06927580061145787,"MSE":9.080824180233114e-05,"R2":0.0020967928023659654,"Skewness":0.0016666949038998417,"Kurtosis":3.332727495683314,"ROC_AUC":null,"Precision":0.022727272727272707,"Recall":null,"F1":0.011494252873563204,"Kappa":0.020341741253051215,"BalAcc":0.00877192982456143,"MCC":0.02013899367995098,"LogLoss":0.26322405551822475,"CMAcc":null,"RMSE":0.08954492331705154,"MedAE":0.055541491596024346,"ExplVar":0.0020876199000940954,"Specificity":null},"combine":{"Accuracy":1.0193677062812754,"Correlation":1.0193677062812754,"MAE":0.11201243709391699,"MSE":0.5022805607305716,"R2":0.997903207197634,"Skewness":0.9983333050961002,"Kurtosis":-0.11090916522777139},"cm":null,"rank":{"AccExact":17,"Correlation":12,"MAE":16,"MSE":3,"R2":3,"Skewness":3,"Kurtosis":13,"Precision":5,"F1":2,"Kappa":1,"BalAcc":1,"MCC":1,"LogLoss":2,"RMSE":3,"MedAE":18,"ExplVar":3},"pct":{"AccExact":0.4483,"Correlation":0.6207,"MAE":0.4828,"MSE":0.931,"R2":0.931,"Skewness":0.931,"Kurtosis":0.5862,"Precision":0.8621,"F1":0.9655,"Kappa":1.0,"BalAcc":1.0,"MCC":1.0,"LogLoss":0.9655,"RMSE":0.931,"MedAE":0.4138,"ExplVar":0.931},"scores":{"Balanced":0.7438,"Accuracy_Focus":0.8151,"Error_Focus":0.5323,"Distribution_Focus":0.6424,"Correlation_Focus":0.8151,"R2_Focus":0.7532,"Error_Distribution":0.5596},"mean":0.6945,"best":0.8151},{"name":"LinearRegression","short":"Linear","params":"default","family":"Regression","family_key":"regression","proba":null,"train":{"AccExact":0.0,"Correlation":0.999007270868835,"MAE":0.07878845528721125,"MSE":0.010024642963494616,"R2":0.9980155272487979,"Skewness":-0.10305036565223517,"Kurtosis":0.06567250029471161,"ROC_AUC":null,"Precision":0.9899497487437185,"Recall":null,"F1":0.9874686716791979,"Kappa":0.975,"BalAcc":0.9875,"MCC":0.9750121877285204,"LogLoss":0.24458808526440215,"CMAcc":null,"RMSE":0.10012313900140475,"MedAE":0.0636607845273679,"ExplVar":0.9980155272487979,"Specificity":null},"test":{"AccExact":0.0,"Correlation":0.9989803732211168,"MAE":0.07928413948022614,"MSE":0.009912560700171283,"R2":0.9979024943268516,"Skewness":-0.001628071743872849,"Kurtosis":-0.33195012008272906,"ROC_AUC":null,"Precision":0.9772727272727273,"Recall":null,"F1":0.9885057471264368,"Kappa":0.9796582587469488,"BalAcc":0.9912280701754386,"MCC":0.979861006320049,"LogLoss":0.2632137301908587,"CMAcc":null,"RMSE":0.0995618435956832,"MedAE":0.06549123379253169,"ExplVar":0.9979116834033949,"Specificity":null},"diff":{"AccExact":0.0,"Correlation":-2.6897647718238105e-05,"MAE":0.000495684193014892,"MSE":-0.00011208226332333308,"R2":-0.00011303292194630998,"Skewness":0.10142229390836233,"Kurtosis":-0.39762262037744067,"ROC_AUC":null,"Precision":-0.012677021470991257,"Recall":null,"F1":0.0010370754472388555,"Kappa":0.004658258746948807,"BalAcc":0.003728070175438525,"MCC":0.004848818591528636,"LogLoss":0.018625644926456547,"CMAcc":null,"RMSE":-0.0005612954057215569,"MedAE":0.0018304492651637916,"ExplVar":-0.00010384384540307323,"Specificity":null},"norm":{"AccExact":0.0,"Correlation":1.0193677277766497,"MAE":0.11200197547084734,"MSE":0.5021955815011769,"R2":0.9979024943268516,"Skewness":0.9983719282561272,"Kurtosis":-0.11065004002757628,"ROC_AUC":null,"Precision":0.9772727272727273,"Recall":null,"F1":0.9885057471264368,"Kappa":0.9796582587469488,"BalAcc":0.9912280701754386,"MCC":0.979861006320049,"LogLoss":0.7916316741181321,"CMAcc":null,"RMSE":0.09127265179018955,"MedAE":0.1324657115484751,"ExplVar":0.9979116834033949,"Specificity":null,"Score":0.6945},"delta":{"AccExact":0.98,"Correlation":0.018980373221116786,"MAE":0.06928413948022615,"MSE":8.743929982871733e-05,"R2":0.00209750567314837,"Skewness":0.001628071743872849,"Kurtosis":3.331950120082729,"ROC_AUC":null,"Precision":0.022727272727272707,"Recall":null,"F1":0.011494252873563204,"Kappa":0.020341741253051215,"BalAcc":0.00877192982456143,"MCC":0.02013899367995098,"LogLoss":0.2632137301908587,"CMAcc":null,"RMSE":0.0895618435956832,"MedAE":0.05549123379253169,"ExplVar":0.002088316596605133,"Specificity":null},"combine":{"Accuracy":1.0193677277766497,"Correlation":1.0193677277766497,"MAE":0.11200197547084734,"MSE":0.5021955815011769,"R2":0.9979024943268516,"Skewness":0.9983719282561272,"Kurtosis":-0.11065004002757628},"cm":null,"rank":{"AccExact":17,"Correlation":13,"MAE":17,"MSE":2,"R2":4,"Skewness":2,"Kurtosis":12,"Precision":5,"F1":2,"Kappa":1,"BalAcc":1,"MCC":1,"LogLoss":1,"RMSE":4,"MedAE":16,"ExplVar":4},"pct":{"AccExact":0.4483,"Correlation":0.5862,"MAE":0.4483,"MSE":0.9655,"R2":0.8966,"Skewness":0.9655,"Kurtosis":0.6207,"Precision":0.8621,"F1":0.9655,"Kappa":1.0,"BalAcc":1.0,"MCC":1.0,"LogLoss":1.0,"RMSE":0.8966,"MedAE":0.4828,"ExplVar":0.8966},"scores":{"Balanced":0.7438,"Accuracy_Focus":0.8151,"Error_Focus":0.5323,"Distribution_Focus":0.6424,"Correlation_Focus":0.8151,"R2_Focus":0.7532,"Error_Distribution":0.5597},"mean":0.6945,"best":0.8151},{"name":"Ridge","short":"Ridge","params":"alpha=1.0","family":"Regression","family_key":"regression","proba":null,"train":{"AccExact":0.0,"Correlation":0.9990072543636441,"MAE":0.07873624070076336,"MSE":0.010032639371833397,"R2":0.9980139442842461,"Skewness":-0.11095849522137398,"Kurtosis":0.07079939289409465,"ROC_AUC":null,"Precision":0.9899497487437185,"Recall":null,"F1":0.9874686716791979,"Kappa":0.975,"BalAcc":0.9875,"MCC":0.9750121877285204,"LogLoss":0.24482516997632403,"CMAcc":null,"RMSE":0.1001630639099733,"MedAE":0.06463713105621727,"ExplVar":0.9980139442842461,"Specificity":null},"test":{"AccExact":0.0,"Correlation":0.998979847083303,"MAE":0.07916104570554927,"MSE":0.00983777064784142,"R2":0.9979183199609942,"Skewness":-0.0024032799983908885,"Kurtosis":-0.35109490900055285,"ROC_AUC":null,"Precision":0.9772727272727273,"Recall":null,"F1":0.9885057471264368,"Kappa":0.9796582587469488,"BalAcc":0.9912280701754386,"MCC":0.979861006320049,"LogLoss":0.2634662912055486,"CMAcc":null,"RMSE":0.09918553648512177,"MedAE":0.0654954268590644,"ExplVar":0.9979271177599277,"Specificity":null},"diff":{"AccExact":0.0,"Correlation":-2.74072803411185e-05,"MAE":0.0004248050047859081,"MSE":-0.00019486872399197656,"R2":-9.562432325183057e-05,"Skewness":0.10855521522298309,"Kurtosis":-0.4218943018946475,"ROC_AUC":null,"Precision":-0.012677021470991257,"Recall":null,"F1":0.0010370754472388555,"Kappa":0.004658258746948807,"BalAcc":0.003728070175438525,"MCC":0.004848818591528636,"LogLoss":0.018641121229224566,"CMAcc":null,"RMSE":-0.0009775274248515348,"MedAE":0.000858295802847131,"ExplVar":-8.68265243183508e-05,"Specificity":null},"norm":{"AccExact":0.0,"Correlation":1.0193671909013295,"MAE":0.11215660292976593,"MSE":0.5040889007902769,"R2":0.9979183199609942,"Skewness":0.9975967200016091,"Kurtosis":-0.11703163633351754,"ROC_AUC":null,"Precision":0.9772727272727273,"Recall":null,"F1":0.9885057471264368,"Kappa":0.9796582587469488,"BalAcc":0.9912280701754386,"MCC":0.979861006320049,"LogLoss":0.7914734306412246,"CMAcc":null,"RMSE":0.09158722228161288,"MedAE":0.13245835431420366,"ExplVar":0.9979271177599277,"Specificity":null,"Score":0.6942},"delta":{"AccExact":0.98,"Correlation":0.018979847083303025,"MAE":0.06916104570554928,"MSE":0.00016222935215857992,"R2":0.0020816800390057733,"Skewness":0.0024032799983908885,"Kurtosis":3.351094909000553,"ROC_AUC":null,"Precision":0.022727272727272707,"Recall":null,"F1":0.011494252873563204,"Kappa":0.020341741253051215,"BalAcc":0.00877192982456143,"MCC":0.02013899367995098,"LogLoss":0.2634662912055486,"CMAcc":null,"RMSE":0.08918553648512177,"MedAE":0.055495426859064396,"ExplVar":0.0020728822400722935,"Specificity":null},"combine":{"Accuracy":1.0193671909013295,"Correlation":1.0193671909013295,"MAE":0.11215660292976593,"MSE":0.5040889007902769,"R2":0.9979183199609942,"Skewness":0.9975967200016091,"Kurtosis":-0.11703163633351754},"cm":null,"rank":{"AccExact":17,"Correlation":11,"MAE":14,"MSE":5,"R2":1,"Skewness":4,"Kurtosis":15,"Precision":5,"F1":2,"Kappa":1,"BalAcc":1,"MCC":1,"LogLoss":4,"RMSE":1,"MedAE":17,"ExplVar":1},"pct":{"AccExact":0.4483,"Correlation":0.6552,"MAE":0.5517,"MSE":0.8621,"R2":1.0,"Skewness":0.8966,"Kurtosis":0.5172,"Precision":0.8621,"F1":0.9655,"Kappa":1.0,"BalAcc":1.0,"MCC":1.0,"LogLoss":0.8966,"RMSE":1.0,"MedAE":0.4483,"ExplVar":1.0},"scores":{"Balanced":0.7438,"Accuracy_Focus":0.8149,"Error_Focus":0.5326,"Distribution_Focus":0.6412,"Correlation_Focus":0.8149,"R2_Focus":0.7527,"Error_Distribution":0.559},"mean":0.6942,"best":0.8149},{"name":"HuberRegressor","short":"Huber","params":"default","family":"Regression","family_key":"regression","proba":null,"train":{"AccExact":0.0,"Correlation":0.9990046289134348,"MAE":0.07859549315017401,"MSE":0.010054255303713101,"R2":0.9980096652063813,"Skewness":-0.10991940567184891,"Kurtosis":0.12251168184851968,"ROC_AUC":null,"Precision":0.9899497487437185,"Recall":null,"F1":0.9874686716791979,"Kappa":0.975,"BalAcc":0.9875,"MCC":0.9750121877285204,"LogLoss":0.24466931198687597,"CMAcc":null,"RMSE":0.10027090955862075,"MedAE":0.06484024404860611,"ExplVar":0.9980099657260275,"Specificity":null},"test":{"AccExact":0.0,"Correlation":0.9989845838493413,"MAE":0.07923566552875135,"MSE":0.009879239388490384,"R2":0.9979095451427207,"Skewness":-0.009487309537387072,"Kurtosis":-0.34078825608943975,"ROC_AUC":null,"Precision":0.9772727272727273,"Recall":null,"F1":0.9885057471264368,"Kappa":0.9796582587469488,"BalAcc":0.9912280701754386,"MCC":0.979861006320049,"LogLoss":0.26334847079991397,"CMAcc":null,"RMSE":0.09939436296133893,"MedAE":0.06826888631232464,"ExplVar":0.9979221821472007,"Specificity":null},"diff":{"AccExact":0.0,"Correlation":-2.004506409347684e-05,"MAE":0.0006401723785773306,"MSE":-0.00017501591522271764,"R2":-0.00010012006366066917,"Skewness":0.10043209613446183,"Kurtosis":-0.4632999379379594,"ROC_AUC":null,"Precision":-0.012677021470991257,"Recall":null,"F1":0.0010370754472388555,"Kappa":0.004658258746948807,"BalAcc":0.003728070175438525,"MCC":0.004848818591528636,"LogLoss":0.018679158813038,"CMAcc":null,"RMSE":-0.000876546597281827,"MedAE":0.0034286422637185288,"ExplVar":-8.778357882677224e-05,"Specificity":null},"norm":{"AccExact":0.0,"Correlation":1.0193720243360627,"MAE":0.1120628163722054,"MSE":0.5030373549296744,"R2":0.9979095451427207,"Skewness":0.9905126904626129,"Kurtosis":-0.11359608536314658,"ROC_AUC":null,"Precision":0.9772727272727273,"Recall":null,"F1":0.9885057471264368,"Kappa":0.9796582587469488,"BalAcc":0.9912280701754386,"MCC":0.979861006320049,"LogLoss":0.791547243783681,"CMAcc":null,"RMSE":0.09141238843846186,"MedAE":0.12776469004676955,"ExplVar":0.9979221821472007,"Specificity":null,"Score":0.6936},"delta":{"AccExact":0.98,"Correlation":0.01898458384934132,"MAE":0.06923566552875135,"MSE":0.00012076061150961652,"R2":0.0020904548572793225,"Skewness":0.009487309537387072,"Kurtosis":3.3407882560894397,"ROC_AUC":null,"Precision":0.022727272727272707,"Recall":null,"F1":0.011494252873563204,"Kappa":0.020341741253051215,"BalAcc":0.00877192982456143,"MCC":0.02013899367995098,"LogLoss":0.26334847079991397,"CMAcc":null,"RMSE":0.08939436296133893,"MedAE":0.05826888631232464,"ExplVar":0.0020778178527992575,"Specificity":null},"combine":{"Accuracy":1.0193720243360627,"Correlation":1.0193720243360627,"MAE":0.1120628163722054,"MSE":0.5030373549296744,"R2":0.9979095451427207,"Skewness":0.9905126904626129,"Kurtosis":-0.11359608536314658},"cm":null,"rank":{"AccExact":17,"Correlation":14,"MAE":15,"MSE":4,"R2":2,"Skewness":5,"Kurtosis":14,"Precision":5,"F1":2,"Kappa":1,"BalAcc":1,"MCC":1,"LogLoss":3,"RMSE":2,"MedAE":19,"ExplVar":2},"pct":{"AccExact":0.4483,"Correlation":0.5517,"MAE":0.5172,"MSE":0.8966,"R2":0.9655,"Skewness":0.8621,"Kurtosis":0.5517,"Precision":0.8621,"F1":0.9655,"Kappa":1.0,"BalAcc":1.0,"MCC":1.0,"LogLoss":0.931,"RMSE":0.9655,"MedAE":0.3793,"ExplVar":0.9655},"scores":{"Balanced":0.7434,"Accuracy_Focus":0.8146,"Error_Focus":0.532,"Distribution_Focus":0.6403,"Correlation_Focus":0.8146,"R2_Focus":0.7522,"Error_Distribution":0.5582},"mean":0.6936,"best":0.8146},{"name":"LightGBMRegressor","short":"LightGBM","params":"n_estimators=100","family":"Regression","family_key":"regression","proba":null,"train":{"AccExact":0.0,"Correlation":0.9979817426653669,"MAE":0.0757889951577659,"MSE":0.021184452903657326,"R2":0.9958063374736115,"Skewness":5.074682759688215,"Kurtosis":74.85362415560597,"ROC_AUC":null,"Precision":0.9899749373433584,"Recall":null,"F1":0.9887359198998749,"Kappa":0.9775,"BalAcc":0.98875,"MCC":0.977503054701819,"LogLoss":0.24205379322017784,"CMAcc":null,"RMSE":0.14554879904574042,"MedAE":0.04223347615389106,"ExplVar":0.9958063374736115,"Specificity":null},"test":{"AccExact":0.0,"Correlation":0.9798530632623482,"MAE":0.3393542012929537,"MSE":0.2144983040904183,"R2":0.9546119894425893,"Skewness":-0.01774230271148278,"Kurtosis":1.5637740292475248,"ROC_AUC":null,"Precision":0.9431818181818182,"Recall":null,"F1":0.9540229885057471,"Kappa":0.9186330349877949,"BalAcc":0.9606283149734802,"MCC":0.9188231529363251,"LogLoss":0.2876145829721949,"CMAcc":null,"RMSE":0.46313961619625926,"MedAE":0.24314340334410253,"ExplVar":0.9546732479853808,"Specificity":null},"diff":{"AccExact":0.0,"Correlation":-0.018128679403018655,"MAE":0.2635652061351878,"MSE":0.19331385118676098,"R2":-0.04119434803102218,"Skewness":-5.092425062399697,"Kurtosis":-73.28985012635844,"ROC_AUC":null,"Precision":-0.046793119161540164,"Recall":null,"F1":-0.03471293139412779,"Kappa":-0.05886696501220512,"BalAcc":-0.028121685026519794,"MCC":-0.05867990176549387,"LogLoss":0.04556078975201705,"CMAcc":null,"RMSE":0.31759081715051884,"MedAE":0.20090992719021147,"ExplVar":-0.04113308948823069,"Specificity":null},"norm":{"AccExact":0.0,"Correlation":0.9998500645534165,"MAE":0.02862424428557086,"MSE":0.044543766334967184,"R2":0.9546119894425893,"Skewness":0.9822576972885172,"Kurtosis":0.521258009749175,"ROC_AUC":null,"Precision":0.9431818181818182,"Recall":null,"F1":0.9540229885057471,"Kappa":0.9186330349877949,"BalAcc":0.9606283149734802,"MCC":0.9188231529363251,"LogLoss":0.7766299117952706,"CMAcc":null,"RMSE":0.02113541047438306,"MedAE":0.03950330076903807,"ExplVar":0.9546732479853808,"Specificity":null,"Score":0.6557},"delta":{"AccExact":0.98,"Correlation":0.0001469367376517594,"MAE":0.3293542012929537,"MSE":0.2044983040904183,"R2":0.04538801055741071,"Skewness":0.01774230271148278,"Kurtosis":1.4362259707524752,"ROC_AUC":null,"Precision":0.05681818181818177,"Recall":null,"F1":0.04597701149425293,"Kappa":0.08136696501220508,"BalAcc":0.039371685026519776,"MCC":0.0811768470636749,"LogLoss":0.2876145829721949,"CMAcc":null,"RMSE":0.45313961619625925,"MedAE":0.23314340334410252,"ExplVar":0.04532675201461922,"Specificity":null},"combine":{"Accuracy":0.9998500645534165,"Correlation":0.9998500645534165,"MAE":0.02862424428557086,"MSE":0.044543766334967184,"R2":0.9546119894425893,"Skewness":0.9822576972885172,"Kurtosis":0.521258009749175},"cm":null,"rank":{"AccExact":17,"Correlation":1,"MAE":23,"MSE":23,"R2":10,"Skewness":7,"Kurtosis":2,"Precision":20,"F1":16,"Kappa":16,"BalAcc":16,"MCC":16,"LogLoss":9,"RMSE":23,"MedAE":24,"ExplVar":10},"pct":{"AccExact":0.4483,"Correlation":1.0,"MAE":0.2414,"MSE":0.2414,"R2":0.6897,"Skewness":0.7931,"Kurtosis":0.9655,"Precision":0.3448,"F1":0.4828,"Kappa":0.4828,"BalAcc":0.4828,"MCC":0.4828,"LogLoss":0.7241,"RMSE":0.2414,"MedAE":0.2069,"ExplVar":0.6897},"scores":{"Balanced":0.677,"Accuracy_Focus":0.7733,"Error_Focus":0.3926,"Distribution_Focus":0.6989,"Correlation_Focus":0.7733,"R2_Focus":0.7395,"Error_Distribution":0.5356},"mean":0.6557,"best":0.7733},{"name":"ElasticNet","short":"ElasticNet","params":"alpha=0.1, l1_ratio=0.7","family":"Regression","family_key":"regression","proba":null,"train":{"AccExact":0.0,"Correlation":0.9989712705472819,"MAE":0.19079174055309014,"MSE":0.05752173239124533,"R2":0.9886130298158198,"Skewness":0.025395358173958767,"Kurtosis":0.21561203168273746,"ROC_AUC":null,"Precision":0.9899244332493703,"Recall":null,"F1":0.986198243412798,"Kappa":0.9725,"BalAcc":0.9862500000000001,"MCC":0.9725273527164481,"LogLoss":0.264044694199933,"CMAcc":null,"RMSE":0.23983688705294132,"MedAE":0.16038583376111926,"ExplVar":0.9886130298158198,"Specificity":null},"test":{"AccExact":0.0,"Correlation":0.9989573809946525,"MAE":0.17096642215939206,"MSE":0.048673719477735126,"R2":0.989700602515754,"Skewness":0.04878077542543572,"Kurtosis":0.2910889754637398,"ROC_AUC":null,"Precision":0.9772727272727273,"Recall":null,"F1":0.9885057471264368,"Kappa":0.9796582587469488,"BalAcc":0.9912280701754386,"MCC":0.979861006320049,"LogLoss":0.28240729088463534,"CMAcc":null,"RMSE":0.22062121266490928,"MedAE":0.13136735285796391,"ExplVar":0.9897015771869251,"Specificity":null},"diff":{"AccExact":0.0,"Correlation":-1.3889552629375856e-05,"MAE":-0.019825318393698083,"MSE":-0.0088480129135102,"R2":0.0010875726999342028,"Skewness":0.023385417251476952,"Kurtosis":0.07547694378100234,"ROC_AUC":null,"Precision":-0.012651705976643002,"Recall":null,"F1":0.0023075037136387477,"Kappa":0.0071582587469487535,"BalAcc":0.004978070175438498,"MCC":0.0073336536036009425,"LogLoss":0.01836259668470236,"CMAcc":null,"RMSE":-0.01921567438803204,"MedAE":-0.02901848090315534,"ExplVar":0.0010885473711053084,"Specificity":null},"norm":{"AccExact":0.0,"Correlation":1.0193442663210739,"MAE":0.05525887001950105,"MSE":0.17043405615003993,"R2":0.989700602515754,"Skewness":0.9512192245745643,"Kurtosis":0.09702965848791323,"ROC_AUC":null,"Precision":0.9772727272727273,"Recall":null,"F1":0.9885057471264368,"Kappa":0.9796582587469488,"BalAcc":0.9912280701754386,"MCC":0.979861006320049,"LogLoss":0.7797834643548978,"CMAcc":null,"RMSE":0.04336114568320269,"MedAE":0.07073769012317367,"ExplVar":0.9897015771869251,"Specificity":null,"Score":0.6495},"delta":{"AccExact":0.98,"Correlation":0.018957380994652495,"MAE":0.16096642215939205,"MSE":0.038673719477735125,"R2":0.01029939748424602,"Skewness":0.04878077542543572,"Kurtosis":2.70891102453626,"ROC_AUC":null,"Precision":0.022727272727272707,"Recall":null,"F1":0.011494252873563204,"Kappa":0.020341741253051215,"BalAcc":0.00877192982456143,"MCC":0.02013899367995098,"LogLoss":0.28240729088463534,"CMAcc":null,"RMSE":0.21062121266490927,"MedAE":0.12136735285796392,"ExplVar":0.010298422813074914,"Specificity":null},"combine":{"Accuracy":1.0193442663210739,"Correlation":1.0193442663210739,"MAE":0.05525887001950105,"MSE":0.17043405615003993,"R2":0.989700602515754,"Skewness":0.9512192245745643,"Kurtosis":0.09702965848791323},"cm":null,"rank":{"AccExact":17,"Correlation":10,"MAE":18,"MSE":11,"R2":5,"Skewness":8,"Kurtosis":11,"Precision":5,"F1":2,"Kappa":1,"BalAcc":1,"MCC":1,"LogLoss":5,"RMSE":11,"MedAE":21,"ExplVar":5},"pct":{"AccExact":0.4483,"Correlation":0.6897,"MAE":0.4138,"MSE":0.6552,"R2":0.8621,"Skewness":0.7586,"Kurtosis":0.6552,"Precision":0.8621,"F1":0.9655,"Kappa":1.0,"BalAcc":1.0,"MCC":1.0,"LogLoss":0.8621,"RMSE":0.6552,"MedAE":0.3103,"ExplVar":0.8621},"scores":{"Balanced":0.6919,"Accuracy_Focus":0.7826,"Error_Focus":0.423,"Distribution_Focus":0.634,"Correlation_Focus":0.7826,"R2_Focus":0.7271,"Error_Distribution":0.5052},"mean":0.6495,"best":0.7826},{"name":"Lasso","short":"Lasso","params":"alpha=0.1","family":"Regression","family_key":"regression","proba":null,"train":{"AccExact":0.0,"Correlation":0.9989682837866143,"MAE":0.19552884564552697,"MSE":0.06031289019920985,"R2":0.9880604937669669,"Skewness":0.030809167165327746,"Kurtosis":0.2114890902301214,"ROC_AUC":null,"Precision":0.9899244332493703,"Recall":null,"F1":0.986198243412798,"Kappa":0.9725,"BalAcc":0.9862500000000001,"MCC":0.9725273527164481,"LogLoss":0.26463262964807255,"CMAcc":null,"RMSE":0.24558682822824568,"MedAE":0.1648053615778463,"ExplVar":0.9880604937669669,"Specificity":null},"test":{"AccExact":0.0,"Correlation":0.9989551263513484,"MAE":0.17510215626451361,"MSE":0.051117774975083644,"R2":0.9891834384421873,"Skewness":0.048988766221747373,"Kurtosis":0.2941436933487416,"ROC_AUC":null,"Precision":0.9772727272727273,"Recall":null,"F1":0.9885057471264368,"Kappa":0.9796582587469488,"BalAcc":0.9912280701754386,"MCC":0.979861006320049,"LogLoss":0.2829867108514011,"CMAcc":null,"RMSE":0.226092403620917,"MedAE":0.13399891225299143,"ExplVar":0.9891845661129035,"Specificity":null},"diff":{"AccExact":0.0,"Correlation":-1.315743526586477e-05,"MAE":-0.020426689381013358,"MSE":-0.009195115224126207,"R2":0.0011229446752203387,"Skewness":0.018179599056419627,"Kurtosis":0.08265460311862016,"ROC_AUC":null,"Precision":-0.012651705976643002,"Recall":null,"F1":0.0023075037136387477,"Kappa":0.0071582587469487535,"BalAcc":0.004978070175438498,"MCC":0.0073336536036009425,"LogLoss":0.018354081203328543,"CMAcc":null,"RMSE":-0.01949442460732867,"MedAE":-0.03080644932485488,"ExplVar":0.0011240723459365887,"Specificity":null},"norm":{"AccExact":0.0,"Correlation":1.0193419656646412,"MAE":0.05402422209339289,"MSE":0.1636185218469877,"R2":0.9891834384421873,"Skewness":0.9510112337782526,"Kurtosis":0.0980478977829139,"ROC_AUC":null,"Precision":0.9772727272727273,"Recall":null,"F1":0.9885057471264368,"Kappa":0.9796582587469488,"BalAcc":0.9912280701754386,"MCC":0.979861006320049,"LogLoss":0.7794313000610827,"CMAcc":null,"RMSE":0.042356297138880214,"MedAE":0.0694449690177591,"ExplVar":0.9891845661129035,"Specificity":null,"Score":0.6483},"delta":{"AccExact":0.98,"Correlation":0.01895512635134844,"MAE":0.1651021562645136,"MSE":0.04111777497508364,"R2":0.010816561557812743,"Skewness":0.048988766221747373,"Kurtosis":2.7058563066512584,"ROC_AUC":null,"Precision":0.022727272727272707,"Recall":null,"F1":0.011494252873563204,"Kappa":0.020341741253051215,"BalAcc":0.00877192982456143,"MCC":0.02013899367995098,"LogLoss":0.2829867108514011,"CMAcc":null,"RMSE":0.216092403620917,"MedAE":0.12399891225299144,"ExplVar":0.010815433887096493,"Specificity":null},"combine":{"Accuracy":1.0193419656646412,"Correlation":1.0193419656646412,"MAE":0.05402422209339289,"MSE":0.1636185218469877,"R2":0.9891834384421873,"Skewness":0.9510112337782526,"Kurtosis":0.0980478977829139},"cm":null,"rank":{"AccExact":17,"Correlation":9,"MAE":20,"MSE":13,"R2":7,"Skewness":9,"Kurtosis":9,"Precision":5,"F1":2,"Kappa":1,"BalAcc":1,"MCC":1,"LogLoss":7,"RMSE":13,"MedAE":23,"ExplVar":7},"pct":{"AccExact":0.4483,"Correlation":0.7241,"MAE":0.3448,"MSE":0.5862,"R2":0.7931,"Skewness":0.7241,"Kurtosis":0.7241,"Precision":0.8621,"F1":0.9655,"Kappa":1.0,"BalAcc":1.0,"MCC":1.0,"LogLoss":0.7931,"RMSE":0.5862,"MedAE":0.2414,"ExplVar":0.7931},"scores":{"Balanced":0.6907,"Accuracy_Focus":0.7817,"Error_Focus":0.4205,"Distribution_Focus":0.6333,"Correlation_Focus":0.7817,"R2_Focus":0.7262,"Error_Distribution":0.5037},"mean":0.6483,"best":0.7817},{"name":"LassoLars","short":"LassoLars","params":"alpha=0.1","family":"Regression","family_key":"regression","proba":null,"train":{"AccExact":0.0,"Correlation":0.9989682835865346,"MAE":0.19552877941000163,"MSE":0.06031285133305454,"R2":0.9880605014608894,"Skewness":0.03080925072701634,"Kurtosis":0.21148909437639407,"ROC_AUC":null,"Precision":0.9899244332493703,"Recall":null,"F1":0.986198243412798,"Kappa":0.9725,"BalAcc":0.9862500000000001,"MCC":0.9725273527164481,"LogLoss":0.26463262101182977,"CMAcc":null,"RMSE":0.24558674909908015,"MedAE":0.16480527995036587,"ExplVar":0.9880605014608894,"Specificity":null},"test":{"AccExact":0.0,"Correlation":0.9989551260273124,"MAE":0.17510209942966107,"MSE":0.05111774247709226,"R2":0.9891834453187879,"Skewness":0.048989062930646525,"Kurtosis":0.29414312626772476,"ROC_AUC":null,"Precision":0.9772727272727273,"Recall":null,"F1":0.9885057471264368,"Kappa":0.9796582587469488,"BalAcc":0.9912280701754386,"MCC":0.979861006320049,"LogLoss":0.2829867070226502,"CMAcc":null,"RMSE":0.22609233175207924,"MedAE":0.13399877800388804,"ExplVar":0.9891845729855333,"Specificity":null},"diff":{"AccExact":0.0,"Correlation":-1.3157559222154447e-05,"MAE":-0.020426679980340562,"MSE":-0.00919510885596228,"R2":0.0011229438578984619,"Skewness":0.018179812203630186,"Kurtosis":0.08265403189133069,"ROC_AUC":null,"Precision":-0.012651705976643002,"Recall":null,"F1":0.0023075037136387477,"Kappa":0.0071582587469487535,"BalAcc":0.004978070175438498,"MCC":0.0073336536036009425,"LogLoss":0.018354086010820447,"CMAcc":null,"RMSE":-0.019494417347000914,"MedAE":-0.030806501946477827,"ExplVar":0.0011240715246438882,"Specificity":null},"norm":{"AccExact":0.0,"Correlation":1.0193419653339924,"MAE":0.054024238681312245,"MSE":0.16361860884747392,"R2":0.9891834453187879,"Skewness":0.9510109370693535,"Kurtosis":0.09804770875590829,"ROC_AUC":null,"Precision":0.9772727272727273,"Recall":null,"F1":0.9885057471264368,"Kappa":0.9796582587469488,"BalAcc":0.9912280701754386,"MCC":0.979861006320049,"LogLoss":0.7794313023870992,"CMAcc":null,"RMSE":0.04235631003255544,"MedAE":0.06944503376084202,"ExplVar":0.9891845729855333,"Specificity":null,"Score":0.6483},"delta":{"AccExact":0.98,"Correlation":0.01895512602731242,"MAE":0.16510209942966106,"MSE":0.04111774247709226,"R2":0.01081655468121212,"Skewness":0.048989062930646525,"Kurtosis":2.7058568737322752,"ROC_AUC":null,"Precision":0.022727272727272707,"Recall":null,"F1":0.011494252873563204,"Kappa":0.020341741253051215,"BalAcc":0.00877192982456143,"MCC":0.02013899367995098,"LogLoss":0.2829867070226502,"CMAcc":null,"RMSE":0.21609233175207923,"MedAE":0.12399877800388805,"ExplVar":0.010815427014466694,"Specificity":null},"combine":{"Accuracy":1.0193419653339924,"Correlation":1.0193419653339924,"MAE":0.054024238681312245,"MSE":0.16361860884747392,"R2":0.9891834453187879,"Skewness":0.9510109370693535,"Kurtosis":0.09804770875590829},"cm":null,"rank":{"AccExact":17,"Correlation":8,"MAE":19,"MSE":12,"R2":6,"Skewness":10,"Kurtosis":10,"Precision":5,"F1":2,"Kappa":1,"BalAcc":1,"MCC":1,"LogLoss":6,"RMSE":12,"MedAE":22,"ExplVar":6},"pct":{"AccExact":0.4483,"Correlation":0.7586,"MAE":0.3793,"MSE":0.6207,"R2":0.8276,"Skewness":0.6897,"Kurtosis":0.6897,"Precision":0.8621,"F1":0.9655,"Kappa":1.0,"BalAcc":1.0,"MCC":1.0,"LogLoss":0.8276,"RMSE":0.6207,"MedAE":0.2759,"ExplVar":0.8276},"scores":{"Balanced":0.6907,"Accuracy_Focus":0.7817,"Error_Focus":0.4205,"Distribution_Focus":0.6333,"Correlation_Focus":0.7817,"R2_Focus":0.7262,"Error_Distribution":0.5037},"mean":0.6483,"best":0.7817},{"name":"GradientBoostingRegressor","short":"GradBoost","params":"n_estimators=100","family":"Regression","family_key":"regression","proba":null,"train":{"AccExact":0.0,"Correlation":0.9960768106956954,"MAE":0.164534872123835,"MSE":0.04281901613394817,"R2":0.991523571357051,"Skewness":0.00042936154490246317,"Kurtosis":0.051566235411253825,"ROC_AUC":null,"Precision":0.9800498753117207,"Recall":null,"F1":0.9812734082397003,"Kappa":0.9625,"BalAcc":0.98125,"MCC":0.9625030078265993,"LogLoss":0.2505617291291091,"CMAcc":null,"RMSE":0.20692756252840794,"MedAE":0.13826397474881302,"ExplVar":0.991523571357051,"Specificity":null},"test":{"AccExact":0.0,"Correlation":0.9826687012339983,"MAE":0.33991948658084026,"MSE":0.19875684872855728,"R2":0.9579428938298425,"Skewness":-0.11252634596378953,"Kurtosis":1.096785753126797,"ROC_AUC":null,"Precision":0.9239130434782609,"Recall":null,"F1":0.9550561797752809,"Kappa":0.919093851132686,"BalAcc":0.963484292125663,"MCC":0.9207905969532952,"LogLoss":0.29445349712558605,"CMAcc":null,"RMSE":0.44582154358953685,"MedAE":0.2943628588979674,"ExplVar":0.958016481872061,"Specificity":null},"diff":{"AccExact":0.0,"Correlation":-0.013408109461697126,"MAE":0.17538461445700526,"MSE":0.1559378325946091,"R2":-0.0335806775272085,"Skewness":-0.112955707508692,"Kurtosis":1.0452195177155432,"ROC_AUC":null,"Precision":-0.056136831833459855,"Recall":null,"F1":-0.02621722846441943,"Kappa":-0.043406148867313976,"BalAcc":-0.017765707874336956,"MCC":-0.04171241087330402,"LogLoss":0.04389176799647693,"CMAcc":null,"RMSE":0.2388939810611289,"MedAE":0.1560988841491544,"ExplVar":-0.03350708948499004,"Specificity":null},"norm":{"AccExact":0.0,"Correlation":1.002723164524488,"MAE":0.02857800260772201,"MSE":0.04790262001417169,"R2":0.9579428938298425,"Skewness":0.8874736540362105,"Kurtosis":0.36559525104226565,"ROC_AUC":null,"Precision":0.9239130434782609,"Recall":null,"F1":0.9550561797752809,"Kappa":0.919093851132686,"BalAcc":0.963484292125663,"MCC":0.9207905969532952,"LogLoss":0.7725267861847195,"CMAcc":null,"RMSE":0.02193841019722602,"MedAE":0.03285552000729607,"ExplVar":0.958016481872061,"Specificity":null,"Score":0.6346},"delta":{"AccExact":0.98,"Correlation":0.0026687012339983163,"MAE":0.32991948658084025,"MSE":0.18875684872855727,"R2":0.042057106170157454,"Skewness":0.11252634596378953,"Kurtosis":1.903214246873203,"ROC_AUC":null,"Precision":0.07608695652173914,"Recall":null,"F1":0.0449438202247191,"Kappa":0.08090614886731395,"BalAcc":0.036515707874337,"MCC":0.07920940304670476,"LogLoss":0.29445349712558605,"CMAcc":null,"RMSE":0.43582154358953684,"MedAE":0.2843628588979674,"ExplVar":0.04198351812793899,"Specificity":null},"combine":{"Accuracy":1.002723164524488,"Correlation":1.002723164524488,"MAE":0.02857800260772201,"MSE":0.04790262001417169,"R2":0.9579428938298425,"Skewness":0.8874736540362105,"Kurtosis":0.36559525104226565},"cm":null,"rank":{"AccExact":17,"Correlation":3,"MAE":24,"MSE":21,"R2":9,"Skewness":12,"Kurtosis":5,"Precision":23,"F1":15,"Kappa":15,"BalAcc":15,"MCC":15,"LogLoss":10,"RMSE":21,"MedAE":25,"ExplVar":9},"pct":{"AccExact":0.4483,"Correlation":0.931,"MAE":0.2069,"MSE":0.3103,"R2":0.7241,"Skewness":0.6207,"Kurtosis":0.8621,"Precision":0.2414,"F1":0.5172,"Kappa":0.5172,"BalAcc":0.5172,"MCC":0.5172,"LogLoss":0.6897,"RMSE":0.3103,"MedAE":0.1724,"ExplVar":0.7241},"scores":{"Balanced":0.6668,"Accuracy_Focus":0.7633,"Error_Focus":0.3819,"Distribution_Focus":0.6504,"Correlation_Focus":0.7633,"R2_Focus":0.7167,"Error_Distribution":0.4996},"mean":0.6346,"best":0.7633},{"name":"KNeighborsRegressor","short":"k-NN","params":"n_neighbors=5","family":"Regression","family_key":"regression","proba":null,"train":{"AccExact":0.0,"Correlation":0.9775342811027913,"MAE":0.40926378236842453,"MSE":0.319613410394818,"R2":0.9367295068605436,"Skewness":0.4642826002755704,"Kurtosis":4.999675627639306,"ROC_AUC":null,"Precision":0.942643391521197,"Recall":null,"F1":0.9438202247191011,"Kappa":0.8875,"BalAcc":0.94375,"MCC":0.8875027734505007,"LogLoss":0.27972259020506085,"CMAcc":null,"RMSE":0.5653436215212992,"MedAE":0.3135195525412186,"ExplVar":0.936731414791375,"Specificity":null},"test":{"AccExact":0.0,"Correlation":0.9712390909382147,"MAE":0.4903802126846442,"MSE":0.4109300093198772,"R2":0.9130468854732514,"Skewness":0.012943372470458712,"Kurtosis":0.8501023398393679,"ROC_AUC":null,"Precision":0.8958333333333334,"Recall":null,"F1":0.945054945054945,"Kappa":0.8994368463395012,"BalAcc":0.956140350877193,"MCC":0.9040196137188088,"LogLoss":0.3194462112612568,"CMAcc":null,"RMSE":0.6410382276587545,"MedAE":0.3741290674662694,"ExplVar":0.9130490313908979,"Specificity":null},"diff":{"AccExact":0.0,"Correlation":-0.006295190164576581,"MAE":0.08111643031621968,"MSE":0.09131659892505922,"R2":-0.023682621387292158,"Skewness":-0.45133922780511165,"Kurtosis":-4.149573287799938,"ROC_AUC":null,"Precision":-0.04681005818786366,"Recall":null,"F1":0.0012347203358439307,"Kappa":0.011936846339501206,"BalAcc":0.01239035087719298,"MCC":0.01651684026830813,"LogLoss":0.039723621056195924,"CMAcc":null,"RMSE":0.07569460613745527,"MedAE":0.06060951492505079,"ExplVar":-0.023682383400477125,"Specificity":null},"norm":{"AccExact":0.0,"Correlation":0.9910602968757293,"MAE":0.01998480304876149,"MSE":0.023756918676712122,"R2":0.9130468854732514,"Skewness":0.9870566275295413,"Kurtosis":0.28336744661312263,"ROC_AUC":null,"Precision":0.8958333333333334,"Recall":null,"F1":0.945054945054945,"Kappa":0.8994368463395012,"BalAcc":0.956140350877193,"MCC":0.9040196137188088,"LogLoss":0.7578937219760564,"CMAcc":null,"RMSE":0.015360081136804702,"MedAE":0.02603291665991433,"ExplVar":0.9130490313908979,"Specificity":null,"Score":0.6186},"delta":{"AccExact":0.98,"Correlation":0.008760909061785283,"MAE":0.4803802126846442,"MSE":0.4009300093198772,"R2":0.08695311452674859,"Skewness":0.012943372470458712,"Kurtosis":2.149897660160632,"ROC_AUC":null,"Precision":0.10416666666666663,"Recall":null,"F1":0.05494505494505497,"Kappa":0.10056315366049884,"BalAcc":0.04385964912280704,"MCC":0.09598038628119121,"LogLoss":0.3194462112612568,"CMAcc":null,"RMSE":0.6310382276587545,"MedAE":0.3641290674662694,"ExplVar":0.08695096860910212,"Specificity":null},"combine":{"Accuracy":0.9910602968757293,"Correlation":0.9910602968757293,"MAE":0.01998480304876149,"MSE":0.023756918676712122,"R2":0.9130468854732514,"Skewness":0.9870566275295413,"Kurtosis":0.28336744661312263},"cm":null,"rank":{"AccExact":17,"Correlation":4,"MAE":27,"MSE":26,"R2":15,"Skewness":6,"Kurtosis":7,"Precision":24,"F1":19,"Kappa":17,"BalAcc":17,"MCC":17,"LogLoss":12,"RMSE":26,"MedAE":27,"ExplVar":15},"pct":{"AccExact":0.4483,"Correlation":0.8966,"MAE":0.1034,"MSE":0.1379,"R2":0.5172,"Skewness":0.8276,"Kurtosis":0.7931,"Precision":0.2069,"F1":0.3793,"Kappa":0.4483,"BalAcc":0.4483,"MCC":0.4483,"LogLoss":0.6207,"RMSE":0.1379,"MedAE":0.1034,"ExplVar":0.5172},"scores":{"Balanced":0.6491,"Accuracy_Focus":0.746,"Error_Focus":0.3662,"Distribution_Focus":0.6393,"Correlation_Focus":0.746,"R2_Focus":0.6948,"Error_Distribution":0.4888},"mean":0.6186,"best":0.746},{"name":"XGBoostRegressor","short":"XGBoost","params":"n_estimators=100","family":"Regression","family_key":"regression","proba":null,"train":{"AccExact":0.0,"Correlation":0.9999950296386686,"MAE":0.004992369456149118,"MSE":5.0219399060473036e-05,"R2":0.9999900585956647,"Skewness":-0.24044572289541147,"Kurtosis":2.742972616131847,"ROC_AUC":null,"Precision":1.0,"Recall":null,"F1":0.9987484355444305,"Kappa":0.9975,"BalAcc":0.99875,"MCC":0.9975031172021119,"LogLoss":0.2433704948858428,"CMAcc":null,"RMSE":0.007086564686819209,"MedAE":0.0035880178092776993,"ExplVar":0.9999900586112436,"Specificity":null},"test":{"AccExact":0.0,"Correlation":0.9595504215489623,"MAE":0.4839780763114667,"MSE":0.40104909717936255,"R2":0.9151376942861802,"Skewness":-0.10234990972906656,"Kurtosis":0.9669136936183014,"ROC_AUC":null,"Precision":0.8842105263157894,"Recall":null,"F1":0.9281767955801105,"Kappa":0.8690835850956697,"BalAcc":0.940126478988168,"MCC":0.8726753166293942,"LogLoss":0.30905234256592395,"CMAcc":null,"RMSE":0.6332843730737105,"MedAE":0.35918870789946367,"ExplVar":0.9156900736470135,"Specificity":null},"diff":{"AccExact":0.0,"Correlation":-0.04044460808970629,"MAE":0.4789857068553176,"MSE":0.4009988777803021,"R2":-0.08485236430948451,"Skewness":0.1380958131663449,"Kurtosis":-1.7760589225135455,"ROC_AUC":null,"Precision":-0.11578947368421055,"Recall":null,"F1":-0.07057163996432003,"Kappa":-0.1284164149043303,"BalAcc":-0.05862352101183199,"MCC":-0.1248278005727177,"LogLoss":0.06568184768008115,"CMAcc":null,"RMSE":0.6261978083868913,"MedAE":0.35560069009018597,"ExplVar":-0.08429998496423008,"Specificity":null},"norm":{"AccExact":0.0,"Correlation":0.9791330832132269,"MAE":0.020243813398906244,"MSE":0.02432799407326388,"R2":0.9151376942861802,"Skewness":0.8976500902709335,"Kurtosis":0.3223045645394338,"ROC_AUC":null,"Precision":0.8842105263157894,"Recall":null,"F1":0.9281767955801105,"Kappa":0.8690835850956697,"BalAcc":0.940126478988168,"MCC":0.8726753166293942,"LogLoss":0.7639113941310104,"CMAcc":null,"RMSE":0.01554522450501709,"MedAE":0.02708641891269104,"ExplVar":0.9156900736470135,"Specificity":null,"Score":0.6107},"delta":{"AccExact":0.98,"Correlation":0.020449578451037675,"MAE":0.4739780763114667,"MSE":0.39104909717936254,"R2":0.08486230571381981,"Skewness":0.10234990972906656,"Kurtosis":2.0330863063816986,"ROC_AUC":null,"Precision":0.11578947368421055,"Recall":null,"F1":0.07182320441988954,"Kappa":0.13091641490433026,"BalAcc":0.059873521011831965,"MCC":0.12732468337060576,"LogLoss":0.30905234256592395,"CMAcc":null,"RMSE":0.6232843730737105,"MedAE":0.34918870789946366,"ExplVar":0.08430992635298651,"Specificity":null},"combine":{"Accuracy":0.9791330832132269,"Correlation":0.9791330832132269,"MAE":0.020243813398906244,"MSE":0.02432799407326388,"R2":0.9151376942861802,"Skewness":0.8976500902709335,"Kurtosis":0.3223045645394338},"cm":null,"rank":{"AccExact":17,"Correlation":15,"MAE":26,"MSE":25,"R2":14,"Skewness":11,"Kurtosis":6,"Precision":26,"F1":25,"Kappa":24,"BalAcc":24,"MCC":24,"LogLoss":11,"RMSE":25,"MedAE":26,"ExplVar":14},"pct":{"AccExact":0.4483,"Correlation":0.5172,"MAE":0.1379,"MSE":0.1724,"R2":0.5517,"Skewness":0.6552,"Kurtosis":0.8276,"Precision":0.1379,"F1":0.1724,"Kappa":0.2069,"BalAcc":0.2069,"MCC":0.2069,"LogLoss":0.6552,"RMSE":0.1724,"MedAE":0.1379,"ExplVar":0.5517},"scores":{"Balanced":0.6424,"Accuracy_Focus":0.738,"Error_Focus":0.3617,"Distribution_Focus":0.6273,"Correlation_Focus":0.738,"R2_Focus":0.6883,"Error_Distribution":0.4792},"mean":0.6107,"best":0.738},{"name":"RandomForestRegressor","short":"RandForest","params":"n_estimators=100","family":"Regression","family_key":"regression","proba":null,"train":{"AccExact":0.0,"Correlation":0.9947484060615124,"MAE":0.22099327823583503,"MSE":0.08855570832223311,"R2":0.9824695611834928,"Skewness":-0.0544728926953114,"Kurtosis":2.206004205980534,"ROC_AUC":null,"Precision":0.9872448979591837,"Recall":null,"F1":0.9772727272727273,"Kappa":0.955,"BalAcc":0.9775,"MCC":0.9551910573191068,"LogLoss":0.2616285344921669,"CMAcc":null,"RMSE":0.2975831116213303,"MedAE":0.16260444661782542,"ExplVar":0.9824702576857364,"Specificity":null},"test":{"AccExact":0.0,"Correlation":0.9563274871643853,"MAE":0.5597716046823041,"MSE":0.5532829974991267,"R2":0.8829248807433904,"Skewness":0.2880228523763042,"Kurtosis":1.1105271746857763,"ROC_AUC":null,"Precision":0.8936170212765957,"Recall":null,"F1":0.9333333333333333,"Kappa":0.8789834610730133,"BalAcc":0.9445124439004488,"MCC":0.8818581051340337,"LogLoss":0.3230362607686699,"CMAcc":null,"RMSE":0.7438299520045739,"MedAE":0.3981013293414236,"ExplVar":0.8830729935497214,"Specificity":null},"diff":{"AccExact":0.0,"Correlation":-0.038420918897127065,"MAE":0.3387783264464691,"MSE":0.46472728917689354,"R2":-0.09954468044010245,"Skewness":0.3424957450716156,"Kurtosis":-1.0954770312947577,"ROC_AUC":null,"Precision":-0.09362787668258798,"Recall":null,"F1":-0.043939393939393945,"Kappa":-0.07601653892698668,"BalAcc":-0.032987556099551285,"MCC":-0.07333295218507307,"LogLoss":0.06140772627650304,"CMAcc":null,"RMSE":0.44624684038324364,"MedAE":0.2354968827235982,"ExplVar":-0.09939726413601502,"Specificity":null},"norm":{"AccExact":0.0,"Correlation":0.975844374657536,"MAE":0.017550892178236657,"MSE":0.0177530655894074,"R2":0.8829248807433904,"Skewness":0.7119771476236958,"Kurtosis":0.37017572489525874,"ROC_AUC":null,"Precision":0.8936170212765957,"Recall":null,"F1":0.9333333333333333,"Kappa":0.8789834610730133,"BalAcc":0.9445124439004488,"MCC":0.8818581051340337,"LogLoss":0.7558371827382953,"CMAcc":null,"RMSE":0.013265591229703918,"MedAE":0.024503718270502992,"ExplVar":0.8830729935497214,"Specificity":null,"Score":0.5891},"delta":{"AccExact":0.98,"Correlation":0.023672512835614667,"MAE":0.5497716046823041,"MSE":0.5432829974991267,"R2":0.11707511925660963,"Skewness":0.2880228523763042,"Kurtosis":1.8894728253142237,"ROC_AUC":null,"Precision":0.1063829787234043,"Recall":null,"F1":0.06666666666666665,"Kappa":0.12101653892698672,"BalAcc":0.05548755609955125,"MCC":0.11814189486596627,"LogLoss":0.3230362607686699,"CMAcc":null,"RMSE":0.7338299520045739,"MedAE":0.3881013293414236,"ExplVar":0.11692700645027865,"Specificity":null},"combine":{"Accuracy":0.975844374657536,"Correlation":0.975844374657536,"MAE":0.017550892178236657,"MSE":0.0177530655894074,"R2":0.8829248807433904,"Skewness":0.7119771476236958,"Kurtosis":0.37017572489525874},"cm":null,"rank":{"AccExact":17,"Correlation":16,"MAE":29,"MSE":28,"R2":16,"Skewness":15,"Kurtosis":3,"Precision":25,"F1":24,"Kappa":21,"BalAcc":21,"MCC":21,"LogLoss":13,"RMSE":28,"MedAE":28,"ExplVar":16},"pct":{"AccExact":0.4483,"Correlation":0.4828,"MAE":0.0345,"MSE":0.069,"R2":0.4828,"Skewness":0.5172,"Kurtosis":0.931,"Precision":0.1724,"F1":0.2069,"Kappa":0.3103,"BalAcc":0.3103,"MCC":0.3103,"LogLoss":0.5862,"RMSE":0.069,"MedAE":0.069,"ExplVar":0.4828},"scores":{"Balanced":0.6263,"Accuracy_Focus":0.7221,"Error_Focus":0.3482,"Distribution_Focus":0.5917,"Correlation_Focus":0.7221,"R2_Focus":0.6601,"Error_Distribution":0.4528},"mean":0.5891,"best":0.7221},{"name":"DecisionTreeRegressor","short":"DecTree","params":"default","family":"Regression","family_key":"regression","proba":null,"train":{"AccExact":1.0,"Correlation":1.0,"MAE":0.0,"MSE":0.0,"R2":1.0,"Skewness":null,"Kurtosis":null,"ROC_AUC":null,"Precision":1.0,"Recall":null,"F1":1.0,"Kappa":1.0,"BalAcc":1.0,"MCC":1.0,"LogLoss":0.24326949317048474,"CMAcc":null,"RMSE":0.0,"MedAE":0.0,"ExplVar":1.0,"Specificity":null},"test":{"AccExact":0.0,"Correlation":0.8432550580712088,"MAE":0.9183852282177639,"MSE":1.4198481139445915,"R2":0.6995590176858857,"Skewness":0.2929631779595688,"Kurtosis":0.5218794063640559,"ROC_AUC":null,"Precision":0.78,"Recall":null,"F1":0.8387096774193549,"Kappa":0.7,"BalAcc":0.8569971440228478,"MCC":0.7069625178409298,"LogLoss":0.40091090559816395,"CMAcc":null,"RMSE":1.1915737971038938,"MedAE":0.7144440913030728,"ExplVar":0.6997576143553378,"Specificity":null},"diff":{"AccExact":-1.0,"Correlation":-0.15674494192879118,"MAE":0.9183852282177639,"MSE":1.4198481139445915,"R2":-0.3004409823141143,"Skewness":null,"Kurtosis":null,"ROC_AUC":null,"Precision":-0.21999999999999997,"Recall":null,"F1":-0.16129032258064513,"Kappa":-0.30000000000000004,"BalAcc":-0.14300285597715223,"MCC":-0.2930374821590702,"LogLoss":0.1576414124276792,"CMAcc":null,"RMSE":1.1915737971038938,"MedAE":0.7144440913030728,"ExplVar":-0.3002423856446622,"Specificity":null},"norm":{"AccExact":0.0,"Correlation":0.8604643449706213,"MAE":0.010771390685736308,"MSE":0.006993749827324327,"R2":0.6995590176858857,"Skewness":0.7070368220404313,"Kurtosis":0.17395980212135198,"ROC_AUC":null,"Precision":0.78,"Recall":null,"F1":0.8387096774193549,"Kappa":0.7,"BalAcc":0.8569971440228478,"MCC":0.7069625178409298,"LogLoss":0.713821268721595,"CMAcc":null,"RMSE":0.008322418501554052,"MedAE":0.013803687710410876,"ExplVar":0.6997576143553378,"Specificity":null,"Score":0.4948},"delta":{"AccExact":0.98,"Correlation":0.13674494192879116,"MAE":0.9083852282177639,"MSE":1.4098481139445915,"R2":0.3004409823141143,"Skewness":0.2929631779595688,"Kurtosis":2.478120593635944,"ROC_AUC":null,"Precision":0.21999999999999997,"Recall":null,"F1":0.16129032258064513,"Kappa":0.30000000000000004,"BalAcc":0.14300285597715223,"MCC":0.2930374821590702,"LogLoss":0.40091090559816395,"CMAcc":null,"RMSE":1.1815737971038938,"MedAE":0.7044440913030728,"ExplVar":0.3002423856446622,"Specificity":null},"combine":{"Accuracy":0.8604643449706213,"Correlation":0.8604643449706213,"MAE":0.010771390685736308,"MSE":0.006993749827324327,"R2":0.6995590176858857,"Skewness":0.7070368220404313,"Kurtosis":0.17395980212135198},"cm":null,"rank":{"AccExact":17,"Correlation":27,"MAE":30,"MSE":30,"R2":26,"Skewness":16,"Kurtosis":8,"Precision":29,"F1":27,"Kappa":27,"BalAcc":27,"MCC":27,"LogLoss":14,"RMSE":30,"MedAE":29,"ExplVar":27},"pct":{"AccExact":0.4483,"Correlation":0.1034,"MAE":0.0,"MSE":0.0,"R2":0.1379,"Skewness":0.4828,"Kurtosis":0.7586,"Precision":0.0345,"F1":0.1034,"Kappa":0.1034,"BalAcc":0.1034,"MCC":0.1034,"LogLoss":0.5517,"RMSE":0.0,"MedAE":0.0345,"ExplVar":0.1034},"scores":{"Balanced":0.5308,"Accuracy_Focus":0.616,"Error_Focus":0.2914,"Distribution_Focus":0.49,"Correlation_Focus":0.616,"R2_Focus":0.5418,"Error_Distribution":0.3778},"mean":0.4948,"best":0.616},{"name":"SVR","short":"SVR","params":"default","family":"Regression","family_key":"regression","proba":null,"train":{"AccExact":0.0,"Correlation":0.9596435345409269,"MAE":0.2603287329828875,"MSE":0.45155326828920467,"R2":0.9106107658996574,"Skewness":2.4108485709570924,"Kurtosis":36.140022270945714,"ROC_AUC":null,"Precision":0.9899244332493703,"Recall":null,"F1":0.986198243412798,"Kappa":0.9725,"BalAcc":0.9862500000000001,"MCC":0.9725273527164481,"LogLoss":0.25546805473418027,"CMAcc":null,"RMSE":0.6719771337547169,"MedAE":0.09988282806604143,"ExplVar":0.9106445933549472,"Specificity":null},"test":{"AccExact":0.0,"Correlation":0.9321501427639399,"MAE":0.33998942215760236,"MSE":0.6661517590555563,"R2":0.8590417616537139,"Skewness":1.3693310119571258,"Kurtosis":19.702375429687013,"ROC_AUC":null,"Precision":0.9772727272727273,"Recall":null,"F1":0.9885057471264368,"Kappa":0.9796582587469488,"BalAcc":0.9912280701754386,"MCC":0.979861006320049,"LogLoss":0.2860493735621901,"CMAcc":null,"RMSE":0.8161812047918994,"MedAE":0.11564847478258061,"ExplVar":0.8591411492957144,"Specificity":null},"diff":{"AccExact":0.0,"Correlation":-0.027493391776986953,"MAE":0.07966068917471486,"MSE":0.21459849076635168,"R2":-0.05156900424594346,"Skewness":-1.0415175589999666,"Kurtosis":-16.4376468412587,"ROC_AUC":null,"Precision":-0.012651705976643002,"Recall":null,"F1":0.0023075037136387477,"Kappa":0.0071582587469487535,"BalAcc":0.004978070175438498,"MCC":0.0073336536036009425,"LogLoss":0.03058131882800985,"CMAcc":null,"RMSE":0.14420407103718247,"MedAE":0.015765646716539183,"ExplVar":-0.051503444059232795,"Specificity":null},"norm":{"AccExact":0.0,"Correlation":0.9511736150652449,"MAE":0.02857229209486491,"MSE":0.014789579212169654,"R2":0.8590417616537139,"Skewness":-0.3693310119571258,"Kurtosis":-4.567458476562337,"ROC_AUC":null,"Precision":0.9772727272727273,"Recall":null,"F1":0.9885057471264368,"Kappa":0.9796582587469488,"BalAcc":0.9912280701754386,"MCC":0.979861006320049,"LogLoss":0.7775751231308714,"CMAcc":null,"RMSE":0.012103882225835463,"MedAE":0.0795871180872174,"ExplVar":0.8591411492957144,"Specificity":null,"Score":0.0188},"delta":{"AccExact":0.98,"Correlation":0.047849857236060056,"MAE":0.32998942215760235,"MSE":0.6561517590555563,"R2":0.14095823834628607,"Skewness":1.3693310119571258,"Kurtosis":16.702375429687013,"ROC_AUC":null,"Precision":0.022727272727272707,"Recall":null,"F1":0.011494252873563204,"Kappa":0.020341741253051215,"BalAcc":0.00877192982456143,"MCC":0.02013899367995098,"LogLoss":0.2860493735621901,"CMAcc":null,"RMSE":0.8061812047918994,"MedAE":0.10564847478258062,"ExplVar":0.1408588507042856,"Specificity":null},"combine":{"Accuracy":0.9511736150652449,"Correlation":0.9511736150652449,"MAE":0.02857229209486491,"MSE":0.014789579212169654,"R2":0.8590417616537139,"Skewness":-0.3693310119571258,"Kurtosis":-4.567458476562337},"cm":null,"rank":{"AccExact":17,"Correlation":18,"MAE":25,"MSE":29,"R2":18,"Skewness":18,"Kurtosis":24,"Precision":5,"F1":2,"Kappa":1,"BalAcc":1,"MCC":1,"LogLoss":8,"RMSE":29,"MedAE":20,"ExplVar":19},"pct":{"AccExact":0.4483,"Correlation":0.4138,"MAE":0.1724,"MSE":0.0345,"R2":0.4138,"Skewness":0.4138,"Kurtosis":0.2069,"Precision":0.8621,"F1":0.9655,"Kappa":1.0,"BalAcc":1.0,"MCC":1.0,"LogLoss":0.7586,"RMSE":0.0345,"MedAE":0.3448,"ExplVar":0.3793},"scores":{"Balanced":0.3119,"Accuracy_Focus":0.4049,"Error_Focus":0.0423,"Distribution_Focus":-0.621,"Correlation_Focus":0.4049,"R2_Focus":0.0445,"Error_Distribution":-0.4557},"mean":0.0188,"best":0.4049},{"name":"AdaBoostClassifier","short":"AdaBoost","params":"n_estimators=50","family":"Classification","family_key":"classification","proba":"predict_proba","train":{"AccExact":0.9825,"Correlation":0.9651085808233572,"MAE":0.0175,"MSE":0.0175,"R2":0.9299999999999999,"Skewness":-3.0848373003343137,"Kurtosis":53.79192215958523,"ROC_AUC":0.99863125,"Precision":0.9826085869320598,"Recall":0.9825,"F1":0.9824990155696258,"Kappa":0.965,"BalAcc":0.9824999999999999,"MCC":0.9651085808233575,"LogLoss":0.5110535752368969,"CMAcc":0.9825,"RMSE":0.13228756555322954,"MedAE":0.0,"ExplVar":0.930225,"Specificity":0.99},"test":{"AccExact":0.94,"Correlation":0.8838045060775099,"MAE":0.06,"MSE":0.06,"R2":0.7552019583843329,"Skewness":2.9917285495145514,"Kurtosis":12.389413988657846,"ROC_AUC":0.9898000815993472,"Precision":0.9452483974358975,"Recall":0.94,"F1":0.9402722048593608,"Kappa":0.8793242156074015,"BalAcc":0.9459404324765401,"MCC":0.8838045060775116,"LogLoss":0.5658021438999185,"CMAcc":0.94,"RMSE":0.2449489742783178,"MedAE":0.0,"ExplVar":0.7654018767849857,"Specificity":0.9035087719298246},"diff":{"AccExact":-0.04250000000000009,"Correlation":-0.08130407474584722,"MAE":0.042499999999999996,"MSE":0.042499999999999996,"R2":-0.17479804161566703,"Skewness":6.0765658498488655,"Kurtosis":-41.40250817092739,"ROC_AUC":-0.008831168400652789,"Precision":-0.037360189496162266,"Recall":-0.04250000000000009,"F1":-0.04222681071026502,"Kappa":-0.08567578439259849,"BalAcc":-0.03655956752345979,"MCC":-0.08130407474584589,"LogLoss":0.05474856866302158,"CMAcc":-0.04250000000000009,"RMSE":0.11266140872508826,"MedAE":0.0,"ExplVar":-0.16482312321501424,"Specificity":-0.0864912280701754},"norm":{"AccExact":0.9591836734693877,"Correlation":0.9018413327321531,"MAE":0.14285714285714285,"MSE":0.14285714285714285,"R2":0.7552019583843329,"Skewness":-1.9917285495145514,"Kurtosis":-2.129804662885949,"ROC_AUC":1.01000008326464,"Precision":0.9452483974358975,"Recall":0.94,"F1":0.9402722048593608,"Kappa":0.8793242156074015,"BalAcc":0.9459404324765401,"MCC":0.8838045060775116,"LogLoss":0.6386502942889809,"CMAcc":0.94,"RMSE":0.03922353493794955,"MedAE":1.0,"ExplVar":0.7654018767849857,"Specificity":0.9035087719298246,"Score":null},"delta":{"AccExact":0.040000000000000036,"Correlation":0.09619549392249005,"MAE":0.049999999999999996,"MSE":0.049999999999999996,"R2":0.2447980416156671,"Skewness":2.9917285495145514,"Kurtosis":9.389413988657846,"ROC_AUC":0.009800081599347199,"Precision":0.0547516025641025,"Recall":0.06000000000000005,"F1":0.059727795140639195,"Kappa":0.12067578439259852,"BalAcc":0.05405956752345986,"MCC":0.1161954939224884,"LogLoss":0.5658021438999185,"CMAcc":0.06000000000000005,"RMSE":0.2349489742783178,"MedAE":0.01,"ExplVar":0.23459812321501428,"Specificity":0.0964912280701754,"Score":null},"combine":{"Accuracy":0.9018413327321531,"Correlation":0.9018413327321531,"MAE":0.14285714285714285,"MSE":0.14285714285714285,"R2":0.7552019583843329,"Skewness":-1.9917285495145514,"Kurtosis":-2.129804662885949},"cm":{"tn":103,"fp":11,"fn":1,"tp":85},"rank":{"AccExact":9,"Correlation":22,"MAE":9,"MSE":16,"R2":22,"Skewness":24,"Kurtosis":21,"ROC_AUC":5,"Precision":17,"Recall":9,"F1":20,"Kappa":20,"BalAcc":20,"MCC":20,"LogLoss":23,"CMAcc":9,"RMSE":16,"MedAE":1,"ExplVar":22,"Specificity":10},"pct":{"AccExact":0.7241,"Correlation":0.2759,"MAE":0.7241,"MSE":0.4828,"R2":0.2759,"Skewness":0.2069,"Kurtosis":0.3103,"ROC_AUC":0.7333,"Precision":0.4483,"Recall":0.4667,"F1":0.3448,"Kappa":0.3448,"BalAcc":0.3448,"MCC":0.3448,"LogLoss":0.2414,"CMAcc":0.4667,"RMSE":0.4828,"MedAE":1.0,"ExplVar":0.2759,"Specificity":0.4},"wins":1},{"name":"BaggingClassifier","short":"Bagging","params":"n_estimators=50","family":"Classification","family_key":"classification","proba":"predict_proba","train":{"AccExact":1.0,"Correlation":1.0,"MAE":0.0,"MSE":0.0,"R2":1.0,"Skewness":null,"Kurtosis":null,"ROC_AUC":1.0,"Precision":1.0,"Recall":1.0,"F1":1.0,"Kappa":1.0,"BalAcc":1.0,"MCC":1.0,"LogLoss":0.503204434039084,"CMAcc":1.0,"RMSE":0.0,"MedAE":0.0,"ExplVar":1.0,"Specificity":1.0},"test":{"AccExact":0.935,"Correlation":0.870892245972488,"MAE":0.065,"MSE":0.065,"R2":0.7348021215830274,"Skewness":1.754720631000666,"Kurtosis":11.892922445613983,"ROC_AUC":0.9815381476948184,"Precision":0.937782132449,"Recall":0.935,"F1":0.9352415379559644,"Kappa":0.8687133912340941,"BalAcc":0.9386984904120768,"MCC":0.8708922459724867,"LogLoss":0.5665004262955443,"CMAcc":0.935,"RMSE":0.25495097567963926,"MedAE":0.0,"ExplVar":0.7398000815993472,"Specificity":0.9122807017543859},"diff":{"AccExact":-0.06499999999999995,"Correlation":-0.12910775402751196,"MAE":0.065,"MSE":0.065,"R2":-0.2651978784169726,"Skewness":null,"Kurtosis":null,"ROC_AUC":-0.018461852305181603,"Precision":-0.062217867551000006,"Recall":-0.06499999999999995,"F1":-0.06475846204403557,"Kappa":-0.13128660876590592,"BalAcc":-0.06130150958792324,"MCC":-0.1291077540275133,"LogLoss":0.06329599225646032,"CMAcc":-0.06499999999999995,"RMSE":0.25495097567963926,"MedAE":0.0,"ExplVar":-0.2601999184006528,"Specificity":-0.08771929824561409},"norm":{"AccExact":0.9540816326530613,"Correlation":0.8886655571147838,"MAE":0.13333333333333333,"MSE":0.13333333333333333,"R2":0.7348021215830274,"Skewness":-0.754720631000666,"Kurtosis":-1.964307481871328,"ROC_AUC":1.0015695384641004,"Precision":0.937782132449,"Recall":0.935,"F1":0.9352415379559644,"Kappa":0.8687133912340941,"BalAcc":0.9386984904120768,"MCC":0.8708922459724867,"LogLoss":0.638365609873977,"CMAcc":0.935,"RMSE":0.03774283138361159,"MedAE":1.0,"ExplVar":0.7398000815993472,"Specificity":0.9122807017543859,"Score":null},"delta":{"AccExact":0.04499999999999993,"Correlation":0.10910775402751194,"MAE":0.055,"MSE":0.055,"R2":0.2651978784169726,"Skewness":1.754720631000666,"Kurtosis":8.892922445613983,"ROC_AUC":0.0015381476948184147,"Precision":0.062217867551000006,"Recall":0.06499999999999995,"F1":0.06475846204403557,"Kappa":0.13128660876590592,"BalAcc":0.06130150958792324,"MCC":0.1291077540275133,"LogLoss":0.5665004262955443,"CMAcc":0.06499999999999995,"RMSE":0.24495097567963925,"MedAE":0.01,"ExplVar":0.2601999184006528,"Specificity":0.08771929824561409,"Score":null},"combine":{"Accuracy":0.8886655571147838,"Correlation":0.8886655571147838,"MAE":0.13333333333333333,"MSE":0.13333333333333333,"R2":0.7348021215830274,"Skewness":-0.754720631000666,"Kurtosis":-1.964307481871328},"cm":{"tn":104,"fp":10,"fn":3,"tp":83},"rank":{"AccExact":10,"Correlation":25,"MAE":10,"MSE":17,"R2":23,"Skewness":19,"Kurtosis":20,"ROC_AUC":1,"Precision":21,"Recall":10,"F1":23,"Kappa":25,"BalAcc":25,"MCC":25,"LogLoss":24,"CMAcc":10,"RMSE":17,"MedAE":1,"ExplVar":25,"Specificity":9},"pct":{"AccExact":0.6897,"Correlation":0.1724,"MAE":0.6897,"MSE":0.4483,"R2":0.2414,"Skewness":0.3793,"Kurtosis":0.3448,"ROC_AUC":1.0,"Precision":0.3103,"Recall":0.4,"F1":0.2414,"Kappa":0.1724,"BalAcc":0.1724,"MCC":0.1724,"LogLoss":0.2069,"CMAcc":0.4,"RMSE":0.4483,"MedAE":1.0,"ExplVar":0.1724,"Specificity":0.4667},"wins":1},{"name":"DecisionTreeClassifier","short":"DecTree","params":"default","family":"Classification","family_key":"classification","proba":"predict_proba","train":{"AccExact":1.0,"Correlation":1.0,"MAE":0.0,"MSE":0.0,"R2":1.0,"Skewness":null,"Kurtosis":null,"ROC_AUC":1.0,"Precision":1.0,"Recall":1.0,"F1":1.0,"Kappa":1.0,"BalAcc":1.0,"MCC":1.0,"LogLoss":0.503204434039084,"CMAcc":1.0,"RMSE":0.0,"MedAE":0.0,"ExplVar":1.0,"Specificity":1.0},"test":{"AccExact":0.79,"Correlation":0.5805778914580524,"MAE":0.21,"MSE":0.21,"R2":0.14320685434516522,"Skewness":0.1983691445596809,"Kurtosis":1.7178110030483413,"ROC_AUC":0.7929416564667483,"Precision":0.7958493589743589,"Recall":0.79,"F1":0.7909527170077629,"Kappa":0.5776347546259051,"BalAcc":0.7929416564667482,"MCC":0.5805778914580543,"LogLoss":0.6408021438999184,"CMAcc":0.79,"RMSE":0.458257569495584,"MedAE":0.0,"ExplVar":0.15340677274581815,"Specificity":0.7719298245614035},"diff":{"AccExact":-0.20999999999999996,"Correlation":-0.4194221085419476,"MAE":0.21,"MSE":0.21,"R2":-0.8567931456548348,"Skewness":null,"Kurtosis":null,"ROC_AUC":-0.2070583435332517,"Precision":-0.20415064102564107,"Recall":-0.20999999999999996,"F1":-0.20904728299223707,"Kappa":-0.4223652453740949,"BalAcc":-0.2070583435332518,"MCC":-0.4194221085419457,"LogLoss":0.13759770986083442,"CMAcc":-0.20999999999999996,"RMSE":0.458257569495584,"MedAE":0.0,"ExplVar":-0.8465932272541818,"Specificity":-0.22807017543859653},"norm":{"AccExact":0.8061224489795918,"Correlation":0.5924264198551555,"MAE":0.045454545454545456,"MSE":0.045454545454545456,"R2":0.14320685434516522,"Skewness":0.8016308554403191,"Kurtosis":0.5726036676827804,"ROC_AUC":0.809124139251784,"Precision":0.7958493589743589,"Recall":0.79,"F1":0.7909527170077629,"Kappa":0.5776347546259051,"BalAcc":0.7929416564667482,"MCC":0.5805778914580543,"LogLoss":0.6094580042558717,"CMAcc":0.79,"RMSE":0.021355767960723394,"MedAE":1.0,"ExplVar":0.15340677274581815,"Specificity":0.7719298245614035,"Score":null},"delta":{"AccExact":0.18999999999999995,"Correlation":0.3994221085419476,"MAE":0.19999999999999998,"MSE":0.19999999999999998,"R2":0.8567931456548348,"Skewness":0.1983691445596809,"Kurtosis":1.2821889969516587,"ROC_AUC":0.18705834353325168,"Precision":0.20415064102564107,"Recall":0.20999999999999996,"F1":0.20904728299223707,"Kappa":0.4223652453740949,"BalAcc":0.2070583435332518,"MCC":0.4194221085419457,"LogLoss":0.6408021438999184,"CMAcc":0.20999999999999996,"RMSE":0.448257569495584,"MedAE":0.01,"ExplVar":0.8465932272541818,"Specificity":0.22807017543859653,"Score":null},"combine":{"Accuracy":0.5924264198551555,"Correlation":0.5924264198551555,"MAE":0.045454545454545456,"MSE":0.045454545454545456,"R2":0.14320685434516522,"Skewness":0.8016308554403191,"Kurtosis":0.5726036676827804},"cm":{"tn":88,"fp":26,"fn":16,"tp":70},"rank":{"AccExact":14,"Correlation":28,"MAE":21,"MSE":22,"R2":28,"Skewness":14,"Kurtosis":1,"ROC_AUC":15,"Precision":28,"Recall":14,"F1":28,"Kappa":28,"BalAcc":28,"MCC":28,"LogLoss":28,"CMAcc":14,"RMSE":22,"MedAE":1,"ExplVar":29,"Specificity":14},"pct":{"AccExact":0.5517,"Correlation":0.069,"MAE":0.3103,"MSE":0.2759,"R2":0.069,"Skewness":0.5517,"Kurtosis":1.0,"ROC_AUC":0.0667,"Precision":0.069,"Recall":0.1333,"F1":0.069,"Kappa":0.069,"BalAcc":0.069,"MCC":0.069,"LogLoss":0.069,"CMAcc":0.1333,"RMSE":0.2759,"MedAE":1.0,"ExplVar":0.0345,"Specificity":0.1333},"wins":2},{"name":"DummyClassifier","short":"Dummy","params":"strategy=stratified","family":"Classification","family_key":"classification","proba":"predict_proba","train":{"AccExact":0.505,"Correlation":0.010002000600200083,"MAE":0.495,"MSE":0.495,"R2":-0.98,"Skewness":0.013924718696816274,"Kurtosis":-0.9794021467952714,"ROC_AUC":0.505,"Precision":0.5050020008003201,"Recall":0.505,"F1":0.504950495049505,"Kappa":0.010000000000000009,"BalAcc":0.505,"MCC":0.01000200060020007,"LogLoss":0.7495032889695012,"CMAcc":0.505,"RMSE":0.7035623639735145,"MedAE":0.0,"ExplVar":-0.9796,"Specificity":0.515},"test":{"AccExact":0.45,"Correlation":-0.0981864345855221,"MAE":0.55,"MSE":0.55,"R2":-1.2439820481436152,"Skewness":-0.12718812998012832,"Kurtosis":-1.1543304630888511,"ROC_AUC":0.45042839657282735,"Precision":0.46104441776710686,"Recall":0.45,"F1":0.45264953833801685,"Kappa":-0.0969285999202234,"BalAcc":0.4504283965728274,"MCC":-0.09818643458552202,"LogLoss":0.8144055791086668,"CMAcc":0.45,"RMSE":0.7416198487095663,"MedAE":1.0,"ExplVar":-1.2178702570379443,"Specificity":0.4473684210526316},"diff":{"AccExact":-0.05499999999999999,"Correlation":-0.10818843518572219,"MAE":0.05500000000000005,"MSE":0.05500000000000005,"R2":-0.26398204814361526,"Skewness":-0.1411128486769446,"Kurtosis":-0.17492831629357974,"ROC_AUC":-0.054571603427172655,"Precision":-0.04395758303321323,"Recall":-0.05499999999999999,"F1":-0.0523009567114881,"Kappa":-0.10692859992022341,"BalAcc":-0.0545716034271726,"MCC":-0.10818843518572209,"LogLoss":0.0649022901391656,"CMAcc":-0.05499999999999999,"RMSE":0.03805748473605186,"MedAE":1.0,"ExplVar":-0.23827025703794424,"Specificity":-0.06763157894736843},"norm":{"AccExact":0.45918367346938777,"Correlation":-0.10019023937298174,"MAE":0.017857142857142856,"MSE":0.017857142857142856,"R2":-1.2439820481436152,"Skewness":0.8728118700198717,"Kurtosis":-0.38477682102961697,"ROC_AUC":0.4596208128294157,"Precision":0.46104441776710686,"Recall":0.45,"F1":0.45264953833801685,"Kappa":-0.0969285999202234,"BalAcc":0.4504283965728274,"MCC":-0.09818643458552202,"LogLoss":0.5511446897618412,"CMAcc":0.45,"RMSE":0.013304598085280348,"MedAE":0.009900990099009901,"ExplVar":-1.2178702570379443,"Specificity":0.4473684210526316,"Score":null},"delta":{"AccExact":0.53,"Correlation":1.078186434585522,"MAE":0.54,"MSE":0.54,"R2":2.2439820481436152,"Skewness":0.12718812998012832,"Kurtosis":4.154330463088851,"ROC_AUC":0.5295716034271727,"Precision":0.5389555822328931,"Recall":0.55,"F1":0.5473504616619831,"Kappa":1.0969285999202234,"BalAcc":0.5495716034271726,"MCC":1.0981864345855221,"LogLoss":0.8144055791086668,"CMAcc":0.55,"RMSE":0.7316198487095663,"MedAE":0.99,"ExplVar":2.2178702570379443,"Specificity":0.5526315789473684,"Score":null},"combine":{"Accuracy":-0.10019023937298174,"Correlation":-0.10019023937298174,"MAE":0.017857142857142856,"MSE":0.017857142857142856,"R2":-1.2439820481436152,"Skewness":0.8728118700198717,"Kurtosis":-0.38477682102961697},"cm":{"tn":51,"fp":63,"fn":47,"tp":39},"rank":{"AccExact":16,"Correlation":30,"MAE":28,"MSE":27,"R2":30,"Skewness":13,"Kurtosis":16,"ROC_AUC":16,"Precision":30,"Recall":16,"F1":30,"Kappa":30,"BalAcc":30,"MCC":30,"LogLoss":30,"CMAcc":16,"RMSE":27,"MedAE":30,"ExplVar":30,"Specificity":16},"pct":{"AccExact":0.4828,"Correlation":0.0,"MAE":0.069,"MSE":0.1034,"R2":0.0,"Skewness":0.5862,"Kurtosis":0.4828,"ROC_AUC":0.0,"Precision":0.0,"Recall":0.0,"F1":0.0,"Kappa":0.0,"BalAcc":0.0,"MCC":0.0,"LogLoss":0.0,"CMAcc":0.0,"RMSE":0.1034,"MedAE":0.0,"ExplVar":0.0,"Specificity":0.0},"wins":0},{"name":"GradientBoostingClassifier","short":"GradBoost","params":"n_estimators=100","family":"Classification","family_key":"classification","proba":"predict_proba","train":{"AccExact":1.0,"Correlation":1.0,"MAE":0.0,"MSE":0.0,"R2":1.0,"Skewness":null,"Kurtosis":null,"ROC_AUC":1.0,"Precision":1.0,"Recall":1.0,"F1":1.0,"Kappa":1.0,"BalAcc":1.0,"MCC":1.0,"LogLoss":0.503204434039084,"CMAcc":1.0,"RMSE":0.0,"MedAE":0.0,"ExplVar":1.0,"Specificity":1.0},"test":{"AccExact":0.945,"Correlation":0.8911408450418321,"MAE":0.055,"MSE":0.055,"R2":0.7756017951856384,"Skewness":2.350478606340166,"Kurtosis":14.463382799476353,"ROC_AUC":0.9936760505915953,"Precision":0.9477328911667169,"Recall":0.945,"F1":0.9452043782704316,"Kappa":0.8889113310442335,"BalAcc":0.9488984088127295,"MCC":0.8911408450418308,"LogLoss":0.5615004262955443,"CMAcc":0.945,"RMSE":0.2345207879911715,"MedAE":0.0,"ExplVar":0.7805997552019583,"Specificity":0.9210526315789473},"diff":{"AccExact":-0.05500000000000005,"Correlation":-0.10885915495816789,"MAE":0.055,"MSE":0.055,"R2":-0.22439820481436157,"Skewness":null,"Kurtosis":null,"ROC_AUC":-0.00632394940840475,"Precision":-0.052267108833283116,"Recall":-0.05500000000000005,"F1":-0.05479562172956842,"Kappa":-0.11108866895576652,"BalAcc":-0.051101591187270534,"MCC":-0.10885915495816922,"LogLoss":0.058295992256460316,"CMAcc":-0.05500000000000005,"RMSE":0.2345207879911715,"MedAE":0.0,"ExplVar":-0.21940024479804165,"Specificity":-0.07894736842105265},"norm":{"AccExact":0.9642857142857143,"Correlation":0.9093273928998287,"MAE":0.15384615384615385,"MSE":0.15384615384615385,"R2":0.7756017951856384,"Skewness":-1.350478606340166,"Kurtosis":-2.821127599825451,"ROC_AUC":1.0139551536648932,"Precision":0.9477328911667169,"Recall":0.945,"F1":0.9452043782704316,"Kappa":0.8889113310442335,"BalAcc":0.9488984088127295,"MCC":0.8911408450418308,"LogLoss":0.640409687477556,"CMAcc":0.945,"RMSE":0.0408963183954775,"MedAE":1.0,"ExplVar":0.7805997552019583,"Specificity":0.9210526315789473,"Score":null},"delta":{"AccExact":0.03500000000000003,"Correlation":0.08885915495816787,"MAE":0.045,"MSE":0.045,"R2":0.22439820481436157,"Skewness":2.350478606340166,"Kurtosis":11.463382799476353,"ROC_AUC":0.013676050591595268,"Precision":0.052267108833283116,"Recall":0.05500000000000005,"F1":0.05479562172956842,"Kappa":0.11108866895576652,"BalAcc":0.051101591187270534,"MCC":0.10885915495816922,"LogLoss":0.5615004262955443,"CMAcc":0.05500000000000005,"RMSE":0.22452078799117148,"MedAE":0.01,"ExplVar":0.21940024479804165,"Specificity":0.07894736842105265,"Score":null},"combine":{"Accuracy":0.9093273928998287,"Correlation":0.9093273928998287,"MAE":0.15384615384615385,"MSE":0.15384615384615385,"R2":0.7756017951856384,"Skewness":-1.350478606340166,"Kurtosis":-2.821127599825451},"cm":{"tn":105,"fp":9,"fn":2,"tp":84},"rank":{"AccExact":7,"Correlation":20,"MAE":7,"MSE":14,"R2":20,"Skewness":21,"Kurtosis":22,"ROC_AUC":7,"Precision":15,"Recall":7,"F1":17,"Kappa":18,"BalAcc":18,"MCC":18,"LogLoss":21,"CMAcc":7,"RMSE":14,"MedAE":1,"ExplVar":20,"Specificity":7},"pct":{"AccExact":0.7931,"Correlation":0.3448,"MAE":0.7931,"MSE":0.5517,"R2":0.3448,"Skewness":0.3103,"Kurtosis":0.2759,"ROC_AUC":0.6,"Precision":0.5172,"Recall":0.6,"F1":0.4483,"Kappa":0.4138,"BalAcc":0.4138,"MCC":0.4138,"LogLoss":0.3103,"CMAcc":0.6,"RMSE":0.5517,"MedAE":1.0,"ExplVar":0.3448,"Specificity":0.6},"wins":1},{"name":"LinearDiscriminantAnalysis","short":"LDA","params":"default","family":"Classification","family_key":"classification","proba":"predict_proba","train":{"AccExact":0.98,"Correlation":0.9600120002250037,"MAE":0.02,"MSE":0.02,"R2":0.92,"Skewness":-0.8312511349642558,"Kurtosis":46.97060145299783,"ROC_AUC":0.99830625,"Precision":0.9800120003000075,"Recall":0.98,"F1":0.9799998749992187,"Kappa":0.96,"BalAcc":0.98,"MCC":0.9600120002250047,"LogLoss":0.5129041477716884,"CMAcc":0.98,"RMSE":0.1414213562373095,"MedAE":0.0,"ExplVar":0.920025,"Specificity":0.9825},"test":{"AccExact":0.985,"Correlation":0.9694941684488818,"MAE":0.015,"MSE":0.015,"R2":0.9388004895960832,"Skewness":2.605828722029097,"Kurtosis":63.45354109938377,"ROC_AUC":0.9997960016319869,"Precision":0.985070694741125,"Recall":0.985,"F1":0.985010312953579,"Kappa":0.9694438785903443,"BalAcc":0.9854141166870665,"MCC":0.9694941684488838,"LogLoss":0.537896991086796,"CMAcc":0.985,"RMSE":0.1224744871391589,"MedAE":0.0,"ExplVar":0.9389024887800898,"Specificity":0.9824561403508771},"diff":{"AccExact":0.0050000000000000044,"Correlation":0.009482168223878151,"MAE":-0.005000000000000001,"MSE":-0.005000000000000001,"R2":0.01880048959608316,"Skewness":3.437079856993353,"Kurtosis":16.482939646385937,"ROC_AUC":0.0014897516319869464,"Precision":0.005058694441117506,"Recall":0.0050000000000000044,"F1":0.005010437954360292,"Kappa":0.009443878590344346,"BalAcc":0.005414116687066484,"MCC":0.00948216822387915,"LogLoss":0.02499284331510765,"CMAcc":0.0050000000000000044,"RMSE":-0.018946869098150604,"MedAE":0.0,"ExplVar":0.01887748878008977,"Specificity":-4.385964912290152e-05},"norm":{"AccExact":1.0051020408163265,"Correlation":0.9892797637233488,"MAE":0.4,"MSE":0.4,"R2":0.9388004895960832,"Skewness":-1.6058287220290972,"Kurtosis":-19.151180366461258,"ROC_AUC":1.0202000016652928,"Precision":0.985070694741125,"Recall":0.985,"F1":0.985010312953579,"Kappa":0.9694438785903443,"BalAcc":0.9854141166870665,"MCC":0.9694941684488838,"LogLoss":0.6502386088247193,"CMAcc":0.985,"RMSE":0.07548623297930128,"MedAE":1.0,"ExplVar":0.9389024887800898,"Specificity":0.9824561403508771,"Score":null},"delta":{"AccExact":0.0050000000000000044,"Correlation":0.010505831551118172,"MAE":0.004999999999999999,"MSE":0.004999999999999999,"R2":0.0611995104039168,"Skewness":2.605828722029097,"Kurtosis":60.45354109938377,"ROC_AUC":0.019796001631986915,"Precision":0.014929305258875036,"Recall":0.015000000000000013,"F1":0.014989687046421007,"Kappa":0.03055612140965569,"BalAcc":0.014585883312933534,"MCC":0.03050583155111619,"LogLoss":0.537896991086796,"CMAcc":0.015000000000000013,"RMSE":0.1124744871391589,"MedAE":0.01,"ExplVar":0.06109751121991025,"Specificity":0.01754385964912286,"Score":null},"combine":{"Accuracy":0.9892797637233488,"Correlation":0.9892797637233488,"MAE":0.4,"MSE":0.4,"R2":0.9388004895960832,"Skewness":-1.6058287220290972,"Kurtosis":-19.151180366461258},"cm":{"tn":112,"fp":2,"fn":1,"tp":85},"rank":{"AccExact":1,"Correlation":7,"MAE":2,"MSE":6,"R2":11,"Skewness":23,"Kurtosis":29,"ROC_AUC":11,"Precision":4,"Recall":2,"F1":12,"Kappa":12,"BalAcc":12,"MCC":12,"LogLoss":16,"CMAcc":2,"RMSE":6,"MedAE":1,"ExplVar":13,"Specificity":2},"pct":{"AccExact":1.0,"Correlation":0.7931,"MAE":0.9655,"MSE":0.8276,"R2":0.6552,"Skewness":0.2414,"Kurtosis":0.0345,"ROC_AUC":0.3333,"Precision":0.8966,"Recall":0.9333,"F1":0.6207,"Kappa":0.6207,"BalAcc":0.6207,"MCC":0.6207,"LogLoss":0.4828,"CMAcc":0.9333,"RMSE":0.8276,"MedAE":1.0,"ExplVar":0.5862,"Specificity":0.9333},"wins":1},{"name":"LightGBMClassifier","short":"LightGBM","params":"n_estimators=100, lr=0.1","family":"Classification","family_key":"classification","proba":"predict_proba","train":{"AccExact":1.0,"Correlation":1.0,"MAE":0.0,"MSE":0.0,"R2":1.0,"Skewness":null,"Kurtosis":null,"ROC_AUC":1.0,"Precision":1.0,"Recall":1.0,"F1":1.0,"Kappa":1.0,"BalAcc":1.0,"MCC":1.0,"LogLoss":0.503204434039084,"CMAcc":1.0,"RMSE":0.0,"MedAE":0.0,"ExplVar":1.0,"Specificity":1.0},"test":{"AccExact":0.935,"Correlation":0.8772833552596113,"MAE":0.065,"MSE":0.065,"R2":0.7348021215830274,"Skewness":3.52904152726954,"Kurtosis":10.454134101192926,"ROC_AUC":0.9921460628314974,"Precision":0.9435353535353537,"Recall":0.935,"F1":0.935318667504714,"Kappa":0.8698177448427798,"BalAcc":0.9429824561403508,"MCC":0.8772833552596099,"LogLoss":0.5701038615042926,"CMAcc":0.935,"RMSE":0.25495097567963926,"MedAE":0.0,"ExplVar":0.7520399836801306,"Specificity":0.8859649122807017},"diff":{"AccExact":-0.06499999999999995,"Correlation":-0.12271664474038868,"MAE":0.065,"MSE":0.065,"R2":-0.2651978784169726,"Skewness":null,"Kurtosis":null,"ROC_AUC":-0.007853937168502578,"Precision":-0.05646464646464633,"Recall":-0.06499999999999995,"F1":-0.06468133249528596,"Kappa":-0.13018225515722015,"BalAcc":-0.05701754385964919,"MCC":-0.12271664474039012,"LogLoss":0.0668994274652086,"CMAcc":-0.06499999999999995,"RMSE":0.25495097567963926,"MedAE":0.0,"ExplVar":-0.24796001631986941,"Specificity":-0.11403508771929827},"norm":{"AccExact":0.9540816326530613,"Correlation":0.8951870972036851,"MAE":0.13333333333333333,"MSE":0.13333333333333333,"R2":0.7348021215830274,"Skewness":-2.52904152726954,"Kurtosis":-1.4847113670643086,"ROC_AUC":1.0123939416647934,"Precision":0.9435353535353537,"Recall":0.935,"F1":0.935318667504714,"Kappa":0.8698177448427798,"BalAcc":0.9429824561403508,"MCC":0.8772833552596099,"LogLoss":0.6369005417526425,"CMAcc":0.935,"RMSE":0.03774283138361159,"MedAE":1.0,"ExplVar":0.7520399836801306,"Specificity":0.8859649122807017,"Score":null},"delta":{"AccExact":0.04499999999999993,"Correlation":0.10271664474038866,"MAE":0.055,"MSE":0.055,"R2":0.2651978784169726,"Skewness":3.52904152726954,"Kurtosis":7.454134101192926,"ROC_AUC":0.01214606283149744,"Precision":0.05646464646464633,"Recall":0.06499999999999995,"F1":0.06468133249528596,"Kappa":0.13018225515722015,"BalAcc":0.05701754385964919,"MCC":0.12271664474039012,"LogLoss":0.5701038615042926,"CMAcc":0.06499999999999995,"RMSE":0.24495097567963925,"MedAE":0.01,"ExplVar":0.24796001631986941,"Specificity":0.11403508771929827,"Score":null},"combine":{"Accuracy":0.8951870972036851,"Correlation":0.8951870972036851,"MAE":0.13333333333333333,"MSE":0.13333333333333333,"R2":0.7348021215830274,"Skewness":-2.52904152726954,"Kurtosis":-1.4847113670643086},"cm":{"tn":101,"fp":13,"fn":0,"tp":86},"rank":{"AccExact":10,"Correlation":23,"MAE":10,"MSE":17,"R2":23,"Skewness":26,"Kurtosis":18,"ROC_AUC":6,"Precision":18,"Recall":10,"F1":21,"Kappa":22,"BalAcc":22,"MCC":22,"LogLoss":25,"CMAcc":10,"RMSE":17,"MedAE":1,"ExplVar":23,"Specificity":11},"pct":{"AccExact":0.6897,"Correlation":0.2414,"MAE":0.6897,"MSE":0.4483,"R2":0.2414,"Skewness":0.1379,"Kurtosis":0.4138,"ROC_AUC":0.6667,"Precision":0.4138,"Recall":0.4,"F1":0.3103,"Kappa":0.2759,"BalAcc":0.2759,"MCC":0.2759,"LogLoss":0.1724,"CMAcc":0.4,"RMSE":0.4483,"MedAE":1.0,"ExplVar":0.2414,"Specificity":0.3333},"wins":1},{"name":"LogisticRegression","short":"Logistic","params":"max_iter=1000","family":"Classification","family_key":"classification","proba":"predict_proba","train":{"AccExact":0.98875,"Correlation":0.9775030547018185,"MAE":0.01125,"MSE":0.01125,"R2":0.955,"Skewness":1.0124244507777647,"Kurtosis":85.86502246254697,"ROC_AUC":0.99948125,"Precision":0.9887530547065918,"Recall":0.98875,"F1":0.9887499824218474,"Kappa":0.9775,"BalAcc":0.98875,"MCC":0.977503054701819,"LogLoss":0.5089795771727819,"CMAcc":0.98875,"RMSE":0.10606601717798213,"MedAE":0.0,"ExplVar":0.95500625,"Specificity":0.9875},"test":{"AccExact":0.99,"Correlation":0.9796001631986943,"MAE":0.01,"MSE":0.01,"R2":0.9592003263973888,"Skewness":0.0,"Kurtosis":97.0,"ROC_AUC":0.9994900040799674,"Precision":0.99,"Recall":0.99,"F1":0.99,"Kappa":0.9796001631986944,"BalAcc":0.9898000815993472,"MCC":0.9796001631986944,"LogLoss":0.5347964185520045,"CMAcc":0.99,"RMSE":0.1,"MedAE":0.0,"ExplVar":0.9592003263973888,"Specificity":0.9912280701754386},"diff":{"AccExact":0.0012499999999999734,"Correlation":0.0020971084968757214,"MAE":-0.0012499999999999994,"MSE":-0.0012499999999999994,"R2":0.004200326397388876,"Skewness":-1.0124244507777647,"Kurtosis":11.134977537453025,"ROC_AUC":8.754079967365769e-06,"Precision":0.001246945293408186,"Recall":0.0012499999999999734,"F1":0.0012500175781525735,"Kappa":0.002100163198694327,"BalAcc":0.0010500815993471635,"MCC":0.0020971084968753884,"LogLoss":0.025816841379222688,"CMAcc":0.0012499999999999734,"RMSE":-0.006066017177982122,"MedAE":0.0,"ExplVar":0.004194076397388891,"Specificity":0.003728070175438525},"norm":{"AccExact":1.010204081632653,"Correlation":0.9995920032639738,"MAE":0.5,"MSE":0.5,"R2":0.9592003263973888,"Skewness":1.0,"Kurtosis":-30.333333333333332,"ROC_AUC":1.0198877592652729,"Precision":0.99,"Recall":0.99,"F1":0.99,"Kappa":0.9796001631986944,"BalAcc":0.9898000815993472,"MCC":0.9796001631986944,"LogLoss":0.6515522110375033,"CMAcc":0.99,"RMSE":0.09090909090909091,"MedAE":1.0,"ExplVar":0.9592003263973888,"Specificity":0.9912280701754386,"Score":null},"delta":{"AccExact":0.010000000000000009,"Correlation":0.00039983680130573074,"MAE":0.0,"MSE":0.0,"R2":0.040799673602611164,"Skewness":0.0,"Kurtosis":94.0,"ROC_AUC":0.01949000407996737,"Precision":0.010000000000000009,"Recall":0.010000000000000009,"F1":0.010000000000000009,"Kappa":0.020399836801305637,"BalAcc":0.010199918400652819,"MCC":0.020399836801305637,"LogLoss":0.5347964185520045,"CMAcc":0.010000000000000009,"RMSE":0.09000000000000001,"MedAE":0.01,"ExplVar":0.040799673602611164,"Specificity":0.00877192982456143,"Score":null},"combine":{"Accuracy":0.9995920032639738,"Correlation":0.9995920032639738,"MAE":0.5,"MSE":0.5,"R2":0.9592003263973888,"Skewness":1.0,"Kurtosis":-30.333333333333332},"cm":{"tn":113,"fp":1,"fn":1,"tp":85},"rank":{"AccExact":4,"Correlation":2,"MAE":1,"MSE":1,"R2":8,"Skewness":1,"Kurtosis":30,"ROC_AUC":10,"Precision":1,"Recall":1,"F1":1,"Kappa":9,"BalAcc":9,"MCC":9,"LogLoss":15,"CMAcc":1,"RMSE":5,"MedAE":1,"ExplVar":8,"Specificity":1},"pct":{"AccExact":0.8966,"Correlation":0.9655,"MAE":1.0,"MSE":1.0,"R2":0.7586,"Skewness":1.0,"Kurtosis":0.0,"ROC_AUC":0.4,"Precision":1.0,"Recall":1.0,"F1":1.0,"Kappa":0.7241,"BalAcc":0.7241,"MCC":0.7241,"LogLoss":0.5172,"CMAcc":1.0,"RMSE":0.8621,"MedAE":1.0,"ExplVar":0.7586,"Specificity":1.0},"wins":9},{"name":"MLPClassifier","short":"MLP","params":"hidden=(100,), max_iter=1000","family":"Classification","family_key":"classification","proba":"predict_proba","train":{"AccExact":0.9975,"Correlation":0.9950124377332071,"MAE":0.0025,"MSE":0.0025,"R2":0.99,"Skewness":19.924921738006002,"Kurtosis":395.0025062656642,"ROC_AUC":0.9999687500000001,"Precision":0.9975124378109453,"Recall":0.9975,"F1":0.9974999843749024,"Kappa":0.995,"BalAcc":0.9975,"MCC":0.9950124377332079,"LogLoss":0.5047547203064798,"CMAcc":0.9975,"RMSE":0.05,"MedAE":0.0,"ExplVar":0.990025,"Specificity":0.995},"test":{"AccExact":0.985,"Correlation":0.9699811309717103,"MAE":0.015,"MSE":0.015,"R2":0.9388004895960832,"Skewness":7.9800936769603465,"Kurtosis":61.681895093062565,"ROC_AUC":1.0,"Precision":0.9855056179775281,"Recall":0.985,"F1":0.9850285714285715,"Kappa":0.9695307739183425,"BalAcc":0.986842105263158,"MCC":0.9699811309717107,"LogLoss":0.5390981361563787,"CMAcc":0.985,"RMSE":0.1224744871391589,"MedAE":0.0,"ExplVar":0.9397184822521419,"Specificity":0.9736842105263158},"diff":{"AccExact":-0.012500000000000067,"Correlation":-0.025031306761496785,"MAE":0.012499999999999999,"MSE":0.012499999999999999,"R2":-0.05119951040391679,"Skewness":-11.944828061045655,"Kurtosis":-333.3206111726016,"ROC_AUC":3.124999999992717e-05,"Precision":-0.012006819833417226,"Recall":-0.012500000000000067,"F1":-0.012471412946330918,"Kappa":-0.02546922608165747,"BalAcc":-0.010657894736842088,"MCC":-0.02503130676149723,"LogLoss":0.03434341584989886,"CMAcc":-0.012500000000000067,"RMSE":0.0724744871391589,"MedAE":0.0,"ExplVar":-0.050306517747858104,"Specificity":-0.021315789473684177},"norm":{"AccExact":1.0051020408163265,"Correlation":0.9897766642568473,"MAE":0.4,"MSE":0.4,"R2":0.9388004895960832,"Skewness":-6.9800936769603465,"Kurtosis":-18.560631697687523,"ROC_AUC":1.0204081632653061,"Precision":0.9855056179775281,"Recall":0.985,"F1":0.9850285714285715,"Kappa":0.9695307739183425,"BalAcc":0.986842105263158,"MCC":0.9699811309717107,"LogLoss":0.6497311487214977,"CMAcc":0.985,"RMSE":0.07548623297930128,"MedAE":1.0,"ExplVar":0.9397184822521419,"Specificity":0.9736842105263158,"Score":null},"delta":{"AccExact":0.0050000000000000044,"Correlation":0.010018869028289634,"MAE":0.004999999999999999,"MSE":0.004999999999999999,"R2":0.0611995104039168,"Skewness":7.9800936769603465,"Kurtosis":58.681895093062565,"ROC_AUC":0.020000000000000018,"Precision":0.014494382022471886,"Recall":0.015000000000000013,"F1":0.014971428571428524,"Kappa":0.030469226081657474,"BalAcc":0.013157894736842035,"MCC":0.03001886902828932,"LogLoss":0.5390981361563787,"CMAcc":0.015000000000000013,"RMSE":0.1124744871391589,"MedAE":0.01,"ExplVar":0.06028151774785806,"Specificity":0.02631578947368418,"Score":null},"combine":{"Accuracy":0.9897766642568473,"Correlation":0.9897766642568473,"MAE":0.4,"MSE":0.4,"R2":0.9388004895960832,"Skewness":-6.9800936769603465,"Kurtosis":-18.560631697687523},"cm":{"tn":111,"fp":3,"fn":0,"tp":86},"rank":{"AccExact":1,"Correlation":5,"MAE":2,"MSE":6,"R2":11,"Skewness":29,"Kurtosis":27,"ROC_AUC":12,"Precision":2,"Recall":2,"F1":10,"Kappa":10,"BalAcc":10,"MCC":10,"LogLoss":17,"CMAcc":2,"RMSE":6,"MedAE":1,"ExplVar":11,"Specificity":3},"pct":{"AccExact":1.0,"Correlation":0.8621,"MAE":0.9655,"MSE":0.8276,"R2":0.6552,"Skewness":0.0345,"Kurtosis":0.1034,"ROC_AUC":0.2667,"Precision":0.9655,"Recall":0.9333,"F1":0.6897,"Kappa":0.6897,"BalAcc":0.6897,"MCC":0.6897,"LogLoss":0.4483,"CMAcc":0.9333,"RMSE":0.8276,"MedAE":1.0,"ExplVar":0.6552,"Specificity":0.8667},"wins":2},{"name":"NaiveBayes","short":"NaiveBayes","params":"GaussianNB","family":"Classification","family_key":"classification","proba":"predict_proba","train":{"AccExact":0.8325,"Correlation":0.6706914921270705,"MAE":0.1675,"MSE":0.1675,"R2":0.32999999999999996,"Skewness":0.4984727459940772,"Kurtosis":2.806450589665051,"ROC_AUC":0.9331875,"Precision":0.8382158478282983,"Recall":0.8325,"F1":0.8317893098340489,"Kappa":0.665,"BalAcc":0.8325,"MCC":0.6706914921270708,"LogLoss":0.5947618769913721,"CMAcc":0.8325,"RMSE":0.40926763859362253,"MedAE":0.0,"ExplVar":0.3469000000000001,"Specificity":0.7675},"test":{"AccExact":0.775,"Correlation":0.578762961244648,"MAE":0.225,"MSE":0.225,"R2":0.08200734394124842,"Skewness":0.5189612766971675,"Kurtosis":1.109545011484598,"ROC_AUC":0.9121787025703794,"Precision":0.8040433323161429,"Recall":0.775,"F1":0.77515187879697,"Kappa":0.558043606364172,"BalAcc":0.789779681762546,"MCC":0.5787629612446478,"LogLoss":0.658511876991372,"CMAcc":0.775,"RMSE":0.4743416490252569,"MedAE":0.0,"ExplVar":0.15636474908200726,"Specificity":0.6842105263157895},"diff":{"AccExact":-0.057499999999999996,"Correlation":-0.09192853088242248,"MAE":0.057499999999999996,"MSE":0.057499999999999996,"R2":-0.24799265605875154,"Skewness":0.020488530703090313,"Kurtosis":-1.696905578180453,"ROC_AUC":-0.021008797429620585,"Precision":-0.03417251551215539,"Recall":-0.057499999999999996,"F1":-0.056637431037078856,"Kappa":-0.10695639363582798,"BalAcc":-0.042720318237454036,"MCC":-0.09192853088242303,"LogLoss":0.06374999999999997,"CMAcc":-0.057499999999999996,"RMSE":0.06507401043163435,"MedAE":0.0,"ExplVar":-0.19053525091799284,"Specificity":-0.08328947368421047},"norm":{"AccExact":0.7908163265306123,"Correlation":0.5905744502496408,"MAE":0.0425531914893617,"MSE":0.0425531914893617,"R2":0.08200734394124842,"Skewness":0.4810387233028325,"Kurtosis":0.36984833716153265,"ROC_AUC":0.9307945944595708,"Precision":0.8040433323161429,"Recall":0.775,"F1":0.77515187879697,"Kappa":0.558043606364172,"BalAcc":0.789779681762546,"MCC":0.5787629612446478,"LogLoss":0.6029501590389891,"CMAcc":0.775,"RMSE":0.020646582882403598,"MedAE":1.0,"ExplVar":0.15636474908200726,"Specificity":0.6842105263157895,"Score":null},"delta":{"AccExact":0.20499999999999996,"Correlation":0.401237038755352,"MAE":0.215,"MSE":0.215,"R2":0.9179926560587516,"Skewness":0.5189612766971675,"Kurtosis":1.890454988515402,"ROC_AUC":0.06782129742962062,"Precision":0.1959566676838571,"Recall":0.22499999999999998,"F1":0.22484812120303,"Kappa":0.44195639363582795,"BalAcc":0.21022031823745402,"MCC":0.42123703875535223,"LogLoss":0.658511876991372,"CMAcc":0.22499999999999998,"RMSE":0.4643416490252569,"MedAE":0.01,"ExplVar":0.8436352509179927,"Specificity":0.3157894736842105,"Score":null},"combine":{"Accuracy":0.5905744502496408,"Correlation":0.5905744502496408,"MAE":0.0425531914893617,"MSE":0.0425531914893617,"R2":0.08200734394124842,"Skewness":0.4810387233028325,"Kurtosis":0.36984833716153265},"cm":{"tn":78,"fp":36,"fn":9,"tp":77},"rank":{"AccExact":15,"Correlation":29,"MAE":22,"MSE":24,"R2":29,"Skewness":17,"Kurtosis":4,"ROC_AUC":14,"Precision":27,"Recall":15,"F1":29,"Kappa":29,"BalAcc":29,"MCC":29,"LogLoss":29,"CMAcc":15,"RMSE":24,"MedAE":1,"ExplVar":28,"Specificity":15},"pct":{"AccExact":0.5172,"Correlation":0.0345,"MAE":0.2759,"MSE":0.2069,"R2":0.0345,"Skewness":0.4483,"Kurtosis":0.8966,"ROC_AUC":0.1333,"Precision":0.1034,"Recall":0.0667,"F1":0.0345,"Kappa":0.0345,"BalAcc":0.0345,"MCC":0.0345,"LogLoss":0.0345,"CMAcc":0.0667,"RMSE":0.2069,"MedAE":1.0,"ExplVar":0.069,"Specificity":0.0667},"wins":1},{"name":"QuadraticDiscriminantAnalysis","short":"QDA","params":"default","family":"Classification","family_key":"classification","proba":"predict_proba","train":{"AccExact":0.9875,"Correlation":0.9750487536565546,"MAE":0.0125,"MSE":0.0125,"R2":0.95,"Skewness":3.454080629828082,"Kurtosis":76.69043096212467,"ROC_AUC":0.9987125,"Precision":0.9875487548754875,"Recall":0.9875,"F1":0.9874996874921874,"Kappa":0.975,"BalAcc":0.9875,"MCC":0.9750487536565546,"LogLoss":0.5100550065738755,"CMAcc":0.9875,"RMSE":0.11180339887498948,"MedAE":0.0,"ExplVar":0.9501,"Specificity":0.9825},"test":{"AccExact":0.985,"Correlation":0.9699811309717102,"MAE":0.015,"MSE":0.015,"R2":0.9388004895960832,"Skewness":7.980093676960346,"Kurtosis":61.681895093062536,"ROC_AUC":1.0,"Precision":0.9855056179775281,"Recall":0.985,"F1":0.9850285714285715,"Kappa":0.9695307739183425,"BalAcc":0.986842105263158,"MCC":0.9699811309717107,"LogLoss":0.5390981361563787,"CMAcc":0.985,"RMSE":0.1224744871391589,"MedAE":0.0,"ExplVar":0.9397184822521419,"Specificity":0.9736842105263158},"diff":{"AccExact":-0.0025000000000000577,"Correlation":-0.005067622684844397,"MAE":0.0024999999999999988,"MSE":0.0024999999999999988,"R2":-0.011199510403916757,"Skewness":4.526013047132263,"Kurtosis":-15.008535869062129,"ROC_AUC":0.001287499999999997,"Precision":-0.00204313689795943,"Recall":-0.0025000000000000577,"F1":-0.0024711160636159413,"Kappa":-0.005469226081657452,"BalAcc":-0.0006578947368420796,"MCC":-0.005067622684843953,"LogLoss":0.029043129582503213,"CMAcc":-0.0025000000000000577,"RMSE":0.010671088264169418,"MedAE":0.0,"ExplVar":-0.010381517747858005,"Specificity":-0.008815789473684221},"norm":{"AccExact":1.0051020408163265,"Correlation":0.9897766642568472,"MAE":0.4,"MSE":0.4,"R2":0.9388004895960832,"Skewness":-6.980093676960346,"Kurtosis":-18.560631697687512,"ROC_AUC":1.0204081632653061,"Precision":0.9855056179775281,"Recall":0.985,"F1":0.9850285714285715,"Kappa":0.9695307739183425,"BalAcc":0.986842105263158,"MCC":0.9699811309717107,"LogLoss":0.6497311487214977,"CMAcc":0.985,"RMSE":0.07548623297930128,"MedAE":1.0,"ExplVar":0.9397184822521419,"Specificity":0.9736842105263158,"Score":null},"delta":{"AccExact":0.0050000000000000044,"Correlation":0.010018869028289745,"MAE":0.004999999999999999,"MSE":0.004999999999999999,"R2":0.0611995104039168,"Skewness":7.980093676960346,"Kurtosis":58.681895093062536,"ROC_AUC":0.020000000000000018,"Precision":0.014494382022471886,"Recall":0.015000000000000013,"F1":0.014971428571428524,"Kappa":0.030469226081657474,"BalAcc":0.013157894736842035,"MCC":0.03001886902828932,"LogLoss":0.5390981361563787,"CMAcc":0.015000000000000013,"RMSE":0.1124744871391589,"MedAE":0.01,"ExplVar":0.06028151774785806,"Specificity":0.02631578947368418,"Score":null},"combine":{"Accuracy":0.9897766642568472,"Correlation":0.9897766642568472,"MAE":0.4,"MSE":0.4,"R2":0.9388004895960832,"Skewness":-6.980093676960346,"Kurtosis":-18.560631697687512},"cm":{"tn":111,"fp":3,"fn":0,"tp":86},"rank":{"AccExact":1,"Correlation":5,"MAE":2,"MSE":6,"R2":11,"Skewness":29,"Kurtosis":27,"ROC_AUC":12,"Precision":2,"Recall":2,"F1":10,"Kappa":10,"BalAcc":10,"MCC":10,"LogLoss":17,"CMAcc":2,"RMSE":6,"MedAE":1,"ExplVar":11,"Specificity":3},"pct":{"AccExact":1.0,"Correlation":0.8621,"MAE":0.9655,"MSE":0.8276,"R2":0.6552,"Skewness":0.0345,"Kurtosis":0.1034,"ROC_AUC":0.2667,"Precision":0.9655,"Recall":0.9333,"F1":0.6897,"Kappa":0.6897,"BalAcc":0.6897,"MCC":0.6897,"LogLoss":0.4483,"CMAcc":0.9333,"RMSE":0.8276,"MedAE":1.0,"ExplVar":0.6552,"Specificity":0.8667},"wins":2},{"name":"RandomForestClassifier","short":"RandForest","params":"n_estimators=100","family":"Classification","family_key":"classification","proba":"predict_proba","train":{"AccExact":1.0,"Correlation":1.0,"MAE":0.0,"MSE":0.0,"R2":1.0,"Skewness":null,"Kurtosis":null,"ROC_AUC":1.0,"Precision":1.0,"Recall":1.0,"F1":1.0,"Kappa":1.0,"BalAcc":1.0,"MCC":1.0,"LogLoss":0.503204434039084,"CMAcc":1.0,"RMSE":0.0,"MedAE":0.0,"ExplVar":1.0,"Specificity":1.0},"test":{"AccExact":0.945,"Correlation":0.8911408450418321,"MAE":0.055,"MSE":0.055,"R2":0.7756017951856384,"Skewness":2.3504786063401664,"Kurtosis":14.46338279947635,"ROC_AUC":0.9859751121991024,"Precision":0.9477328911667169,"Recall":0.945,"F1":0.9452043782704316,"Kappa":0.8889113310442335,"BalAcc":0.9488984088127295,"MCC":0.8911408450418308,"LogLoss":0.5615004262955443,"CMAcc":0.945,"RMSE":0.2345207879911715,"MedAE":0.0,"ExplVar":0.7805997552019583,"Specificity":0.9210526315789473},"diff":{"AccExact":-0.05500000000000005,"Correlation":-0.10885915495816789,"MAE":0.055,"MSE":0.055,"R2":-0.22439820481436157,"Skewness":null,"Kurtosis":null,"ROC_AUC":-0.014024887800897612,"Precision":-0.052267108833283116,"Recall":-0.05500000000000005,"F1":-0.05479562172956842,"Kappa":-0.11108866895576652,"BalAcc":-0.051101591187270534,"MCC":-0.10885915495816922,"LogLoss":0.058295992256460316,"CMAcc":-0.05500000000000005,"RMSE":0.2345207879911715,"MedAE":0.0,"ExplVar":-0.21940024479804165,"Specificity":-0.07894736842105265},"norm":{"AccExact":0.9642857142857143,"Correlation":0.9093273928998287,"MAE":0.15384615384615385,"MSE":0.15384615384615385,"R2":0.7756017951856384,"Skewness":-1.3504786063401664,"Kurtosis":-2.82112759982545,"ROC_AUC":1.0060970532643903,"Precision":0.9477328911667169,"Recall":0.945,"F1":0.9452043782704316,"Kappa":0.8889113310442335,"BalAcc":0.9488984088127295,"MCC":0.8911408450418308,"LogLoss":0.640409687477556,"CMAcc":0.945,"RMSE":0.0408963183954775,"MedAE":1.0,"ExplVar":0.7805997552019583,"Specificity":0.9210526315789473,"Score":null},"delta":{"AccExact":0.03500000000000003,"Correlation":0.08885915495816787,"MAE":0.045,"MSE":0.045,"R2":0.22439820481436157,"Skewness":2.3504786063401664,"Kurtosis":11.46338279947635,"ROC_AUC":0.005975112199102406,"Precision":0.052267108833283116,"Recall":0.05500000000000005,"F1":0.05479562172956842,"Kappa":0.11108866895576652,"BalAcc":0.051101591187270534,"MCC":0.10885915495816922,"LogLoss":0.5615004262955443,"CMAcc":0.05500000000000005,"RMSE":0.22452078799117148,"MedAE":0.01,"ExplVar":0.21940024479804165,"Specificity":0.07894736842105265,"Score":null},"combine":{"Accuracy":0.9093273928998287,"Correlation":0.9093273928998287,"MAE":0.15384615384615385,"MSE":0.15384615384615385,"R2":0.7756017951856384,"Skewness":-1.3504786063401664,"Kurtosis":-2.82112759982545},"cm":{"tn":105,"fp":9,"fn":2,"tp":84},"rank":{"AccExact":7,"Correlation":20,"MAE":7,"MSE":14,"R2":20,"Skewness":21,"Kurtosis":22,"ROC_AUC":3,"Precision":15,"Recall":7,"F1":17,"Kappa":18,"BalAcc":18,"MCC":18,"LogLoss":21,"CMAcc":7,"RMSE":14,"MedAE":1,"ExplVar":20,"Specificity":7},"pct":{"AccExact":0.7931,"Correlation":0.3448,"MAE":0.7931,"MSE":0.5517,"R2":0.3448,"Skewness":0.3103,"Kurtosis":0.2759,"ROC_AUC":0.8667,"Precision":0.5172,"Recall":0.6,"F1":0.4483,"Kappa":0.4138,"BalAcc":0.4138,"MCC":0.4138,"LogLoss":0.3103,"CMAcc":0.6,"RMSE":0.5517,"MedAE":1.0,"ExplVar":0.3448,"Specificity":0.6},"wins":1},{"name":"StochasticGradientDescent","short":"SGD","params":"max_iter=1000, tol=1e-3","family":"Classification","family_key":"classification","proba":"predict_proba","train":{"AccExact":0.97625,"Correlation":0.9525267901927164,"MAE":0.02375,"MSE":0.02375,"R2":0.905,"Skewness":0.952431304274971,"Kurtosis":39.05888357330366,"ROC_AUC":0.997925,"Precision":0.9762767905694696,"Recall":0.97625,"F1":0.9762496660109283,"Kappa":0.9525,"BalAcc":0.9762500000000001,"MCC":0.9525267901927165,"LogLoss":0.5155298634401775,"CMAcc":0.97625,"RMSE":0.1541103500742244,"MedAE":0.0,"ExplVar":0.90505625,"Specificity":0.9725},"test":{"AccExact":0.965,"Correlation":0.930300253662838,"MAE":0.035,"MSE":0.035,"R2":0.8572011423908609,"Skewness":3.5156458282628695,"Kurtosis":24.614214876033046,"ROC_AUC":0.9990820073439413,"Precision":0.9664189938501866,"Recall":0.965,"F1":0.9651019736008715,"Kappa":0.9291067449868341,"BalAcc":0.9678702570379436,"MCC":0.9303002536628358,"LogLoss":0.5502992812259615,"CMAcc":0.965,"RMSE":0.18708286933869708,"MedAE":0.0,"ExplVar":0.8597511219910241,"Specificity":0.9473684210526315},"diff":{"AccExact":-0.011249999999999982,"Correlation":-0.022226536529878382,"MAE":0.011250000000000003,"MSE":0.011250000000000003,"R2":-0.047798857609139156,"Skewness":2.5632145239878987,"Kurtosis":-14.444668697270615,"ROC_AUC":0.0011570073439413076,"Precision":-0.009857796719282996,"Recall":-0.011249999999999982,"F1":-0.011147692410056864,"Kappa":-0.023393255013165914,"BalAcc":-0.008379742962056458,"MCC":-0.022226536529880714,"LogLoss":0.03476941778578402,"CMAcc":-0.011249999999999982,"RMSE":0.03297251926447267,"MedAE":0.0,"ExplVar":-0.0453051280089759,"Specificity":-0.025131578947368505},"norm":{"AccExact":0.9846938775510204,"Correlation":0.9492859731253449,"MAE":0.2222222222222222,"MSE":0.2222222222222222,"R2":0.8572011423908609,"Skewness":-2.5156458282628695,"Kurtosis":-6.204738292011015,"ROC_AUC":1.0194714360652462,"Precision":0.9664189938501866,"Recall":0.965,"F1":0.9651019736008715,"Kappa":0.9291067449868341,"BalAcc":0.9678702570379436,"MCC":0.9303002536628358,"LogLoss":0.6450367436210186,"CMAcc":0.965,"RMSE":0.050740077174411764,"MedAE":1.0,"ExplVar":0.8597511219910241,"Specificity":0.9473684210526315,"Score":null},"delta":{"AccExact":0.015000000000000013,"Correlation":0.04969974633716201,"MAE":0.025,"MSE":0.025,"R2":0.14279885760913913,"Skewness":3.5156458282628695,"Kurtosis":21.614214876033046,"ROC_AUC":0.019082007343941276,"Precision":0.03358100614981341,"Recall":0.03500000000000003,"F1":0.034898026399128534,"Kappa":0.0708932550131659,"BalAcc":0.032129742962056396,"MCC":0.06969974633716425,"LogLoss":0.5502992812259615,"CMAcc":0.03500000000000003,"RMSE":0.17708286933869707,"MedAE":0.01,"ExplVar":0.1402488780089759,"Specificity":0.052631578947368474,"Score":null},"combine":{"Accuracy":0.9492859731253449,"Correlation":0.9492859731253449,"MAE":0.2222222222222222,"MSE":0.2222222222222222,"R2":0.8572011423908609,"Skewness":-2.5156458282628695,"Kurtosis":-6.204738292011015},"cm":{"tn":108,"fp":6,"fn":1,"tp":85},"rank":{"AccExact":6,"Correlation":19,"MAE":6,"MSE":10,"R2":19,"Skewness":25,"Kurtosis":25,"ROC_AUC":9,"Precision":14,"Recall":6,"F1":14,"Kappa":14,"BalAcc":14,"MCC":14,"LogLoss":20,"CMAcc":6,"RMSE":10,"MedAE":1,"ExplVar":18,"Specificity":6},"pct":{"AccExact":0.8276,"Correlation":0.3793,"MAE":0.8276,"MSE":0.6897,"R2":0.3793,"Skewness":0.1724,"Kurtosis":0.1724,"ROC_AUC":0.4667,"Precision":0.5517,"Recall":0.6667,"F1":0.5517,"Kappa":0.5517,"BalAcc":0.5517,"MCC":0.5517,"LogLoss":0.3448,"CMAcc":0.6667,"RMSE":0.6897,"MedAE":1.0,"ExplVar":0.4138,"Specificity":0.6667},"wins":1},{"name":"SVC","short":"SVC","params":"kernel=rbf","family":"Classification","family_key":"classification","proba":"predict_proba","train":{"AccExact":0.9875,"Correlation":0.9751097060132369,"MAE":0.0125,"MSE":0.0125,"R2":0.95,"Skewness":5.200987910098307,"Kurtosis":76.29902466675125,"ROC_AUC":0.9993937500000001,"Precision":0.9876097121852416,"Recall":0.9875,"F1":0.987499296835447,"Kappa":0.975,"BalAcc":0.9875,"MCC":0.9751097060132368,"LogLoss":0.5103552928412711,"CMAcc":0.9875,"RMSE":0.11180339887498948,"MedAE":0.0,"ExplVar":0.950225,"Specificity":0.98},"test":{"AccExact":0.97,"Correlation":0.9399218337647512,"MAE":0.03,"MSE":0.03,"R2":0.8776009791921664,"Skewness":3.576971262428062,"Kurtosis":29.495799853907982,"ROC_AUC":0.9978580171358629,"Precision":0.9709292929292929,"Recall":0.97,"F1":0.9700730519480519,"Kappa":0.9391480730223124,"BalAcc":0.9722562219502244,"MCC":0.9399218337647511,"LogLoss":0.5471987086911702,"CMAcc":0.97,"RMSE":0.17320508075688773,"MedAE":0.0,"ExplVar":0.879232966136271,"Specificity":0.956140350877193},"diff":{"AccExact":-0.01750000000000007,"Correlation":-0.03518787224848563,"MAE":0.017499999999999998,"MSE":0.017499999999999998,"R2":-0.07239902080783356,"Skewness":-1.6240166476702456,"Kurtosis":-46.80322481284327,"ROC_AUC":-0.001535732864137218,"Precision":-0.016680419255948764,"Recall":-0.01750000000000007,"F1":-0.01742624488739508,"Kappa":-0.035851926977687576,"BalAcc":-0.015243778049775614,"MCC":-0.03518787224848563,"LogLoss":0.03684341584989903,"CMAcc":-0.01750000000000007,"RMSE":0.06140168188189825,"MedAE":0.0,"ExplVar":-0.07099203386372899,"Specificity":-0.023859649122807025},"norm":{"AccExact":0.9897959183673469,"Correlation":0.9591039120048482,"MAE":0.25,"MSE":0.25,"R2":0.8776009791921664,"Skewness":-2.576971262428062,"Kurtosis":-7.831933284635994,"ROC_AUC":1.0182224664651662,"Precision":0.9709292929292929,"Recall":0.97,"F1":0.9700730519480519,"Kappa":0.9391480730223124,"BalAcc":0.9722562219502244,"MCC":0.9399218337647511,"LogLoss":0.6463293915530315,"CMAcc":0.97,"RMSE":0.05458363904912634,"MedAE":1.0,"ExplVar":0.879232966136271,"Specificity":0.956140350877193,"Score":null},"delta":{"AccExact":0.010000000000000009,"Correlation":0.040078166235248736,"MAE":0.019999999999999997,"MSE":0.019999999999999997,"R2":0.1223990208078336,"Skewness":3.576971262428062,"Kurtosis":26.495799853907982,"ROC_AUC":0.01785801713586288,"Precision":0.029070707070707136,"Recall":0.030000000000000027,"F1":0.029926948051948066,"Kappa":0.0608519269776876,"BalAcc":0.02774377804977557,"MCC":0.060078166235248864,"LogLoss":0.5471987086911702,"CMAcc":0.030000000000000027,"RMSE":0.16320508075688772,"MedAE":0.01,"ExplVar":0.120767033863729,"Specificity":0.04385964912280704,"Score":null},"combine":{"Accuracy":0.9591039120048482,"Correlation":0.9591039120048482,"MAE":0.25,"MSE":0.25,"R2":0.8776009791921664,"Skewness":-2.576971262428062,"Kurtosis":-7.831933284635994},"cm":{"tn":109,"fp":5,"fn":1,"tp":85},"rank":{"AccExact":4,"Correlation":17,"MAE":5,"MSE":9,"R2":17,"Skewness":28,"Kurtosis":26,"ROC_AUC":8,"Precision":13,"Recall":5,"F1":13,"Kappa":13,"BalAcc":13,"MCC":13,"LogLoss":19,"CMAcc":5,"RMSE":9,"MedAE":1,"ExplVar":17,"Specificity":5},"pct":{"AccExact":0.8966,"Correlation":0.4483,"MAE":0.8621,"MSE":0.7241,"R2":0.4483,"Skewness":0.069,"Kurtosis":0.1379,"ROC_AUC":0.5333,"Precision":0.5862,"Recall":0.7333,"F1":0.5862,"Kappa":0.5862,"BalAcc":0.5862,"MCC":0.5862,"LogLoss":0.3793,"CMAcc":0.7333,"RMSE":0.7241,"MedAE":1.0,"ExplVar":0.4483,"Specificity":0.7333},"wins":1},{"name":"XGBoostClassifier","short":"XGBoost","params":"n_estimators=100","family":"Classification","family_key":"classification","proba":"predict_proba","train":{"AccExact":1.0,"Correlation":1.0,"MAE":0.0,"MSE":0.0,"R2":1.0,"Skewness":null,"Kurtosis":null,"ROC_AUC":1.0,"Precision":1.0,"Recall":1.0,"F1":1.0,"Kappa":1.0,"BalAcc":1.0,"MCC":1.0,"LogLoss":0.503204434039084,"CMAcc":1.0,"RMSE":0.0,"MedAE":0.0,"ExplVar":1.0,"Specificity":1.0},"test":{"AccExact":0.935,"Correlation":0.8772833552596115,"MAE":0.065,"MSE":0.065,"R2":0.7348021215830274,"Skewness":3.52904152726954,"Kurtosis":10.454134101192924,"ROC_AUC":0.9887800897592819,"Precision":0.9435353535353537,"Recall":0.935,"F1":0.935318667504714,"Kappa":0.8698177448427798,"BalAcc":0.9429824561403508,"MCC":0.8772833552596099,"LogLoss":0.5701038615042926,"CMAcc":0.935,"RMSE":0.25495097567963926,"MedAE":0.0,"ExplVar":0.7520399836801305,"Specificity":0.8859649122807017},"diff":{"AccExact":-0.06499999999999995,"Correlation":-0.12271664474038846,"MAE":0.065,"MSE":0.065,"R2":-0.2651978784169726,"Skewness":null,"Kurtosis":null,"ROC_AUC":-0.011219910240718112,"Precision":-0.05646464646464633,"Recall":-0.06499999999999995,"F1":-0.06468133249528596,"Kappa":-0.13018225515722015,"BalAcc":-0.05701754385964919,"MCC":-0.12271664474039012,"LogLoss":0.0668994274652086,"CMAcc":-0.06499999999999995,"RMSE":0.25495097567963926,"MedAE":0.0,"ExplVar":-0.24796001631986953,"Specificity":-0.11403508771929827},"norm":{"AccExact":0.9540816326530613,"Correlation":0.8951870972036853,"MAE":0.13333333333333333,"MSE":0.13333333333333333,"R2":0.7348021215830274,"Skewness":-2.52904152726954,"Kurtosis":-1.4847113670643082,"ROC_AUC":1.0089592752645733,"Precision":0.9435353535353537,"Recall":0.935,"F1":0.935318667504714,"Kappa":0.8698177448427798,"BalAcc":0.9429824561403508,"MCC":0.8772833552596099,"LogLoss":0.6369005417526425,"CMAcc":0.935,"RMSE":0.03774283138361159,"MedAE":1.0,"ExplVar":0.7520399836801305,"Specificity":0.8859649122807017,"Score":null},"delta":{"AccExact":0.04499999999999993,"Correlation":0.10271664474038844,"MAE":0.055,"MSE":0.055,"R2":0.2651978784169726,"Skewness":3.52904152726954,"Kurtosis":7.454134101192924,"ROC_AUC":0.008780089759281906,"Precision":0.05646464646464633,"Recall":0.06499999999999995,"F1":0.06468133249528596,"Kappa":0.13018225515722015,"BalAcc":0.05701754385964919,"MCC":0.12271664474039012,"LogLoss":0.5701038615042926,"CMAcc":0.06499999999999995,"RMSE":0.24495097567963925,"MedAE":0.01,"ExplVar":0.24796001631986953,"Specificity":0.11403508771929827,"Score":null},"combine":{"Accuracy":0.8951870972036853,"Correlation":0.8951870972036853,"MAE":0.13333333333333333,"MSE":0.13333333333333333,"R2":0.7348021215830274,"Skewness":-2.52904152726954,"Kurtosis":-1.4847113670643082},"cm":{"tn":101,"fp":13,"fn":0,"tp":86},"rank":{"AccExact":10,"Correlation":23,"MAE":10,"MSE":17,"R2":23,"Skewness":26,"Kurtosis":18,"ROC_AUC":4,"Precision":18,"Recall":10,"F1":21,"Kappa":22,"BalAcc":22,"MCC":22,"LogLoss":25,"CMAcc":10,"RMSE":17,"MedAE":1,"ExplVar":23,"Specificity":11},"pct":{"AccExact":0.6897,"Correlation":0.2414,"MAE":0.6897,"MSE":0.4483,"R2":0.2414,"Skewness":0.1379,"Kurtosis":0.4138,"ROC_AUC":0.8,"Precision":0.4138,"Recall":0.4,"F1":0.3103,"Kappa":0.2759,"BalAcc":0.2759,"MCC":0.2759,"LogLoss":0.1724,"CMAcc":0.4,"RMSE":0.4483,"MedAE":1.0,"ExplVar":0.2414,"Specificity":0.3333},"wins":1},{"name":"KNeighborsClassifier","short":"k-NN","params":"n_neighbors=5","family":"Classification","family_key":"classification","proba":"predict_proba","train":{"AccExact":0.96125,"Correlation":0.9227335965099165,"MAE":0.03875,"MSE":0.03875,"R2":0.845,"Skewness":1.3101768981744275,"Kurtosis":22.656186723692798,"ROC_AUC":0.99328125,"Precision":0.9614836260857058,"Recall":0.96125,"F1":0.9612450950823463,"Kappa":0.9225,"BalAcc":0.9612499999999999,"MCC":0.9227335965099175,"LogLoss":0.5239307222423646,"CMAcc":0.96125,"RMSE":0.19685019685029528,"MedAE":0.0,"ExplVar":0.84550625,"Specificity":0.95},"test":{"AccExact":0.925,"Correlation":0.8545973662244009,"MAE":0.075,"MSE":0.075,"R2":0.6940024479804161,"Skewness":2.2246875065739613,"Kurtosis":9.399388150602718,"ROC_AUC":0.97796817625459,"Precision":0.93130317285557,"Recall":0.925,"F1":0.9253531767016696,"Kappa":0.8493673428399277,"BalAcc":0.9313545491636066,"MCC":0.8545973662243986,"LogLoss":0.5739027164347098,"CMAcc":0.925,"RMSE":0.27386127875258304,"MedAE":0.0,"ExplVar":0.706344349245206,"Specificity":0.8859649122807017},"diff":{"AccExact":-0.036250000000000004,"Correlation":-0.06813623028551563,"MAE":0.03625,"MSE":0.03625,"R2":-0.15099755201958387,"Skewness":0.9145106083995338,"Kurtosis":-13.25679857309008,"ROC_AUC":-0.015313073745410022,"Precision":-0.03018045323013585,"Recall":-0.036250000000000004,"F1":-0.035891918380676735,"Kappa":-0.07313265716007233,"BalAcc":-0.029895450836393334,"MCC":-0.06813623028551885,"LogLoss":0.049971994192345215,"CMAcc":-0.036250000000000004,"RMSE":0.07701108190228775,"MedAE":0.0,"ExplVar":-0.13916190075479407,"Specificity":-0.06403508771929822},"norm":{"AccExact":0.9438775510204083,"Correlation":0.8720381288004091,"MAE":0.11764705882352941,"MSE":0.11764705882352941,"R2":0.6940024479804161,"Skewness":-1.2246875065739613,"Kurtosis":-1.1331293835342393,"ROC_AUC":0.9979267104638674,"Precision":0.93130317285557,"Recall":0.925,"F1":0.9253531767016696,"Kappa":0.8493673428399277,"BalAcc":0.9313545491636066,"MCC":0.8545973662243986,"LogLoss":0.6353632848828513,"CMAcc":0.925,"RMSE":0.03522847513385622,"MedAE":1.0,"ExplVar":0.706344349245206,"Specificity":0.8859649122807017,"Score":null},"delta":{"AccExact":0.05499999999999994,"Correlation":0.12540263377559913,"MAE":0.065,"MSE":0.065,"R2":0.3059975520195839,"Skewness":2.2246875065739613,"Kurtosis":6.399388150602718,"ROC_AUC":0.0020318237454099997,"Precision":0.06869682714443004,"Recall":0.07499999999999996,"F1":0.07464682329833039,"Kappa":0.15063265716007235,"BalAcc":0.0686454508363934,"MCC":0.14540263377560136,"LogLoss":0.5739027164347098,"CMAcc":0.07499999999999996,"RMSE":0.26386127875258303,"MedAE":0.01,"ExplVar":0.29365565075479405,"Specificity":0.11403508771929827,"Score":null},"combine":{"Accuracy":0.8720381288004091,"Correlation":0.8720381288004091,"MAE":0.11764705882352941,"MSE":0.11764705882352941,"R2":0.6940024479804161,"Skewness":-1.2246875065739613,"Kurtosis":-1.1331293835342393},"cm":{"tn":101,"fp":13,"fn":2,"tp":84},"rank":{"AccExact":13,"Correlation":26,"MAE":13,"MSE":20,"R2":27,"Skewness":20,"Kurtosis":17,"ROC_AUC":2,"Precision":22,"Recall":13,"F1":26,"Kappa":26,"BalAcc":26,"MCC":26,"LogLoss":27,"CMAcc":13,"RMSE":20,"MedAE":1,"ExplVar":26,"Specificity":11},"pct":{"AccExact":0.5862,"Correlation":0.1379,"MAE":0.5862,"MSE":0.3448,"R2":0.1034,"Skewness":0.3448,"Kurtosis":0.4483,"ROC_AUC":0.9333,"Precision":0.2759,"Recall":0.2,"F1":0.1379,"Kappa":0.1379,"BalAcc":0.1379,"MCC":0.1379,"LogLoss":0.1034,"CMAcc":0.2,"RMSE":0.3448,"MedAE":1.0,"ExplVar":0.1379,"Specificity":0.3333},"wins":1}],"winners":{"AccExact":{"target":0.98,"delta":0.005,"models":["LDA","QDA","MLP"]},"Correlation":{"target":0.98,"delta":0.000147,"models":["LightGBM"]},"MAE":{"target":0.01,"delta":0.0,"models":["Logistic"]},"MSE":{"target":0.01,"delta":0.0,"models":["Logistic"]},"R2":{"target":1.0,"delta":0.002082,"models":["Ridge"]},"Skewness":{"target":0.0,"delta":0.0,"models":["Logistic"]},"Kurtosis":{"target":3.0,"delta":1.282189,"models":["DecTree"]},"ROC_AUC":{"target":0.98,"delta":0.001538,"models":["Bagging"]},"Precision":{"target":1.0,"delta":0.01,"models":["Logistic"]},"Recall":{"target":1.0,"delta":0.01,"models":["Logistic"]},"F1":{"target":1.0,"delta":0.01,"models":["Logistic"]},"Kappa":{"target":1.0,"delta":0.020342,"models":["Linear","SVR","Lasso","Ridge","ElasticNet","LassoLars","Huber","BayesRidge"]},"BalAcc":{"target":1.0,"delta":0.008772,"models":["Linear","SVR","Lasso","Ridge","ElasticNet","LassoLars","Huber","BayesRidge"]},"MCC":{"target":1.0,"delta":0.020139,"models":["Linear","SVR","Lasso","Ridge","ElasticNet","LassoLars","Huber","BayesRidge"]},"LogLoss":{"target":0.0,"delta":0.263214,"models":["Linear"]},"CMAcc":{"target":1.0,"delta":0.01,"models":["Logistic"]},"RMSE":{"target":0.01,"delta":0.089186,"models":["Ridge"]},"MedAE":{"target":0.01,"delta":0.01,"models":["Logistic","RandForest","GradBoost","XGBoost","LightGBM","SVC","DecTree","k-NN","NaiveBayes","AdaBoost","LDA","QDA","MLP","Bagging","SGD"]},"ExplVar":{"target":1.0,"delta":0.002073,"models":["Ridge"]},"Specificity":{"target":1.0,"delta":0.008772,"models":["Logistic"]}},"schemes":[{"name":"Balanced","label":"Balanced","weights":{"Accuracy":0.2,"Correlation":0.2,"MAE":0.15,"MSE":0.15,"R2":0.2,"Skewness":0.05,"Kurtosis":0.05},"model":"Linear","full":"LinearRegression","score":0.7438},{"name":"Accuracy_Focus","label":"Accuracy Focus","weights":{"Accuracy":0.4,"Correlation":0.1,"MAE":0.1,"MSE":0.1,"R2":0.2,"Skewness":0.05,"Kurtosis":0.05},"model":"Linear","full":"LinearRegression","score":0.8151},{"name":"Error_Focus","label":"Error Focus","weights":{"Accuracy":0.1,"Correlation":0.1,"MAE":0.3,"MSE":0.3,"R2":0.1,"Skewness":0.05,"Kurtosis":0.05},"model":"Ridge","full":"Ridge","score":0.5326},{"name":"Distribution_Focus","label":"Distribution Focus","weights":{"Accuracy":0.1,"Correlation":0.1,"MAE":0.1,"MSE":0.1,"R2":0.2,"Skewness":0.2,"Kurtosis":0.2},"model":"LightGBM","full":"LightGBMRegressor","score":0.6989},{"name":"Correlation_Focus","label":"Correlation Focus","weights":{"Accuracy":0.1,"Correlation":0.4,"MAE":0.1,"MSE":0.1,"R2":0.2,"Skewness":0.05,"Kurtosis":0.05},"model":"Linear","full":"LinearRegression","score":0.8151},{"name":"R2_Focus","label":"R2 Focus","weights":{"Accuracy":0.1,"Correlation":0.1,"MAE":0.1,"MSE":0.1,"R2":0.4,"Skewness":0.1,"Kurtosis":0.1},"model":"Linear","full":"LinearRegression","score":0.7532},{"name":"Error_Distribution","label":"Error Distribution","weights":{"Accuracy":0.1,"Correlation":0.1,"MAE":0.2,"MSE":0.2,"R2":0.1,"Skewness":0.15,"Kurtosis":0.15},"model":"Linear","full":"LinearRegression","score":0.5597}],"overall":{"model":"LinearRegression","short":"Linear","mean":0.6945,"best":0.8151},"missing":{"classification":["CatBoostClassifier"],"regression":["CatBoostRegressor"]},"sections":[{"n":1,"title":"1. Accuracy","metric":"Accuracy","cell":8,"computed":"accuracy_score(y_test, y_pred_test)","loops":2,"has_output":false,"stored":{"model":null,"family":null,"score":null},"flag":"broken","note":"accuracy_score on continuous targets: almost no prediction matches exactly, so the column is zeros. The saved notebook has no output for this cell."},{"n":2,"title":"2. Correlation","metric":"Correlation","cell":10,"computed":"np.corrcoef(y_test, y_pred_test)[0, 1]","loops":2,"has_output":true,"stored":{"model":"LogisticRegression","family":"Classification","score":"0.9801"},"flag":"mixed","note":"Correlation is valid for both families, but the single table ranks them together."},{"n":3,"title":"3.MAE","metric":"MAE","cell":12,"computed":"mean_absolute_error(y_test, y_pred_test)","loops":2,"has_output":true,"stored":{"model":"LogisticRegression","family":"Classification","score":"0.0100"},"flag":"mixed","note":"Classifiers are scored on class codes, so this is a 0/1 error rate next to a real MAE."},{"n":4,"title":"4.MSE","metric":"MSE","cell":14,"computed":"mean_squared_error(y_test, y_pred_test)","loops":2,"has_output":true,"stored":{"model":"LogisticRegression","family":"Classification","score":"0.0100"},"flag":"mixed","note":"Same target mix as MAE, squared."},{"n":5,"title":"5.R2","metric":"R2","cell":16,"computed":"r2_score(y_test, y_pred_test)","loops":2,"has_output":true,"stored":{"model":"LinearRegression","family":"Regression","score":null},"flag":"mixed","note":"R\u00b2 on class codes for classifiers, on y for regressors."},{"n":6,"title":"6.Skewness","metric":"Skewness","cell":18,"computed":"skew(y_test - y_pred_test)","loops":2,"has_output":true,"stored":{"model":"GradientBoostingRegressor","family":"Regression","score":"-0.0011"},"flag":"mixed","note":"Residual skew across both families; the residual scales are not comparable."},{"n":7,"title":"7.Kurtosis","metric":"Kurtosis","cell":20,"computed":"kurtosis(y_test - y_pred_test)","loops":2,"has_output":true,"stored":{"model":"DecisionTreeClassifier","family":"Classification","score":"2.8790"},"flag":"broken","note":"Excess kurtosis compared against 3.0, so the normalisation punishes every model."},{"n":8,"title":"8.ROC-AUC","metric":"ROC-AUC","cell":22,"computed":"roc_auc_score(y_test_class.codes, y_pred_test)","loops":1,"has_output":true,"stored":{"model":"GradientBoostingClassifier","family":"Classification","score":"0.9819"},"flag":"ok","note":"Classifiers only, probabilities, thresholded class target."},{"n":9,"title":"9.Precision","metric":"Precision","cell":24,"computed":"precision_score(y_test_binary, y_pred_test_binary)","loops":2,"has_output":true,"stored":{"model":"LogisticRegression","family":"Classification","score":"0.9902"},"flag":"ok","note":"Weighted precision on the binarised target."},{"n":10,"title":"10.Recall","metric":"Recall","cell":26,"computed":"recall_score(y_test_class.codes, y_pred_test, average='weighted')","loops":2,"has_output":true,"stored":{"model":"LogisticRegression","family":"Classification","score":"0.9900"},"flag":"mixed","note":"The regression loop passes continuous y to recall_score and the notebook skips those rows."},{"n":11,"title":"11.F1-Score","metric":"F1-Score","cell":28,"computed":"f1_score(y_test_binary, y_pred_test_binary)","loops":2,"has_output":true,"stored":{"model":"LogisticRegression","family":"Classification","score":"0.9900"},"flag":"ok","note":"Weighted F1 on the binarised target."},{"n":12,"title":"12.Cohen's Kappa","metric":"Cohen's Kappa","cell":30,"computed":"cohen_kappa_score(y_test_binary, y_pred_test_binary)","loops":2,"has_output":true,"stored":{"model":"LogisticRegression","family":"Classification","score":"0.9800"},"flag":"ok","note":"Cohen's kappa on the binarised target."},{"n":13,"title":"13.Balanced Accuracy","metric":"Balanced Accuracy","cell":32,"computed":"balanced_accuracy_score(y_test_binary, y_pred_test_binary)","loops":2,"has_output":true,"stored":{"model":"LogisticRegression","family":"Classification","score":"0.9906"},"flag":"ok","note":"Balanced accuracy on the binarised target."},{"n":14,"title":"14.Matthews Correlation Coefficient","metric":"Matthews Correlation Coefficient","cell":34,"computed":"matthews_corrcoef(y_test_binary, y_pred_test_binary)","loops":2,"has_output":true,"stored":{"model":"LogisticRegression","family":"Classification","score":"0.9801"},"flag":"ok","note":"Matthews correlation on the binarised target."},{"n":15,"title":"15.Log Loss","metric":"Log Loss","cell":36,"computed":"log_loss(y_test_binary, y_pred_test_binary)","loops":2,"has_output":true,"stored":{"model":"HuberRegressor","family":"Regression","score":"0.2515"},"flag":"broken","note":"Predictions go through a sigmoid before log_loss, regressor output included."},{"n":16,"title":"16.Confusion Matrix","metric":"Confusion Matrix","cell":38,"computed":"(tp_test + tn_test) / (tp_test + tn_test + fp_test + fn_test)","loops":2,"has_output":true,"stored":{"model":"LogisticRegression","family":"Classification","score":"0.9900"},"flag":"broken","note":"confusion_matrix raises on continuous predictions; every regressor is skipped."},{"n":17,"title":"17.All Combination","metric":"All Combination","cell":40,"computed":null,"loops":0,"has_output":false,"stored":{"model":null,"family":null,"score":null},"flag":"ok","note":"Four linear models on raw X, seven metrics, seven schemes. The saved run reports Ridge at 0.6845 mean and 0.7377 on Balanced."}],"quirks":[{"title":"The winner is the model closest to a target, not the best one","body":"Every section ends with argmin |Testing Score - target|, with a different target per metric (0.98, 0.01, 1.0, 3.0 ...). A model can win by being mediocre in exactly the right amount."},{"title":"Two different metrics called Accuracy","body":"Section 1 scores accuracy_score; section 17 defines Accuracy as stats.pearsonr. The arena keeps them apart: column 1 is exact-match, the score column uses the Pearson version."},{"title":"Two families in one table","body":"Classifiers are scored on class codes and regressors on y in the same ranking, which is why LogisticRegression wins MAE and MSE with 0.0100."},{"title":"Kurtosis reference is 3.0","body":"scipy.stats.kurtosis returns excess kurtosis, whose normal value is 0; comparing it to 3.0 makes the score negative for nearly every model."},{"title":"Training and testing, side by side","body":"Each section prints Training Score, Testing Score and their difference. The arena keeps all three for every metric, so an overfit model shows up as a large gap."},{"title":"Four models, not thirty-two","body":"Cell 40 defines the combination optimiser, but the saved run in cell 41 evaluates only HuberRegressor, LinearRegression, Ridge and Lasso on raw X."},{"title":"The diabetes file is unused","body":"Cell 2 assigns the path string to the name pd.read_csv instead of calling it; diabetes (1).csv never enters the pipeline."},{"title":"The saved cell 46 is stale","body":"It prints a table for four models, but its __main__ block refers to a global 'models' that the notebook never defines at module level."}],"replay":{"best_per_metric":{"Accuracy":{"model":"LinearRegression","score":1.0193},"Correlation":{"model":"LinearRegression","score":1.0193},"MAE":{"model":"LinearRegression","score":0.1105},"MSE":{"model":"LinearRegression","score":0.4936},"R2":{"model":"LinearRegression","score":0.9979},"Skewness":{"model":"Lasso","score":0.9561},"Kurtosis":{"model":"Ridge","score":0.0185},"Balanced":{"model":"Ridge","score":0.7377}},"best_per_scheme":{"Accuracy_Focus":{"model":"Ridge","score":0.8095},"Error_Focus":{"model":"Ridge","score":0.5246},"Distribution_Focus":{"model":"Ridge","score":0.6233},"Correlation_Focus":{"model":"Ridge","score":0.8095},"R2_Focus":{"model":"Ridge","score":0.7431},"Error_Distribution":{"model":"Ridge","score":0.544}},"overall":{"model":"Ridge","mean_score":0.6845}},"combine_keys":["Accuracy","Correlation","MAE","MSE","R2","Skewness","Kurtosis"],"run_id":"04857acfc278"};
+const METRICS = DATA.metrics;
+const METRIC_BY_KEY = Object.fromEntries(METRICS.map(m => [m.key, m]));
+const COMBINE = DATA.combine_keys;
 
-  function lerp(a, b, t) {
-    var ah = parseInt(a.slice(1), 16), bh = parseInt(b.slice(1), 16);
-    var ar = (ah >> 16) & 255, ag = (ah >> 8) & 255, ab = ah & 255;
-    var br = (bh >> 16) & 255, bg = (bh >> 8) & 255, bb = bh & 255;
-    var r = Math.round(ar + (br - ar) * t);
-    var g = Math.round(ag + (bg - ag) * t);
-    var bl = Math.round(ab + (bb - ab) * t);
-    return "rgb(" + r + "," + g + "," + bl + ")";
-  }
+const fmt = (v, d=2) => (v === null || v === undefined || Number.isNaN(v)) ? "–" : Number(v).toFixed(d);
+const clamp = (v) => Math.max(0, Math.min(1, v));
+const el = (tag, cls, html) => { const n = document.createElement(tag); if (cls) n.className = cls; if (html !== undefined) n.innerHTML = html; return n; };
 
-  function round3(v) { return Math.round(v * 1000) / 1000; }
-  function fmt(v) {
-    if (!isFinite(v)) return "-";
-    var a = Math.abs(v);
-    if (a === 0) return "0.000";
-    if (a < 0.01) return v.toFixed(4);
-    if (a < 10) return v.toFixed(3);
-    return v.toFixed(2);
+const state = {
+  family: "all",
+  rule: "closest",      // "closest" follows the notebook, "best" is the obvious reading
+  sort: null,
+  sel: { model: DATA.models[0].name, metric: "Score" },
+  scheme: DATA.schemes[0].name,
+  weights: Object.fromEntries(COMBINE.map(k => [k, Math.round(DATA.schemes[0].weights[k] * 100)])),
+  custom: false,
+};
+
+function scoreOf(row) {
+  if (!row.scores) return null;
+  let total = 0;
+  for (const key of COMBINE) total += (row.combine[key] || 0) * (state.weights[key] || 0) / 100;
+  return total;
+}
+
+function pool() {
+  return DATA.models.filter(r => state.family === "all" || r.family_key === state.family);
+}
+
+// Rank each column under the current rule. The notebook picks the model closest
+// to the section target; the other mode picks the highest normalised value.
+function rankings(rows) {
+  const out = {};
+  for (const metric of METRICS) {
+    const key = metric.key;
+    const have = rows.filter(r => r.norm[key] !== null && r.norm[key] !== undefined);
+    const value = (r) => state.rule === "closest" ? (r.delta[key] ?? Infinity) : -r.norm[key];
+    have.sort((a, b) => value(a) - value(b));
+    const total = have.length;
+    const ranks = {};
+    have.forEach((r, i) => {
+      const pct = total > 1 ? 1 - i / (total - 1) : 1;
+      ranks[r.name] = { pct, winner: i === 0 };
+    });
+    out[key] = ranks;
   }
-  // ---- ranking of each column (ordinal, ties share a tone) -------------
-  var COLUMN = {};
-  METRICS.forEach(function (metric) {
-    var key = metric.key;
-    var order = MODELS.slice().sort(function (a, b) { return b.norm[key] - a.norm[key]; });
-    var n = order.length;
-    var stat = {};
-    var i = 0;
-    while (i < n) {
-      var j = i;
-      var value = round3(order[i].norm[key]);
-      while (j + 1 < n && round3(order[j + 1].norm[key]) === value) j += 1;
-      var tone = n > 1 ? 1 - ((i + j) / 2) / (n - 1) : 1;
-      for (var k = i; k <= j; k += 1) {
-        stat[order[k].name] = { rank: i + 1, tie: j > i, tone: tone };
-      }
-      i = j + 1;
-    }
-    COLUMN[key] = stat;
+  // The score column always means "highest is better".
+  const scored = rows.filter(r => r.scores).sort((a, b) => scoreOf(b) - scoreOf(a));
+  const sranks = {};
+  scored.forEach((r, i) => {
+    sranks[r.name] = { pct: scored.length > 1 ? 1 - i / (scored.length - 1) : 1, winner: i === 0 };
   });
+  out.Score = sranks;
+  return out;
+}
 
-  function toneColor(t) { return lerp("#0c1710", "#4fdc9d", Math.pow(Math.max(0, Math.min(1, t)), 0.9)); }
-  function toneInk(t) { return t >= 0.58 ? "#06150e" : "#d5ecdf"; }
+function chips() {
+  document.getElementById("chips").innerHTML = [
+    ["notebook", DATA.notebook.cells + " cells"],
+    ["estimators", DATA.models.length],
+    ["metrics", METRICS.length],
+    ["sections", DATA.sections.length],
+    ["schemes", DATA.schemes.length],
+    ["run", DATA.run_id],
+  ].map(([k, v]) => `<span class="chip">${k} <b>${v}</b></span>`).join("");
+  document.getElementById("h1-count").textContent = DATA.models.length;
+  document.getElementById("h1-metrics").textContent = METRICS.length;
+  document.getElementById("h1-sections").textContent = DATA.sections.length;
+}
 
-  function bestSet(metric) {
-    var key = metric.key;
-    var max = -Infinity;
-    MODELS.forEach(function (m) { if (m.norm[key] > max) max = m.norm[key]; });
-    var target = round3(max);
-    return MODELS.filter(function (m) { return round3(m.norm[key]) === target; });
+function filters() {
+  const box = document.getElementById("filters");
+  box.innerHTML = "";
+  box.appendChild(el("span", "label", "Family"));
+  for (const [key, label] of [["all", "All 30"], ["regression", "Regression"], ["classification", "Classification"]]) {
+    const b = el("button", "pill" + (state.family === key ? " on" : ""), label);
+    b.onclick = () => { state.family = key; renderArena(); };
+    box.appendChild(b);
   }
+  box.appendChild(el("span", "label", "Winner"));
+  for (const [key, label] of [["closest", "closest to target"], ["best", "highest score"]]) {
+    const b = el("button", "pill" + (state.rule === key ? " on" : ""), label);
+    b.onclick = () => { state.rule = key; renderArena(); };
+    box.appendChild(b);
+  }
+}
 
-  var MEAN_ORDER = MODELS.slice().sort(function (a, b) { return b.mean - a.mean; });
-  var MEAN_RANK = {};
-  MEAN_ORDER.forEach(function (m, i) { MEAN_RANK[m.name] = i + 1; });
-
-  function columnsWon(model) {
-    var won = 0;
-    METRICS.forEach(function (metric) {
-      bestSet(metric).forEach(function (m) { if (m.name === model.name) won += 1; });
+function arenaTable() {
+  const rows = pool();
+  const ranks = rankings(rows);
+  const sorted = rows.slice();
+  if (state.sort) {
+    const key = state.sort;
+    sorted.sort((a, b) => {
+      if (key === "Score") return (scoreOf(b) ?? -9) - (scoreOf(a) ?? -9);
+      if (state.rule === "closest") return (a.delta[key] ?? 9e9) - (b.delta[key] ?? 9e9);
+      return (b.norm[key] ?? -9e9) - (a.norm[key] ?? -9e9);
     });
-    return won;
+  } else {
+    sorted.sort((a, b) => (scoreOf(b) ?? -9) - (scoreOf(a) ?? -9) || a.short.localeCompare(b.short));
   }
 
-  function bestSchemeOf(model) {
-    var best = null;
-    var score = -Infinity;
-    SCHEMES.forEach(function (scheme) {
-      var s = scoreOf(model, scheme.weights);
-      if (s > score) { score = s; best = scheme; }
-    });
-    return best ? best.label : "";
+  const head = ["<tr><th>Model</th><th>Family</th>"];
+  for (const metric of METRICS) {
+    head.push(`<th class="${state.sort === metric.key ? "on" : ""}" data-metric="${metric.key}" title="${metric.raw}">${metric.label}<small>tgt ${metric.target}</small></th>`);
   }
+  head.push(`<th class="${state.sort === "Score" ? "on" : ""}" data-metric="Score" title="section 17: seven schemes, averaged">Score<small>§17</small></th></tr>`);
 
-  // ---- state -----------------------------------------------------------
-  var balanced = {};
-  SCHEMES.forEach(function (s) { if (s.name === "Balanced") balanced = s.weights; });
-  var state = {
-    sort: { type: "score" },
-    scheme: "Balanced",
-    weights: Object.assign({}, balanced),
-    selected: DATA.overall.model,
-    custom: false
+  const table = document.getElementById("arena-table");
+  table.innerHTML = "";
+  const thead = el("thead", "", head.join(""));
+  thead.querySelectorAll("th[data-metric]").forEach(th => {
+    th.onclick = () => { state.sort = state.sort === th.dataset.metric ? null : th.dataset.metric; renderArena(); };
+  });
+  table.appendChild(thead);
+
+  const body = el("tbody");
+  for (const row of sorted) {
+    const tr = el("tr", "row");
+    let html = `<td class="model">${row.short}<small>${row.params}</small></td>`;
+    html += `<td class="fam ${row.family_key === "classification" ? "c" : "r"}">${row.family_key === "classification" ? "CLF" : "REG"}</td>`;
+    for (const metric of METRICS) {
+      const key = metric.key;
+      const r = ranks[key][row.name];
+      const value = row.norm[key];
+      const na = value === null || value === undefined;
+      const pick = state.sel.model === row.name && state.sel.metric === key;
+      const alpha = na ? 0 : 0.05 + 0.40 * clamp(r ? r.pct : 0);
+      const tip = `${metric.label}: train ${fmt(row.train[key], 4)} / test ${fmt(row.test[key], 4)} / gap ${fmt(row.diff[key], 4)} / |test-target| ${fmt(row.delta[key], 4)}`;
+      html += `<td class="num${na ? " na" : ""}${!na && r && r.winner ? " win" : ""}${pick ? " pick" : ""}" data-model="${row.name}" data-metric="${key}" style="background:rgba(101,230,173,${alpha.toFixed(3)})" title="${tip}">${fmt(value)}</td>`;
+    }
+    const score = scoreOf(row);
+    const sr = ranks.Score[row.name];
+    const pickScore = state.sel.model === row.name && state.sel.metric === "Score";
+    html += `<td class="score${pickScore ? " pick" : ""}" data-model="${row.name}" data-metric="Score">${fmt(score, 4)}</td>`;
+    tr.innerHTML = html;
+    tr.onclick = (event) => {
+      const cell = event.target.closest("td[data-metric]");
+      state.sel = cell ? { model: cell.dataset.model, metric: cell.dataset.metric } : { model: row.name, metric: state.sel.metric };
+      renderArena();
+    };
+    body.appendChild(tr);
+  }
+  table.appendChild(body);
+
+  const lead = sorted[0];
+  document.getElementById("arena-foot").innerHTML =
+    `<span>${rows.length} models · ${METRICS.length} metrics · ranking by <b>${state.sort ? state.sort : "combined score"}</b></span>` +
+    `<span>Leader: <b>${lead ? lead.short : "–"}</b> at ${fmt(lead ? scoreOf(lead) : null, 4)}</span>` +
+    `<span>Run <b>${DATA.run_id}</b></span>`;
+
+  const miss = DATA.missing.regression.concat(DATA.missing.classification);
+  document.getElementById("arena-note").innerHTML =
+    `<b>The notebook's rule is active: each column's ring marks the model closest to that column's target.</b> ` +
+    `Cell colour is the column rank; the printed number is the target-normalised test score. ` +
+    `Click a cell to see its training score, testing score and gap. ` +
+    (miss.length ? `<span style="color:var(--amber)">Not scored on this machine: ${miss.join(", ")}.</span>` : "") +
+    (state.family === "all" ? ` Both families share one table, as in the notebook — use the Family filter to read them apart.` : "");
+
+  const missingCols = METRICS.filter(m => rows.some(r => r.norm[m.key] === null || r.norm[m.key] === undefined));
+  document.getElementById("legend").innerHTML =
+    `<b>amber ring</b> = column winner under the current rule · <b>green ring</b> = the cell open in the panel` +
+    (missingCols.length ? ` · “–” means the notebook's own loop skipped that model (${missingCols.map(m => m.label).join(", ")})` : "");
+}
+
+function radarSvg(row) {
+  const size = 300, cx = size / 2, cy = size / 2 + 4, radius = 100;
+  const keys = COMBINE;
+  const values = keys.map(k => clamp(row.combine[k] === null || row.combine[k] === undefined ? 0 : row.combine[k]));
+  const angle = (i) => -Math.PI / 2 + (i * 2 * Math.PI) / keys.length;
+  const point = (i, r) => [cx + Math.cos(angle(i)) * radius * r, cy + Math.sin(angle(i)) * radius * r];
+  const rings = [0.25, 0.5, 0.75, 1].map(r => `<polygon points="${keys.map((_, i) => point(i, r).map(n => n.toFixed(1)).join(",")).join(" ")}" fill="none" stroke="rgba(171,207,185,.13)"/>`).join("");
+  const axes = keys.map((_, i) => { const [x, y] = point(i, 1); return `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="rgba(171,207,185,.13)"/>`; }).join("");
+  const labels = keys.map((k, i) => { const [x, y] = point(i, 1.2); return `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" fill="#93a89b" font-size="9" text-anchor="middle" dominant-baseline="middle">${k}</text>`; }).join("");
+  const shape = keys.map((_, i) => point(i, Math.max(values[i], 0.02)).map(n => n.toFixed(1)).join(",")).join(" ");
+  const dots = keys.map((_, i) => { const [x, y] = point(i, Math.max(values[i], 0.02)); return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.4" fill="#65e6ad"/>`; }).join("");
+  return `<svg class="radar" viewBox="0 0 ${size} ${size}" role="img" aria-label="normalised profile of ${row.short}">${rings}${axes}<polygon points="${shape}" fill="rgba(101,230,173,.18)" stroke="#65e6ad" stroke-width="1.6"/>${dots}${labels}</svg>`;
+}
+
+function arenaDetail() {
+  const row = DATA.models.find(r => r.name === state.sel.model) || DATA.models[0];
+  const active = state.sel.metric;
+  const metric = METRIC_BY_KEY[active];
+  let rows = "";
+  for (const m of METRICS) {
+    const hot = m.key === active ? " hot" : "";
+    rows += `<div class="kv${hot}"><span>${m.label} <i>tgt ${m.target}</i></span><b>${fmt(row.test[m.key], 4)}</b></div>`;
+  }
+  const cm = row.cm ? `<div class="cm">
+      <div>TN<b>${row.cm.tn}</b></div><div>FP<b>${row.cm.fp}</b></div>
+      <div>FN<b>${row.cm.fn}</b></div><div>TP<b>${row.cm.tp}</b></div>
+    </div>` : "";
+  const head = metric
+    ? `<h3>${row.short} · ${metric.label}</h3>
+       <p class="meta">${row.name} · ${row.params} · ${row.family}</p>
+       <div class="kv"><span>Training score</span><b>${fmt(row.train[active], 4)}</b></div>
+       <div class="kv"><span>Testing score</span><b>${fmt(row.test[active], 4)}</b></div>
+       <div class="kv"><span>Difference (test − train)</span><b>${fmt(row.diff[active], 4)}</b></div>
+       <div class="kv"><span>Target of the section</span><b>${metric.target}</b></div>
+       <div class="kv hot"><span>|test − target|</span><b>${fmt(row.delta[active], 4)}</b></div>
+       <div class="kv"><span>Raw expression</span><b style="font-size:10px;font-family:var(--mono);text-align:right">${metric.raw}</b></div>`
+    : `<h3>${row.short} · score</h3><p class="meta">${row.name} · ${row.params} · ${row.family}</p>
+       <div class="kv"><span>Scheme</span><b>${state.custom ? "custom" : state.scheme}</b></div>
+       <div class="kv hot"><span>Weighted score</span><b>${fmt(scoreOf(row), 4)}</b></div>
+       <div class="kv"><span>Mean over 7 schemes</span><b>${fmt(row.mean, 4)}</b></div>
+       <div class="kv"><span>Best scheme score</span><b>${fmt(row.best, 4)}</b></div>`;
+  document.getElementById("arena-detail").innerHTML =
+    head + cm + (row.combine ? radarSvg(row) : "") +
+    `<h2 style="margin:10px 0 4px">All twenty, testing</h2>${rows}`;
+}
+
+function renderArena() {
+  filters();
+  arenaTable();
+  arenaDetail();
+}
+
+function sliders() {
+  const box = document.getElementById("sliders");
+  box.innerHTML = "";
+  for (const key of COMBINE) {
+    const wrap = el("div", "slider");
+    wrap.appendChild(el("label", "", `<span>${key}</span><span id="w-${key}">${state.weights[key]}%</span>`));
+    const input = el("input");
+    input.type = "range"; input.min = "0"; input.max = "100"; input.step = "1";
+    input.value = String(state.weights[key]);
+    input.oninput = () => redistribute(key, Number(input.value));
+    wrap.appendChild(input);
+    box.appendChild(wrap);
+  }
+  document.getElementById("wtotal").textContent =
+    "Total " + Object.values(state.weights).reduce((a, b) => a + b, 0) + "%" +
+    (state.custom ? " · custom weights, not a notebook scheme" : " · notebook scheme: " + state.scheme);
+}
+
+function redistribute(key, value) {
+  value = Math.max(0, Math.min(100, value));
+  const rest = COMBINE.filter(k => k !== key);
+  const restSum = rest.reduce((a, k) => a + state.weights[k], 0);
+  const remaining = 100 - value;
+  for (const k of rest) {
+    state.weights[k] = restSum <= 0
+      ? Math.round((remaining / rest.length) * 10) / 10
+      : Math.round((state.weights[k] / restSum) * remaining * 10) / 10;
+  }
+  state.weights[key] = value;
+  state.custom = true;
+  arenaTable();
+  arenaDetail();
+  for (const k of COMBINE) {
+    const label = document.getElementById("w-" + k);
+    if (label) label.textContent = Math.round(state.weights[k]) + "%";
+  }
+  document.getElementById("wtotal").textContent =
+    "Total " + Math.round(Object.values(state.weights).reduce((a, b) => a + b, 0)) + "% · custom weights, not a notebook scheme";
+  schemeCards();
+}
+
+function schemeCards() {
+  const box = document.getElementById("scheme-cards");
+  const sorted = DATA.models.filter(r => r.scores).slice().sort((a, b) => scoreOf(b) - scoreOf(a));
+  box.innerHTML = DATA.schemes.map(scheme => {
+    const current = scheme.name === state.scheme && !state.custom;
+    const weights = COMBINE.map(k => `${k} ${Math.round(scheme.weights[k] * 100)}%`).join(" · ");
+    return `<article class="scard${current ? " top" : ""}">
+      <h4>${scheme.label}${current ? " · active" : ""}</h4>
+      <div class="s">${fmt(scheme.score, 4)}</div>
+      <div class="m">${scheme.model} <span style="color:var(--faint)">(${scheme.full})</span></div>
+      <div class="w">${weights}</div>
+      <button class="pill" style="margin-top:8px" data-scheme="${scheme.name}">use this scheme</button>
+    </article>`;
+  }).join("") + `<article class="scard${state.custom ? " top" : ""}">
+      <h4>Custom${state.custom ? " · active" : ""}</h4>
+      <div class="s">${sorted.length ? fmt(scoreOf(sorted[0]), 4) : "–"}</div>
+      <div class="m">${sorted.length ? sorted[0].short : "–"} <span style="color:var(--faint)">with your weights</span></div>
+      <div class="w">${COMBINE.map(k => `${k} ${Math.round(state.weights[k])}%`).join(" · ")}</div>
+    </article>`;
+  box.querySelectorAll("button[data-scheme]").forEach(button => {
+    button.onclick = () => {
+      const scheme = DATA.schemes.find(s => s.name === button.dataset.scheme);
+      state.scheme = scheme.name;
+      state.custom = false;
+      state.weights = Object.fromEntries(COMBINE.map(k => [k, Math.round(scheme.weights[k] * 100)]));
+      renderArena(); sliders(); schemeCards();
+    };
+  });
+}
+
+function sections() {
+  const bySection = Object.fromEntries(METRICS.filter(m => m.section).map(m => [m.section, m]));
+  document.getElementById("sections").innerHTML = DATA.sections.map(sec => {
+    const metric = bySection[sec.n];
+    const win = metric ? DATA.winners[metric.key] : null;
+    const stored = sec.stored && sec.stored.model
+      ? `<b>${sec.stored.model}</b> <span style="color:var(--faint)">${sec.stored.family || ""}</span><br>${sec.stored.score === null ? "score not captured" : "score " + sec.stored.score}`
+      : `<span style="color:var(--faint)">no output saved</span>`;
+    const today = sec.n === 17
+      ? `<b>${DATA.overall.short}</b><br>mean ${fmt(DATA.overall.mean, 4)}`
+      : win
+        ? `<b>${win.models.join(" = ")}</b><br>|test − ${win.target}| = ${fmt(win.delta, 4)}`
+        : `<span style="color:var(--faint)">no row survived</span>`;
+    return `<article class="sec">
+      <div class="n">${String(sec.n).padStart(2, "0")}</div>
+      <div><div class="name">${sec.metric}</div><span class="target">target ${metric ? metric.target : "–"}</span>
+        <span class="badge ${sec.flag}">${sec.flag}</span></div>
+      <div><div class="computed">${sec.computed || "runs a class definition, no table of its own"}</div><p>${sec.note}</p></div>
+      <div class="stored">stored in notebook<br>${stored}<br><br>re-run today<br>${today}</div>
+    </article>`;
+  }).join("");
+}
+
+function method() {
+  const meta = [
+    ["Source notebook", "Lono.ipynb"],
+    ["SHA-256", DATA.notebook.sha256],
+    ["Cells", `${DATA.notebook.cells} (${DATA.notebook.code_cells} code, ${DATA.notebook.markdown_cells} markdown)`],
+    ["Data", DATA.run.recipe],
+    ["Split", `${DATA.run.split} · ${DATA.run.train} train / ${DATA.run.test} test`],
+    ["Features", `${DATA.run.features} raw → ${DATA.run.poly_features} after degree-2 polynomial features`],
+    ["Seed", String(DATA.run.seed)],
+    ["Run id", DATA.run_id],
+    ["Generated", DATA.generated_at],
+  ];
+  document.getElementById("provenance").innerHTML = meta
+    .map(([k, v]) => `<div class="kv"><span>${k}</span><b style="font-family:var(--mono);font-size:11px;max-width:60ch;text-align:right;word-break:break-all">${v}</b></div>`).join("");
+
+  const head = `<tr><th>§</th><th>Metric</th><th>Computed</th><th>Target</th><th>Normalised</th><th>Source</th></tr>`;
+  const body = METRICS.map(m => `<tr>
+      <td style="text-align:left;color:var(--faint);font-family:var(--mono)">${m.section ?? "–"}</td>
+      <td><b>${m.label}</b></td>
+      <td style="font-family:var(--mono);font-size:11px">${m.raw}</td>
+      <td>${m.target}</td>
+      <td style="font-family:var(--mono);font-size:11px">${m.norm}</td>
+      <td><span class="src ${m.source}">${m.source}</span></td>
+    </tr>`).join("");
+  const scoreRow = `<tr><td style="text-align:left;color:var(--faint);font-family:var(--mono)">17</td>
+      <td><b>Score</b></td>
+      <td style="font-family:var(--mono);font-size:11px">Σ weight × normalised metric, then mean over the seven schemes</td>
+      <td>–</td><td style="font-family:var(--mono);font-size:11px">highest wins</td>
+      <td><span class="src notebook">notebook</span></td></tr>`;
+  document.getElementById("metric-table").innerHTML = head + body + scoreRow;
+
+  const facts = [
+    ["Models scored", `${DATA.models.length} of ${DATA.models.length + DATA.missing.regression.length + DATA.missing.classification.length}` + (DATA.missing.regression.length || DATA.missing.classification.length ? ` (missing: ${DATA.missing.regression.concat(DATA.missing.classification).join(", ")})` : "")],
+    ["Metrics with a target", `${METRICS.length}`],
+    ["Winner rule", "argmin |test − target|, exactly as every notebook cell does it"],
+    ["Overall (7 schemes)", `${DATA.overall.short} · mean ${fmt(DATA.overall.mean, 4)} · best ${fmt(DATA.overall.best, 4)}`],
+    ["Notebook replay", DATA.replay.overall && DATA.replay.overall.model ? `${DATA.replay.overall.model} · ${fmt(DATA.replay.overall.mean_score, 4)}` : "not stored"],
+  ];
+  document.getElementById("facts").innerHTML = facts
+    .map(([k, v]) => `<div class="kv"><span>${k}</span><b>${v}</b></div>`).join("");
+
+  const replayRows = Object.entries(DATA.replay.best_per_metric || {})
+    .filter(([, best]) => best && best.model)
+    .map(([metric, best]) => `<tr><td style="text-align:left">${metric}</td><td style="text-align:left">${best.model}</td><td>${fmt(best.score, 4)}</td></tr>`)
+    .join("");
+  document.getElementById("replay-table").innerHTML =
+    `<thead><tr><th>Metric</th><th>Stored best</th><th>Score</th></tr></thead><tbody>${replayRows}</tbody>`;
+
+  document.getElementById("quirks").innerHTML = DATA.quirks
+    .map(q => `<li><b>${q.title}</b><span>${q.body}</span></li>`).join("");
+
+  document.getElementById("download").onclick = (event) => {
+    event.preventDefault();
+    const payload = { ...DATA, current_weights: state.weights, current_scheme: state.custom ? "Custom" : state.scheme };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = `lono-arena-${DATA.run_id}.json`;
+    link.click();
+    URL.revokeObjectURL(link.href);
   };
+}
 
-  function currentWeights() {
-    if (!state.custom) {
-      for (var i = 0; i < SCHEMES.length; i += 1) {
-        if (SCHEMES[i].name === state.scheme) return SCHEMES[i].weights;
-      }
-    }
-    return state.weights;
-  }
+function colophon() {
+  const url = "https://github.com/supremeloki/lono_libs";
+  document.getElementById("colophon").innerHTML =
+    `Generated by docs/build_model_dashboard.py from the notebook's own sections. ` +
+    `Every value is computed at build time; the browser only recombines weights. ` +
+    `Three additions on top of the notebook: an interactive radar of the seven combination metrics, ` +
+    `a confusion matrix per classifier, and a JSON export of the exact payload. ` +
+    `Source: <a href="${url}">lono_libs</a>.`;
+}
 
-  function scoreOf(model, weights) {
-    var total = 0;
-    var mass = 0;
-    METRICS.forEach(function (m) {
-      total += (weights[m.key] || 0) * model.norm[m.key];
-      mass += weights[m.key] || 0;
-    });
-    return mass > 0 ? total / mass : 0;
-  }
+function showTab(name) {
+  document.querySelectorAll(".tab").forEach(t => t.classList.toggle("on", t.dataset.tab === name));
+  document.querySelectorAll(".panel").forEach(p => p.classList.toggle("on", p.id === "panel-" + name));
+}
 
-  function activeLabel() {
-    if (state.custom) return "Custom weights";
-    for (var i = 0; i < SCHEMES.length; i += 1) {
-      if (SCHEMES[i].name === state.scheme) return SCHEMES[i].label;
-    }
-    return state.scheme;
-  }
+document.querySelectorAll(".tab").forEach(tab => { tab.onclick = () => showTab(tab.dataset.tab); });
 
-  function ranked() {
-    var weights = currentWeights();
-    var rows = MODELS.map(function (m) {
-      return { model: m, score: scoreOf(m, weights) };
-    });
-    rows.sort(function (a, b) { return b.score - a.score; });
-    return rows;
-  }
-
-  function sortValue(model) {
-    if (state.sort.type === "metric") return model.norm[state.sort.key];
-    return scoreOf(model, currentWeights());
-  }
-
-  function orderedModels() {
-    return MODELS.slice().sort(function (a, b) {
-      var d = sortValue(b) - sortValue(a);
-      return Math.abs(d) > 1e-12 ? d : b.mean - a.mean;
-    });
-  }
-
-  // ---- render ----------------------------------------------------------
-  function el(tag, cls, text) {
-    var node = document.createElement(tag);
-    if (cls) node.className = cls;
-    if (text !== undefined) node.textContent = text;
-    return node;
-  }
-
-  function renderFacts() {
-    var d = DATA.dataset;
-    var facts = document.getElementById("facts");
-    facts.innerHTML = "";
-    var rows = [
-      ["samples", d.samples.toLocaleString()],
-      ["features", String(d.features) + " -> " + String(d.poly_features) + " (poly 2)"],
-      ["split", d.train.toLocaleString() + " train / " + d.test.toLocaleString() + " test"],
-      ["models", String(MODELS.length) + " regressors"],
-      ["metrics", String(METRICS.length) + " notebook metrics"],
-      ["run", DATA.generated_at + " UTC"]
-    ];
-    rows.forEach(function (pair) {
-      var dl = el("div", "fact");
-      dl.appendChild(el("dt", null, pair[0]));
-      dl.appendChild(el("dd", null, pair[1]));
-      facts.appendChild(dl);
-    });
-  }
-
-  function renderRamp() {
-    var ramp = document.getElementById("ramp");
-    ramp.innerHTML = "";
-    for (var step = 0; step <= 5; step += 1) {
-      var i = el("i");
-      i.style.background = toneColor(step / 5);
-      ramp.appendChild(i);
-    }
-  }
-
-  function renderHead() {
-    var tr = document.getElementById("thead");
-    tr.innerHTML = "";
-    var corner = el("th", "corner", "algorithm");
-    tr.appendChild(corner);
-    METRICS.forEach(function (metric) {
-      var th = el("th");
-      var btn = el("button", "colhead");
-      btn.type = "button";
-      if (state.sort.type === "metric" && state.sort.key === metric.key) btn.className += " on";
-      btn.setAttribute("aria-label", "Sort by " + metric.label);
-      btn.appendChild(el("span", "col-label", metric.label));
-      btn.appendChild(el("span", "col-ref", "ref " + fmt(metric.reference)));
-      var tops = bestSet(metric);
-      btn.appendChild(el("span", "col-best", tops[0].short + (tops.length > 1 ? " +" + (tops.length - 1) : "")));
-      btn.addEventListener("click", function () {
-        if (state.sort.type === "metric" && state.sort.key === metric.key) {
-          state.sort = { type: "score" };
-        } else {
-          state.sort = { type: "metric", key: metric.key };
-        }
-        render();
-      });
-      th.appendChild(btn);
-      tr.appendChild(th);
-    });
-    var th2 = el("th", "scorehead");
-    var b2 = el("button", "colhead");
-    b2.type = "button";
-    b2.appendChild(el("span", "col-label", "score"));
-    b2.appendChild(el("span", "col-ref", activeLabel()));
-    b2.disabled = true;
-    b2.style.cursor = "default";
-    th2.appendChild(b2);
-    tr.appendChild(th2);
-  }
-
-  function renderBody() {
-    var body = document.getElementById("tbody");
-    body.innerHTML = "";
-    var rows = orderedModels();
-    var weights = currentWeights();
-    var scored = ranked();
-    var top = scored[0].model.name;
-    var position = {};
-    scored.forEach(function (r, i) { position[r.model.name] = i + 1; });
-
-    rows.forEach(function (model) {
-      var tr = el("tr");
-      var head = el("th", "rowhead");
-      var btn = el("button", "rowbtn");
-      btn.type = "button";
-      if (model.name === state.selected) btn.className += " on";
-      btn.appendChild(el("span", "dot"));
-      btn.appendChild(el("span", "pos", String(position[model.name]).padStart(2, "0")));
-      btn.appendChild(el("span", null, model.short));
-      btn.title = model.name;
-      btn.addEventListener("click", function () {
-        state.selected = model.name;
-        render();
-      });
-      head.appendChild(btn);
-      tr.appendChild(head);
-
-      METRICS.forEach(function (metric) {
-        var td = el("td", "cell");
-        var key = metric.key;
-        var n = model.norm[key];
-        var stat = COLUMN[key][model.name];
-        var cell = el("button", "cellbtn", n.toFixed(2));
-        cell.type = "button";
-        var ti = stat.tone;
-        cell.style.background = toneColor(ti);
-        cell.style.color = toneInk(ti);
-        if (bestSet(metric).some(function (m) { return m.name === model.name; })) cell.className += " best";
-        if (model.name === state.selected) cell.className += " sel";
-        cell.title = metric.label + ": raw " + fmt(model.raw[key]) +
-          ", normalised " + n.toFixed(3) +
-          ", rank " + stat.rank + " of " + MODELS.length;
-        cell.setAttribute("aria-label", cell.title);
-        cell.addEventListener("click", function () {
-          state.selected = model.name;
-          state.sort = { type: "metric", key: key };
-          render();
-        });
-        td.appendChild(cell);
-        tr.appendChild(td);
-      });
-
-      var td2 = el("td", "cell");
-      var sc = el("div", "scorecell", scoreOf(model, weights).toFixed(2));
-      if (model.name === top) sc.className += " best";
-      td2.appendChild(sc);
-      tr.appendChild(td2);
-      body.appendChild(tr);
-    });
-  }
-
-  function renderStrip() {
-    var strip = document.getElementById("strip");
-    strip.innerHTML = "";
-    METRICS.forEach(function (metric) {
-      var tops = bestSet(metric);
-      var best = tops[0];
-      var btn = el("button", "win");
-      btn.type = "button";
-      if (state.sort.type === "metric" && state.sort.key === metric.key) btn.className += " on";
-      btn.appendChild(el("span", null, metric.label + " "));
-      btn.appendChild(el("b", null, best.short + (tops.length > 1 ? " \u00d7" + tops.length : "")));
-      btn.title = "Best " + metric.label + ": " + tops.map(function (m) { return m.name; }).join(", ") +
-        " at " + best.norm[metric.key].toFixed(3);
-      btn.addEventListener("click", function () {
-        state.selected = best.name;
-        state.sort = { type: "metric", key: metric.key };
-        render();
-      });
-      strip.appendChild(btn);
-    });
-  }
-
-  function renderSchemes() {
-    var box = document.getElementById("schemes");
-    box.innerHTML = "";
-    SCHEMES.forEach(function (scheme) {
-      var winner = null;
-      var best = -Infinity;
-      MODELS.forEach(function (m) {
-        var s = scoreOf(m, scheme.weights);
-        if (s > best) { best = s; winner = m; }
-      });
-      var row = el("button", "scheme");
-      row.type = "button";
-      if (!state.custom && state.scheme === scheme.name) row.className += " on";
-      row.appendChild(el("span", "scheme-name", scheme.label));
-      row.appendChild(el("span", "scheme-win", winner.short));
-      row.appendChild(el("span", "scheme-score", best.toFixed(3)));
-      row.title = scheme.label + ": " + winner.name + " at " + best.toFixed(4);
-      row.addEventListener("click", function () {
-        state.scheme = scheme.name;
-        state.custom = false;
-        state.weights = Object.assign({}, scheme.weights);
-        render();
-      });
-      box.appendChild(row);
-    });
-    document.getElementById("scheme-badge").textContent = activeLabel();
-  }
-
-  function percentWeights() {
-    var weights = currentWeights();
-    var mass = 0;
-    var out = {};
-    METRICS.forEach(function (m) { mass += weights[m.key] || 0; });
-    METRICS.forEach(function (m) {
-      out[m.key] = mass > 0 ? ((weights[m.key] || 0) / mass) * 100 : 100 / METRICS.length;
-    });
-    return out;
-  }
-
-  function syncWeights(exceptKey) {
-    var pct = percentWeights();
-    var inputs = document.querySelectorAll("#wrows input[type=range]");
-    var values = document.querySelectorAll("#wrows .wval");
-    METRICS.forEach(function (metric, index) {
-      if (!inputs[index] || !values[index]) return;
-      values[index].textContent = Math.round(pct[metric.key]) + "%";
-      if (metric.key !== exceptKey) inputs[index].value = String(Math.round(pct[metric.key]));
-    });
-  }
-
-  function renderWeights() {
-    var box = document.getElementById("wrows");
-    box.innerHTML = "";
-    var pct = percentWeights();
-    METRICS.forEach(function (metric) {
-      var row = el("div", "wrow");
-      row.appendChild(el("span", "wlabel", metric.label));
-      var input = document.createElement("input");
-      input.type = "range";
-      input.min = "0";
-      input.max = "100";
-      input.step = "1";
-      input.value = String(Math.round(pct[metric.key]));
-      input.setAttribute("aria-label", metric.label + " weight");
-      input.addEventListener("input", function () {
-        var target = Number(input.value);
-        var rest = 100 - target;
-        var others = 0;
-        METRICS.forEach(function (m) { if (m.key !== metric.key) others += pct[m.key]; });
-        var next = {};
-        METRICS.forEach(function (m) {
-          if (m.key === metric.key) {
-            next[m.key] = target;
-          } else if (others > 0) {
-            next[m.key] = (pct[m.key] / others) * rest;
-          } else {
-            next[m.key] = rest / (METRICS.length - 1);
-          }
-        });
-        state.weights = next;
-        state.custom = true;
-        state.scheme = "";
-        syncWeights(metric.key);
-        render({ keepWeights: true });
-      });
-      row.appendChild(input);
-      row.appendChild(el("span", "wval", Math.round(pct[metric.key]) + "%"));
-      box.appendChild(row);
-    });
-  }
-
-  function renderMatrixMeta() {
-    var label = "combined score (" + activeLabel() + ")";
-    if (state.sort.type === "metric") {
-      METRICS.forEach(function (m) { if (m.key === state.sort.key) label = m.label; });
-    }
-    document.getElementById("sort-label").textContent = label;
-    var refs = METRICS.map(function (m) { return fmt(m.reference); });
-    document.getElementById("ref-count").textContent = refs.join(" / ");
-  }
-
-  function renderRanking() {
-    var box = document.getElementById("ranktable");
-    box.innerHTML = "";
-    var rows = ranked();
-    var top = rows[0].score;
-    var best = rows[0].score;
-    rows.forEach(function (row, i) {
-      var btn = el("button", "rrow");
-      btn.type = "button";
-      if (row.model.name === state.selected) btn.className += " on";
-      if (i === 0) btn.className += " top";
-      btn.appendChild(el("span", "rnum", String(i + 1).padStart(2, "0")));
-      var body = el("span", "rbody");
-      var name = el("span", "rname");
-      name.appendChild(el("span", null, row.model.short));
-      name.appendChild(el("small", null, columnsWon(row.model) + "/" + METRICS.length));
-      body.appendChild(name);
-      var bar = el("span", "rbar");
-      var fill = el("i");
-      var width = best > 0 ? Math.max(2, Math.min(100, (row.score / best) * 100)) : 2;
-      fill.style.width = width + "%";
-      bar.appendChild(fill);
-      body.appendChild(bar);
-      btn.appendChild(body);
-      btn.appendChild(el("span", "rscore", row.score.toFixed(3)));
-      btn.title = row.model.name + ": " + row.score.toFixed(4) + " under " + activeLabel() +
-        "; best scheme " + bestSchemeOf(row.model) + "; best in " + columnsWon(row.model) + " of " + METRICS.length + " metrics";
-      btn.addEventListener("click", function () {
-        state.selected = row.model.name;
-        render();
-      });
-      box.appendChild(btn);
-    });
-    document.getElementById("rank-badge").textContent = activeLabel();
-    document.getElementById("rank-sub").textContent =
-      "Combined score under " + activeLabel().toLowerCase() + "; bars are relative to the leader.";
-  }
-
-  function renderDetail() {
-    var box = document.getElementById("detail");
-    var model = BY_NAME[state.selected] || MODELS[0];
-    box.innerHTML = "";
-    var head = el("div", "dhead");
-    var left = el("div");
-    left.appendChild(el("div", "dname", model.name));
-    var meta = el("div", "dmeta", "mean " + model.mean.toFixed(3) + " \u00b7 best " + model.best.toFixed(3));
-    left.appendChild(meta);
-    head.appendChild(left);
-    head.appendChild(el("span", "badge", "#" + MEAN_RANK[model.name] + " by mean"));
-    box.appendChild(head);
-
-    METRICS.forEach(function (metric) {
-      var key = metric.key;
-      var n = model.norm[key];
-      var row = el("div", "drow");
-      row.appendChild(el("span", "dlabel", metric.label));
-      var bar = el("div", "dbar");
-      var fill = el("i");
-      fill.style.width = Math.max(1, Math.min(100, n * 100)) + "%";
-      bar.appendChild(fill);
-      var ref = el("em");
-      ref.style.left = "100%";
-      bar.appendChild(ref);
-      row.appendChild(bar);
-      var value = el("span", "dval");
-      value.appendChild(el("b", null, n.toFixed(2)));
-      value.appendChild(el("em", null, fmt(model.raw[key])));
-      row.appendChild(value);
-      row.title = metric.label + ": raw " + fmt(model.raw[key]) + " -> normalised " + n.toFixed(3) +
-        " against reference " + fmt(metric.reference);
-      box.appendChild(row);
-    });
-
-    var foot = el("div", "dfoot");
-    foot.innerHTML = "rank " + MEAN_RANK[model.name] + " by mean \u00b7 best in " + columnsWon(model) + " of " + METRICS.length + " columns<br>score " + scoreOf(model, currentWeights()).toFixed(4) + " under " + activeLabel().toLowerCase();
-    box.appendChild(foot);
-  }
-
-  function render(options) {
-    var keepWeights = options && options.keepWeights;
-    renderHead();
-    renderBody();
-    renderStrip();
-    renderSchemes();
-    if (!keepWeights) renderWeights();
-    renderMatrixMeta();
-    renderRanking();
-    renderDetail();
-  }
-
-  document.getElementById("reset").addEventListener("click", function () {
-    state.weights = Object.assign({}, balanced);
-    state.custom = false;
-    state.scheme = "Balanced";
-    render();
-  });
-
-  document.getElementById("download").addEventListener("click", function () {
-    var payload = JSON.stringify(DATA, null, 2);
-    var blob = new Blob([payload], { type: "application/json" });
-    var url = URL.createObjectURL(blob);
-    var a = document.createElement("a");
-    a.href = url;
-    a.download = "lono-model-selection.json";
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-  });
-
-  document.getElementById("foot-left").textContent =
-    "MetricsOptimizer \u00b7 " + DATA.library_version + " \u00b7 generated " + DATA.generated_at + " UTC";
-  document.getElementById("foot-right").textContent =
-    "12 regressors \u00b7 7 metrics \u00b7 6 schemes \u00b7 " + DATA.dataset.test + " holdout rows";
-
-  renderFacts();
-  renderRamp();
-  render();
-})();
+chips();
+renderArena();
+sliders();
+schemeCards();
+sections();
+method();
+colophon();
 </script>
 </body>
 </html>
