@@ -45,7 +45,7 @@ jobs:
       - name: Build the model-selection dashboard
         run: |
           mkdir -p _site
-          python docs/build_model_dashboard.py --output _site/index.html
+          python docs/build_model_dashboard.py --out _site/index.html
       - name: Build the metric-registry data
         run: python docs/export_dashboard_data.py --output _site/dashboard-data.json
       - name: Assemble the registry explorer
