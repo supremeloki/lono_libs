@@ -9,6 +9,7 @@ should not land silently.
 from __future__ import annotations
 
 import importlib.util
+import sys
 from pathlib import Path
 
 import pytest
@@ -20,6 +21,8 @@ def _load(name: str):
     spec = importlib.util.spec_from_file_location(f"arena_{name}", ARENA / f"{name}.py")
     assert spec and spec.loader
     module = importlib.util.module_from_spec(spec)
+    # dataclasses resolve their own module through sys.modules during exec_module
+    sys.modules[spec.name] = module
     spec.loader.exec_module(module)
     return module
 
