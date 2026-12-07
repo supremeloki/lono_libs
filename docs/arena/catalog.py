@@ -20,11 +20,18 @@ Every entry has one of three states:
 from __future__ import annotations
 
 import json
+import sys
 from pathlib import Path
 from typing import Any, Dict, List
 
 HERE = Path(__file__).resolve().parent
 CATALOG_PATH = HERE / "catalog.json"
+
+# ``catalogue_with_states`` needs the sibling ``impl`` module, and the harness is
+# run both as a script (where this folder is already importable) and from the
+# repository root (where it is not).
+if str(HERE) not in sys.path:
+    sys.path.insert(0, str(HERE))
 
 # Categories whose members do not fit "one numeric table, one target column".
 CATEGORY_REASON = {

@@ -9,9 +9,10 @@
   <a href="https://supremeloki.github.io/lono_libs/arena/"><img src="docs/dashboard.png" width="1160" alt="The LONO arena: one thousand configurations on one table, the notebook's twenty metrics side by side, the winner chosen by distance to the target"></a>
 </p>
 
-**[Open the arena](https://supremeloki.github.io/lono_libs/arena/)** — one thousand
-fitted configurations on one table, scored on all twenty columns the notebook
-computes (its sixteen metric sections plus RMSE, MedAE, explained variance and
+**[Open the arena](https://supremeloki.github.io/lono_libs/arena/)** (mirror:
+[lono-arena.vercel.app](https://lono-arena.vercel.app/)) — one thousand fitted
+configurations on one table, scored on twenty columns: the notebook's sixteen
+metric sections plus four the page adds (RMSE, MedAE, explained variance,
 specificity). Every column keeps the notebook's own rule: the winner is the model
 closest to the target, never the largest number. The `All Combination` weights
 are reproduced in the *leaders* tab. The
