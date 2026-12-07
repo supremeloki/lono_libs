@@ -47,3 +47,34 @@ class TestSkewness(unittest.TestCase):
             self.metric.calculate_from_proba(
                 np.array([0.5, 1.5]), np.array([[0.1, 0.9], [0.8, 0.2]])
             )
+
+    def test_matches_the_notebook_section_6_formula(self):
+        """Cell 18 scores ``skew(y_true - y_pred)``; scipy is the reference."""
+        from scipy.stats import skew
+
+        rng = np.random.default_rng(7)
+        y_true = rng.normal(size=500)
+        y_pred = y_true + rng.normal(0.0, 0.4, 500)
+
+        self.assertAlmostEqual(
+            self.metric.calculate(y_true, y_pred), skew(y_true - y_pred), places=12
+        )
+
+    def test_is_the_exact_negative_of_the_section_17_formula(self):
+        """Cell 40-46 scores ``skew(y_pred - y_true)``; the two must mirror."""
+        from scipy.stats import skew
+
+        from lono_libs.optimizer import MetricsOptimizer
+
+        rng = np.random.default_rng(11)
+        y_true = rng.normal(size=500)
+        y_pred = y_true + rng.normal(0.0, 0.4, 500)
+        section_17 = skew(y_pred - y_true)
+        arena = MetricsOptimizer().calculate_metrics(y_true, y_pred)["Skewness"]
+
+        self.assertAlmostEqual(self.metric.calculate(y_true, y_pred), -section_17, places=12)
+        self.assertAlmostEqual(arena, section_17, places=12)
+        # |score - 0| is what the notebook ranks on, so the winner is the same.
+        self.assertAlmostEqual(
+            abs(self.metric.calculate(y_true, y_pred)), abs(section_17), places=12
+        )

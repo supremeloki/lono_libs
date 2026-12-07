@@ -1,0 +1,5002 @@
+[
+{
+"n": 1,
+"name": "Ordinary Least Squares",
+"category": "Regression"
+},
+{
+"n": 2,
+"name": "Weighted Least Squares",
+"category": "Regression"
+},
+{
+"n": 3,
+"name": "Generalized Least Squares",
+"category": "Regression"
+},
+{
+"n": 4,
+"name": "Total Least Squares",
+"category": "Regression"
+},
+{
+"n": 5,
+"name": "Ridge Regression",
+"category": "Regression"
+},
+{
+"n": 6,
+"name": "Lasso",
+"category": "Regression"
+},
+{
+"n": 7,
+"name": "Elastic Net",
+"category": "Regression"
+},
+{
+"n": 8,
+"name": "Adaptive Lasso",
+"category": "Regression"
+},
+{
+"n": 9,
+"name": "Group Lasso",
+"category": "Regression"
+},
+{
+"n": 10,
+"name": "Fused Lasso",
+"category": "Regression"
+},
+{
+"n": 11,
+"name": "Least Angle Regression",
+"category": "Regression"
+},
+{
+"n": 12,
+"name": "Orthogonal Matching Pursuit",
+"category": "Regression"
+},
+{
+"n": 13,
+"name": "Bayesian Ridge Regression",
+"category": "Regression"
+},
+{
+"n": 14,
+"name": "Automatic Relevance Determination",
+"category": "Regression"
+},
+{
+"n": 15,
+"name": "Huber Regression",
+"category": "Regression"
+},
+{
+"n": 16,
+"name": "RANSAC",
+"category": "Regression"
+},
+{
+"n": 17,
+"name": "Theil-Sen Estimator",
+"category": "Regression"
+},
+{
+"n": 18,
+"name": "Least Absolute Deviations",
+"category": "Regression"
+},
+{
+"n": 19,
+"name": "Least Median of Squares",
+"category": "Regression"
+},
+{
+"n": 20,
+"name": "Least Trimmed Squares",
+"category": "Regression"
+},
+{
+"n": 21,
+"name": "MM-Estimator",
+"category": "Regression"
+},
+{
+"n": 22,
+"name": "S-Estimator",
+"category": "Regression"
+},
+{
+"n": 23,
+"name": "Quantile Regression",
+"category": "Regression"
+},
+{
+"n": 24,
+"name": "Expectile Regression",
+"category": "Regression"
+},
+{
+"n": 25,
+"name": "Isotonic Regression",
+"category": "Regression"
+},
+{
+"n": 26,
+"name": "Polynomial Regression",
+"category": "Regression"
+},
+{
+"n": 27,
+"name": "Stepwise Regression",
+"category": "Regression"
+},
+{
+"n": 28,
+"name": "Principal Component Regression",
+"category": "Regression"
+},
+{
+"n": 29,
+"name": "Partial Least Squares",
+"category": "Regression"
+},
+{
+"n": 30,
+"name": "Poisson Regression",
+"category": "Regression"
+},
+{
+"n": 31,
+"name": "Negative Binomial Regression",
+"category": "Regression"
+},
+{
+"n": 32,
+"name": "Gamma Regression",
+"category": "Regression"
+},
+{
+"n": 33,
+"name": "Tweedie Regression",
+"category": "Regression"
+},
+{
+"n": 34,
+"name": "Beta Regression",
+"category": "Regression"
+},
+{
+"n": 35,
+"name": "Tobit Regression",
+"category": "Regression"
+},
+{
+"n": 36,
+"name": "Cox Proportional Hazards",
+"category": "Regression"
+},
+{
+"n": 37,
+"name": "Accelerated Failure Time",
+"category": "Regression"
+},
+{
+"n": 38,
+"name": "Generalized Linear Model",
+"category": "Regression"
+},
+{
+"n": 39,
+"name": "Generalized Additive Model",
+"category": "Regression"
+},
+{
+"n": 40,
+"name": "MARS",
+"category": "Regression"
+},
+{
+"n": 41,
+"name": "LOESS",
+"category": "Regression"
+},
+{
+"n": 42,
+"name": "Nadaraya-Watson Estimator",
+"category": "Regression"
+},
+{
+"n": 43,
+"name": "Smoothing Splines",
+"category": "Regression"
+},
+{
+"n": 44,
+"name": "P-Splines",
+"category": "Regression"
+},
+{
+"n": 45,
+"name": "Gaussian Process Regression",
+"category": "Regression"
+},
+{
+"n": 46,
+"name": "Support Vector Regression",
+"category": "Regression"
+},
+{
+"n": 47,
+"name": "Kernel Ridge Regression",
+"category": "Regression"
+},
+{
+"n": 48,
+"name": "Relevance Vector Machine",
+"category": "Regression"
+},
+{
+"n": 49,
+"name": "Deming Regression",
+"category": "Regression"
+},
+{
+"n": 50,
+"name": "SCAD",
+"category": "Regression"
+},
+{
+"n": 51,
+"name": "Minimax Concave Penalty",
+"category": "Regression"
+},
+{
+"n": 52,
+"name": "Dantzig Selector",
+"category": "Regression"
+},
+{
+"n": 53,
+"name": "SLOPE",
+"category": "Regression"
+},
+{
+"n": 54,
+"name": "BART",
+"category": "Regression"
+},
+{
+"n": 55,
+"name": "Projection Pursuit Regression",
+"category": "Regression"
+},
+{
+"n": 56,
+"name": "Mixed-Effects Model",
+"category": "Regression"
+},
+{
+"n": 57,
+"name": "Generalized Estimating Equations",
+"category": "Regression"
+},
+{
+"n": 58,
+"name": "Dirichlet Regression",
+"category": "Regression"
+},
+{
+"n": 59,
+"name": "Zero-Inflated Regression",
+"category": "Regression"
+},
+{
+"n": 60,
+"name": "Hurdle Model",
+"category": "Regression"
+},
+{
+"n": 61,
+"name": "M5 Model Tree",
+"category": "Regression"
+},
+{
+"n": 62,
+"name": "Cubist",
+"category": "Regression"
+},
+{
+"n": 63,
+"name": "Symbolic Regression",
+"category": "Regression"
+},
+{
+"n": 64,
+"name": "Explainable Boosting Machine",
+"category": "Regression"
+},
+{
+"n": 65,
+"name": "GAMLSS",
+"category": "Regression"
+},
+{
+"n": 66,
+"name": "Horseshoe Regression",
+"category": "Regression"
+},
+{
+"n": 67,
+"name": "Spike-and-Slab Regression",
+"category": "Regression"
+},
+{
+"n": 68,
+"name": "Passing-Bablok Regression",
+"category": "Regression"
+},
+{
+"n": 69,
+"name": "Segmented Regression",
+"category": "Regression"
+},
+{
+"n": 70,
+"name": "Liu Estimator",
+"category": "Regression"
+},
+{
+"n": 71,
+"name": "Logistic Regression",
+"category": "Classification"
+},
+{
+"n": 72,
+"name": "Probit Model",
+"category": "Classification"
+},
+{
+"n": 73,
+"name": "Perceptron",
+"category": "Classification"
+},
+{
+"n": 74,
+"name": "Voted Perceptron",
+"category": "Classification"
+},
+{
+"n": 75,
+"name": "Passive-Aggressive",
+"category": "Classification"
+},
+{
+"n": 76,
+"name": "Support Vector Machine",
+"category": "Classification"
+},
+{
+"n": 77,
+"name": "Least-Squares SVM",
+"category": "Classification"
+},
+{
+"n": 78,
+"name": "Nu-SVM",
+"category": "Classification"
+},
+{
+"n": 79,
+"name": "k-Nearest Neighbors",
+"category": "Classification"
+},
+{
+"n": 80,
+"name": "Radius Neighbors",
+"category": "Classification"
+},
+{
+"n": 81,
+"name": "Nearest Centroid",
+"category": "Classification"
+},
+{
+"n": 82,
+"name": "Gaussian Naive Bayes",
+"category": "Classification"
+},
+{
+"n": 83,
+"name": "Multinomial Naive Bayes",
+"category": "Classification"
+},
+{
+"n": 84,
+"name": "Bernoulli Naive Bayes",
+"category": "Classification"
+},
+{
+"n": 85,
+"name": "Complement Naive Bayes",
+"category": "Classification"
+},
+{
+"n": 86,
+"name": "Categorical Naive Bayes",
+"category": "Classification"
+},
+{
+"n": 87,
+"name": "Tree-Augmented Naive Bayes",
+"category": "Classification"
+},
+{
+"n": 88,
+"name": "Averaged One-Dependence Estimators",
+"category": "Classification"
+},
+{
+"n": 89,
+"name": "Linear Discriminant Analysis",
+"category": "Classification"
+},
+{
+"n": 90,
+"name": "Quadratic Discriminant Analysis",
+"category": "Classification"
+},
+{
+"n": 91,
+"name": "Regularized Discriminant Analysis",
+"category": "Classification"
+},
+{
+"n": 92,
+"name": "Mixture Discriminant Analysis",
+"category": "Classification"
+},
+{
+"n": 93,
+"name": "Flexible Discriminant Analysis",
+"category": "Classification"
+},
+{
+"n": 94,
+"name": "ID3",
+"category": "Classification"
+},
+{
+"n": 95,
+"name": "C4.5",
+"category": "Classification"
+},
+{
+"n": 96,
+"name": "C5.0",
+"category": "Classification"
+},
+{
+"n": 97,
+"name": "CART",
+"category": "Classification"
+},
+{
+"n": 98,
+"name": "CHAID",
+"category": "Classification"
+},
+{
+"n": 99,
+"name": "QUEST",
+"category": "Classification"
+},
+{
+"n": 100,
+"name": "Conditional Inference Tree",
+"category": "Classification"
+},
+{
+"n": 101,
+"name": "Oblique Decision Tree",
+"category": "Classification"
+},
+{
+"n": 102,
+"name": "Hoeffding Tree",
+"category": "Classification"
+},
+{
+"n": 103,
+"name": "Decision Stump",
+"category": "Classification"
+},
+{
+"n": 104,
+"name": "OneR",
+"category": "Classification"
+},
+{
+"n": 105,
+"name": "ZeroR",
+"category": "Classification"
+},
+{
+"n": 106,
+"name": "RIPPER",
+"category": "Classification"
+},
+{
+"n": 107,
+"name": "PART",
+"category": "Classification"
+},
+{
+"n": 108,
+"name": "CN2",
+"category": "Classification"
+},
+{
+"n": 109,
+"name": "Learning Vector Quantization",
+"category": "Classification"
+},
+{
+"n": 110,
+"name": "ALMA",
+"category": "Classification"
+},
+{
+"n": 111,
+"name": "Winnow",
+"category": "Classification"
+},
+{
+"n": 112,
+"name": "Pegasos",
+"category": "Classification"
+},
+{
+"n": 113,
+"name": "Label Propagation",
+"category": "Classification"
+},
+{
+"n": 114,
+"name": "Label Spreading",
+"category": "Classification"
+},
+{
+"n": 115,
+"name": "Self-Training",
+"category": "Classification"
+},
+{
+"n": 116,
+"name": "Co-Training",
+"category": "Classification"
+},
+{
+"n": 117,
+"name": "Tri-Training",
+"category": "Classification"
+},
+{
+"n": 118,
+"name": "Rocchio Classifier",
+"category": "Classification"
+},
+{
+"n": 119,
+"name": "Binary Relevance",
+"category": "Classification"
+},
+{
+"n": 120,
+"name": "Classifier Chains",
+"category": "Classification"
+},
+{
+"n": 121,
+"name": "Label Powerset",
+"category": "Classification"
+},
+{
+"n": 122,
+"name": "RAkEL",
+"category": "Classification"
+},
+{
+"n": 123,
+"name": "ML-kNN",
+"category": "Classification"
+},
+{
+"n": 124,
+"name": "Error-Correcting Output Codes",
+"category": "Classification"
+},
+{
+"n": 125,
+"name": "One-vs-Rest",
+"category": "Classification"
+},
+{
+"n": 126,
+"name": "One-vs-One",
+"category": "Classification"
+},
+{
+"n": 127,
+"name": "TabPFN",
+"category": "Classification"
+},
+{
+"n": 128,
+"name": "TabNet",
+"category": "Classification"
+},
+{
+"n": 129,
+"name": "TabTransformer",
+"category": "Classification"
+},
+{
+"n": 130,
+"name": "FT-Transformer",
+"category": "Classification"
+},
+{
+"n": 131,
+"name": "SAINT",
+"category": "Classification"
+},
+{
+"n": 132,
+"name": "NODE",
+"category": "Classification"
+},
+{
+"n": 133,
+"name": "TabICL",
+"category": "Classification"
+},
+{
+"n": 134,
+"name": "TabDPT",
+"category": "Classification"
+},
+{
+"n": 135,
+"name": "Mitra",
+"category": "Classification"
+},
+{
+"n": 136,
+"name": "TabM",
+"category": "Classification"
+},
+{
+"n": 137,
+"name": "RealMLP",
+"category": "Classification"
+},
+{
+"n": 138,
+"name": "ROCKET",
+"category": "Classification"
+},
+{
+"n": 139,
+"name": "MiniRocket",
+"category": "Classification"
+},
+{
+"n": 140,
+"name": "HIVE-COTE",
+"category": "Classification"
+},
+{
+"n": 141,
+"name": "InceptionTime",
+"category": "Classification"
+},
+{
+"n": 142,
+"name": "Shapelet Transform",
+"category": "Classification"
+},
+{
+"n": 143,
+"name": "BOSS Ensemble",
+"category": "Classification"
+},
+{
+"n": 144,
+"name": "Time Series Forest",
+"category": "Classification"
+},
+{
+"n": 145,
+"name": "Proximity Forest",
+"category": "Classification"
+},
+{
+"n": 146,
+"name": "Random Forest",
+"category": "Ensemble Methods"
+},
+{
+"n": 147,
+"name": "Extremely Randomized Trees",
+"category": "Ensemble Methods"
+},
+{
+"n": 148,
+"name": "Rotation Forest",
+"category": "Ensemble Methods"
+},
+{
+"n": 149,
+"name": "Bagging",
+"category": "Ensemble Methods"
+},
+{
+"n": 150,
+"name": "Pasting",
+"category": "Ensemble Methods"
+},
+{
+"n": 151,
+"name": "Random Subspace Method",
+"category": "Ensemble Methods"
+},
+{
+"n": 152,
+"name": "Random Patches",
+"category": "Ensemble Methods"
+},
+{
+"n": 153,
+"name": "AdaBoost",
+"category": "Ensemble Methods"
+},
+{
+"n": 154,
+"name": "LogitBoost",
+"category": "Ensemble Methods"
+},
+{
+"n": 155,
+"name": "BrownBoost",
+"category": "Ensemble Methods"
+},
+{
+"n": 156,
+"name": "LPBoost",
+"category": "Ensemble Methods"
+},
+{
+"n": 157,
+"name": "TotalBoost",
+"category": "Ensemble Methods"
+},
+{
+"n": 158,
+"name": "MadaBoost",
+"category": "Ensemble Methods"
+},
+{
+"n": 159,
+"name": "RUSBoost",
+"category": "Ensemble Methods"
+},
+{
+"n": 160,
+"name": "SMOTEBoost",
+"category": "Ensemble Methods"
+},
+{
+"n": 161,
+"name": "Gradient Boosting Machine",
+"category": "Ensemble Methods"
+},
+{
+"n": 162,
+"name": "Stochastic Gradient Boosting",
+"category": "Ensemble Methods"
+},
+{
+"n": 163,
+"name": "XGBoost",
+"category": "Ensemble Methods"
+},
+{
+"n": 164,
+"name": "LightGBM",
+"category": "Ensemble Methods"
+},
+{
+"n": 165,
+"name": "CatBoost",
+"category": "Ensemble Methods"
+},
+{
+"n": 166,
+"name": "HistGradientBoosting",
+"category": "Ensemble Methods"
+},
+{
+"n": 167,
+"name": "NGBoost",
+"category": "Ensemble Methods"
+},
+{
+"n": 168,
+"name": "DART",
+"category": "Ensemble Methods"
+},
+{
+"n": 169,
+"name": "Stacking",
+"category": "Ensemble Methods"
+},
+{
+"n": 170,
+"name": "Blending",
+"category": "Ensemble Methods"
+},
+{
+"n": 171,
+"name": "Soft Voting",
+"category": "Ensemble Methods"
+},
+{
+"n": 172,
+"name": "Super Learner",
+"category": "Ensemble Methods"
+},
+{
+"n": 173,
+"name": "Bayesian Model Averaging",
+"category": "Ensemble Methods"
+},
+{
+"n": 174,
+"name": "Cascade Generalization",
+"category": "Ensemble Methods"
+},
+{
+"n": 175,
+"name": "Deep Forest",
+"category": "Ensemble Methods"
+},
+{
+"n": 176,
+"name": "Mixture of Experts",
+"category": "Ensemble Methods"
+},
+{
+"n": 177,
+"name": "Snapshot Ensembles",
+"category": "Ensemble Methods"
+},
+{
+"n": 178,
+"name": "Fast Geometric Ensembling",
+"category": "Ensemble Methods"
+},
+{
+"n": 179,
+"name": "Stochastic Weight Averaging",
+"category": "Ensemble Methods"
+},
+{
+"n": 180,
+"name": "Deep Ensembles",
+"category": "Ensemble Methods"
+},
+{
+"n": 181,
+"name": "MultiBoosting",
+"category": "Ensemble Methods"
+},
+{
+"n": 182,
+"name": "Wagging",
+"category": "Ensemble Methods"
+},
+{
+"n": 183,
+"name": "GentleBoost",
+"category": "Ensemble Methods"
+},
+{
+"n": 184,
+"name": "Balanced Random Forest",
+"category": "Ensemble Methods"
+},
+{
+"n": 185,
+"name": "EasyEnsemble",
+"category": "Ensemble Methods"
+},
+{
+"n": 186,
+"name": "Quantile Regression Forest",
+"category": "Ensemble Methods"
+},
+{
+"n": 187,
+"name": "Causal Forest",
+"category": "Ensemble Methods"
+},
+{
+"n": 188,
+"name": "Random Survival Forest",
+"category": "Ensemble Methods"
+},
+{
+"n": 189,
+"name": "Mondrian Forest",
+"category": "Ensemble Methods"
+},
+{
+"n": 190,
+"name": "Adaptive Random Forest",
+"category": "Ensemble Methods"
+},
+{
+"n": 191,
+"name": "Oblique Random Forest",
+"category": "Ensemble Methods"
+},
+{
+"n": 192,
+"name": "RuleFit",
+"category": "Ensemble Methods"
+},
+{
+"n": 193,
+"name": "Caruana Ensemble Selection",
+"category": "Ensemble Methods"
+},
+{
+"n": 194,
+"name": "k-Means",
+"category": "Clustering"
+},
+{
+"n": 195,
+"name": "k-Means++",
+"category": "Clustering"
+},
+{
+"n": 196,
+"name": "Mini-Batch k-Means",
+"category": "Clustering"
+},
+{
+"n": 197,
+"name": "Bisecting k-Means",
+"category": "Clustering"
+},
+{
+"n": 198,
+"name": "k-Medoids",
+"category": "Clustering"
+},
+{
+"n": 199,
+"name": "k-Medians",
+"category": "Clustering"
+},
+{
+"n": 200,
+"name": "k-Modes",
+"category": "Clustering"
+},
+{
+"n": 201,
+"name": "k-Prototypes",
+"category": "Clustering"
+},
+{
+"n": 202,
+"name": "CLARA",
+"category": "Clustering"
+},
+{
+"n": 203,
+"name": "CLARANS",
+"category": "Clustering"
+},
+{
+"n": 204,
+"name": "Fuzzy C-Means",
+"category": "Clustering"
+},
+{
+"n": 205,
+"name": "Possibilistic C-Means",
+"category": "Clustering"
+},
+{
+"n": 206,
+"name": "Gustafson-Kessel",
+"category": "Clustering"
+},
+{
+"n": 207,
+"name": "DBSCAN",
+"category": "Clustering"
+},
+{
+"n": 208,
+"name": "HDBSCAN",
+"category": "Clustering"
+},
+{
+"n": 209,
+"name": "OPTICS",
+"category": "Clustering"
+},
+{
+"n": 210,
+"name": "DENCLUE",
+"category": "Clustering"
+},
+{
+"n": 211,
+"name": "Mean Shift",
+"category": "Clustering"
+},
+{
+"n": 212,
+"name": "Affinity Propagation",
+"category": "Clustering"
+},
+{
+"n": 213,
+"name": "Spectral Clustering",
+"category": "Clustering"
+},
+{
+"n": 214,
+"name": "Agglomerative Clustering",
+"category": "Clustering"
+},
+{
+"n": 215,
+"name": "DIANA",
+"category": "Clustering"
+},
+{
+"n": 216,
+"name": "BIRCH",
+"category": "Clustering"
+},
+{
+"n": 217,
+"name": "CURE",
+"category": "Clustering"
+},
+{
+"n": 218,
+"name": "ROCK",
+"category": "Clustering"
+},
+{
+"n": 219,
+"name": "Chameleon",
+"category": "Clustering"
+},
+{
+"n": 220,
+"name": "Gaussian Mixture Model",
+"category": "Clustering"
+},
+{
+"n": 221,
+"name": "Dirichlet Process Mixture",
+"category": "Clustering"
+},
+{
+"n": 222,
+"name": "STING",
+"category": "Clustering"
+},
+{
+"n": 223,
+"name": "CLIQUE",
+"category": "Clustering"
+},
+{
+"n": 224,
+"name": "WaveCluster",
+"category": "Clustering"
+},
+{
+"n": 225,
+"name": "SUBCLU",
+"category": "Clustering"
+},
+{
+"n": 226,
+"name": "PROCLUS",
+"category": "Clustering"
+},
+{
+"n": 227,
+"name": "ORCLUS",
+"category": "Clustering"
+},
+{
+"n": 228,
+"name": "Self-Organizing Map",
+"category": "Clustering"
+},
+{
+"n": 229,
+"name": "Neural Gas",
+"category": "Clustering"
+},
+{
+"n": 230,
+"name": "Growing Neural Gas",
+"category": "Clustering"
+},
+{
+"n": 231,
+"name": "Louvain",
+"category": "Clustering"
+},
+{
+"n": 232,
+"name": "Leiden",
+"category": "Clustering"
+},
+{
+"n": 233,
+"name": "Girvan-Newman",
+"category": "Clustering"
+},
+{
+"n": 234,
+"name": "Infomap",
+"category": "Clustering"
+},
+{
+"n": 235,
+"name": "Walktrap",
+"category": "Clustering"
+},
+{
+"n": 236,
+"name": "Markov Clustering",
+"category": "Clustering"
+},
+{
+"n": 237,
+"name": "Density Peaks Clustering",
+"category": "Clustering"
+},
+{
+"n": 238,
+"name": "Canopy Clustering",
+"category": "Clustering"
+},
+{
+"n": 239,
+"name": "Leader Algorithm",
+"category": "Clustering"
+},
+{
+"n": 240,
+"name": "CluStream",
+"category": "Clustering"
+},
+{
+"n": 241,
+"name": "DenStream",
+"category": "Clustering"
+},
+{
+"n": 242,
+"name": "StreamKM++",
+"category": "Clustering"
+},
+{
+"n": 243,
+"name": "COBWEB",
+"category": "Clustering"
+},
+{
+"n": 244,
+"name": "Biclustering by Cheng-Church",
+"category": "Clustering"
+},
+{
+"n": 245,
+"name": "Spectral Co-Clustering",
+"category": "Clustering"
+},
+{
+"n": 246,
+"name": "Information Bottleneck",
+"category": "Clustering"
+},
+{
+"n": 247,
+"name": "X-Means",
+"category": "Clustering"
+},
+{
+"n": 248,
+"name": "G-Means",
+"category": "Clustering"
+},
+{
+"n": 249,
+"name": "Deep Embedded Clustering",
+"category": "Clustering"
+},
+{
+"n": 250,
+"name": "SCAN",
+"category": "Clustering"
+},
+{
+"n": 251,
+"name": "Kernel k-Means",
+"category": "Clustering"
+},
+{
+"n": 252,
+"name": "Subtractive Clustering",
+"category": "Clustering"
+},
+{
+"n": 253,
+"name": "Clauset-Newman-Moore",
+"category": "Clustering"
+},
+{
+"n": 254,
+"name": "PCA",
+"category": "Dimensionality Reduction and Feature Selection"
+},
+{
+"n": 255,
+"name": "Kernel PCA",
+"category": "Dimensionality Reduction and Feature Selection"
+},
+{
+"n": 256,
+"name": "Sparse PCA",
+"category": "Dimensionality Reduction and Feature Selection"
+},
+{
+"n": 257,
+"name": "Incremental PCA",
+"category": "Dimensionality Reduction and Feature Selection"
+},
+{
+"n": 258,
+"name": "Probabilistic PCA",
+"category": "Dimensionality Reduction and Feature Selection"
+},
+{
+"n": 259,
+"name": "Robust PCA",
+"category": "Dimensionality Reduction and Feature Selection"
+},
+{
+"n": 260,
+"name": "Truncated SVD",
+"category": "Dimensionality Reduction and Feature Selection"
+},
+{
+"n": 261,
+"name": "Independent Component Analysis",
+"category": "Dimensionality Reduction and Feature Selection"
+},
+{
+"n": 262,
+"name": "FastICA",
+"category": "Dimensionality Reduction and Feature Selection"
+},
+{
+"n": 263,
+"name": "Factor Analysis",
+"category": "Dimensionality Reduction and Feature Selection"
+},
+{
+"n": 264,
+"name": "Non-negative Matrix Factorization",
+"category": "Dimensionality Reduction and Feature Selection"
+},
+{
+"n": 265,
+"name": "Dictionary Learning",
+"category": "Dimensionality Reduction and Feature Selection"
+},
+{
+"n": 266,
+"name": "Canonical Correlation Analysis",
+"category": "Dimensionality Reduction and Feature Selection"
+},
+{
+"n": 267,
+"name": "Multidimensional Scaling",
+"category": "Dimensionality Reduction and Feature Selection"
+},
+{
+"n": 268,
+"name": "Isomap",
+"category": "Dimensionality Reduction and Feature Selection"
+},
+{
+"n": 269,
+"name": "Locally Linear Embedding",
+"category": "Dimensionality Reduction and Feature Selection"
+},
+{
+"n": 270,
+"name": "Laplacian Eigenmaps",
+"category": "Dimensionality Reduction and Feature Selection"
+},
+{
+"n": 271,
+"name": "Hessian Eigenmaps",
+"category": "Dimensionality Reduction and Feature Selection"
+},
+{
+"n": 272,
+"name": "Local Tangent Space Alignment",
+"category": "Dimensionality Reduction and Feature Selection"
+},
+{
+"n": 273,
+"name": "Diffusion Maps",
+"category": "Dimensionality Reduction and Feature Selection"
+},
+{
+"n": 274,
+"name": "t-SNE",
+"category": "Dimensionality Reduction and Feature Selection"
+},
+{
+"n": 275,
+"name": "UMAP",
+"category": "Dimensionality Reduction and Feature Selection"
+},
+{
+"n": 276,
+"name": "TriMap",
+"category": "Dimensionality Reduction and Feature Selection"
+},
+{
+"n": 277,
+"name": "PaCMAP",
+"category": "Dimensionality Reduction and Feature Selection"
+},
+{
+"n": 278,
+"name": "PHATE",
+"category": "Dimensionality Reduction and Feature Selection"
+},
+{
+"n": 279,
+"name": "LargeVis",
+"category": "Dimensionality Reduction and Feature Selection"
+},
+{
+"n": 280,
+"name": "Sammon Mapping",
+"category": "Dimensionality Reduction and Feature Selection"
+},
+{
+"n": 281,
+"name": "Curvilinear Component Analysis",
+"category": "Dimensionality Reduction and Feature Selection"
+},
+{
+"n": 282,
+"name": "Random Projection",
+"category": "Dimensionality Reduction and Feature Selection"
+},
+{
+"n": 283,
+"name": "Autoencoder",
+"category": "Dimensionality Reduction and Feature Selection"
+},
+{
+"n": 284,
+"name": "Neighborhood Components Analysis",
+"category": "Dimensionality Reduction and Feature Selection"
+},
+{
+"n": 285,
+"name": "Large Margin Nearest Neighbor",
+"category": "Dimensionality Reduction and Feature Selection"
+},
+{
+"n": 286,
+"name": "Slow Feature Analysis",
+"category": "Dimensionality Reduction and Feature Selection"
+},
+{
+"n": 287,
+"name": "Projection Pursuit",
+"category": "Dimensionality Reduction and Feature Selection"
+},
+{
+"n": 288,
+"name": "Multiple Correspondence Analysis",
+"category": "Dimensionality Reduction and Feature Selection"
+},
+{
+"n": 289,
+"name": "Correspondence Analysis",
+"category": "Dimensionality Reduction and Feature Selection"
+},
+{
+"n": 290,
+"name": "Relief",
+"category": "Dimensionality Reduction and Feature Selection"
+},
+{
+"n": 291,
+"name": "ReliefF",
+"category": "Dimensionality Reduction and Feature Selection"
+},
+{
+"n": 292,
+"name": "mRMR",
+"category": "Dimensionality Reduction and Feature Selection"
+},
+{
+"n": 293,
+"name": "Recursive Feature Elimination",
+"category": "Dimensionality Reduction and Feature Selection"
+},
+{
+"n": 294,
+"name": "Boruta",
+"category": "Dimensionality Reduction and Feature Selection"
+},
+{
+"n": 295,
+"name": "Sequential Forward Selection",
+"category": "Dimensionality Reduction and Feature Selection"
+},
+{
+"n": 296,
+"name": "Sequential Backward Selection",
+"category": "Dimensionality Reduction and Feature Selection"
+},
+{
+"n": 297,
+"name": "Variance Threshold",
+"category": "Dimensionality Reduction and Feature Selection"
+},
+{
+"n": 298,
+"name": "Chi-Square Selection",
+"category": "Dimensionality Reduction and Feature Selection"
+},
+{
+"n": 299,
+"name": "Mutual Information Selection",
+"category": "Dimensionality Reduction and Feature Selection"
+},
+{
+"n": 300,
+"name": "Fisher Score",
+"category": "Dimensionality Reduction and Feature Selection"
+},
+{
+"n": 301,
+"name": "Laplacian Score",
+"category": "Dimensionality Reduction and Feature Selection"
+},
+{
+"n": 302,
+"name": "Correlation-based Feature Selection",
+"category": "Dimensionality Reduction and Feature Selection"
+},
+{
+"n": 303,
+"name": "FCBF",
+"category": "Dimensionality Reduction and Feature Selection"
+},
+{
+"n": 304,
+"name": "Permutation Importance",
+"category": "Dimensionality Reduction and Feature Selection"
+},
+{
+"n": 305,
+"name": "SHAP",
+"category": "Dimensionality Reduction and Feature Selection"
+},
+{
+"n": 306,
+"name": "LIME",
+"category": "Dimensionality Reduction and Feature Selection"
+},
+{
+"n": 307,
+"name": "Stability Selection",
+"category": "Dimensionality Reduction and Feature Selection"
+},
+{
+"n": 308,
+"name": "Knockoff Filter",
+"category": "Dimensionality Reduction and Feature Selection"
+},
+{
+"n": 309,
+"name": "Tucker Decomposition",
+"category": "Dimensionality Reduction and Feature Selection"
+},
+{
+"n": 310,
+"name": "CP Decomposition",
+"category": "Dimensionality Reduction and Feature Selection"
+},
+{
+"n": 311,
+"name": "Tensor Train Decomposition",
+"category": "Dimensionality Reduction and Feature Selection"
+},
+{
+"n": 312,
+"name": "CUR Decomposition",
+"category": "Dimensionality Reduction and Feature Selection"
+},
+{
+"n": 313,
+"name": "Poincaré Embeddings",
+"category": "Dimensionality Reduction and Feature Selection"
+},
+{
+"n": 314,
+"name": "Isolation Forest",
+"category": "Anomaly Detection"
+},
+{
+"n": 315,
+"name": "Extended Isolation Forest",
+"category": "Anomaly Detection"
+},
+{
+"n": 316,
+"name": "One-Class SVM",
+"category": "Anomaly Detection"
+},
+{
+"n": 317,
+"name": "Support Vector Data Description",
+"category": "Anomaly Detection"
+},
+{
+"n": 318,
+"name": "Local Outlier Factor",
+"category": "Anomaly Detection"
+},
+{
+"n": 319,
+"name": "Connectivity-based Outlier Factor",
+"category": "Anomaly Detection"
+},
+{
+"n": 320,
+"name": "LoOP",
+"category": "Anomaly Detection"
+},
+{
+"n": 321,
+"name": "INFLO",
+"category": "Anomaly Detection"
+},
+{
+"n": 322,
+"name": "Angle-Based Outlier Detection",
+"category": "Anomaly Detection"
+},
+{
+"n": 323,
+"name": "HBOS",
+"category": "Anomaly Detection"
+},
+{
+"n": 324,
+"name": "ECOD",
+"category": "Anomaly Detection"
+},
+{
+"n": 325,
+"name": "COPOD",
+"category": "Anomaly Detection"
+},
+{
+"n": 326,
+"name": "LODA",
+"category": "Anomaly Detection"
+},
+{
+"n": 327,
+"name": "Elliptic Envelope",
+"category": "Anomaly Detection"
+},
+{
+"n": 328,
+"name": "Minimum Covariance Determinant",
+"category": "Anomaly Detection"
+},
+{
+"n": 329,
+"name": "Subspace Outlier Detection",
+"category": "Anomaly Detection"
+},
+{
+"n": 330,
+"name": "Feature Bagging",
+"category": "Anomaly Detection"
+},
+{
+"n": 331,
+"name": "LSCP",
+"category": "Anomaly Detection"
+},
+{
+"n": 332,
+"name": "SUOD",
+"category": "Anomaly Detection"
+},
+{
+"n": 333,
+"name": "XGBOD",
+"category": "Anomaly Detection"
+},
+{
+"n": 334,
+"name": "Deep SVDD",
+"category": "Anomaly Detection"
+},
+{
+"n": 335,
+"name": "DAGMM",
+"category": "Anomaly Detection"
+},
+{
+"n": 336,
+"name": "AnoGAN",
+"category": "Anomaly Detection"
+},
+{
+"n": 337,
+"name": "f-AnoGAN",
+"category": "Anomaly Detection"
+},
+{
+"n": 338,
+"name": "GANomaly",
+"category": "Anomaly Detection"
+},
+{
+"n": 339,
+"name": "PaDiM",
+"category": "Anomaly Detection"
+},
+{
+"n": 340,
+"name": "PatchCore",
+"category": "Anomaly Detection"
+},
+{
+"n": 341,
+"name": "SPADE",
+"category": "Anomaly Detection"
+},
+{
+"n": 342,
+"name": "STFPM",
+"category": "Anomaly Detection"
+},
+{
+"n": 343,
+"name": "FastFlow",
+"category": "Anomaly Detection"
+},
+{
+"n": 344,
+"name": "CFLOW-AD",
+"category": "Anomaly Detection"
+},
+{
+"n": 345,
+"name": "DRAEM",
+"category": "Anomaly Detection"
+},
+{
+"n": 346,
+"name": "CutPaste",
+"category": "Anomaly Detection"
+},
+{
+"n": 347,
+"name": "WinCLIP",
+"category": "Anomaly Detection"
+},
+{
+"n": 348,
+"name": "AnomalyCLIP",
+"category": "Anomaly Detection"
+},
+{
+"n": 349,
+"name": "Matrix Profile",
+"category": "Anomaly Detection"
+},
+{
+"n": 350,
+"name": "S-H-ESD",
+"category": "Anomaly Detection"
+},
+{
+"n": 351,
+"name": "Robust Random Cut Forest",
+"category": "Anomaly Detection"
+},
+{
+"n": 352,
+"name": "Half-Space Trees",
+"category": "Anomaly Detection"
+},
+{
+"n": 353,
+"name": "LOCI",
+"category": "Anomaly Detection"
+},
+{
+"n": 354,
+"name": "Grubbs Test",
+"category": "Anomaly Detection"
+},
+{
+"n": 355,
+"name": "Dixon Q Test",
+"category": "Anomaly Detection"
+},
+{
+"n": 356,
+"name": "CUSUM",
+"category": "Anomaly Detection"
+},
+{
+"n": 357,
+"name": "EWMA Chart",
+"category": "Anomaly Detection"
+},
+{
+"n": 358,
+"name": "Hotelling T-Squared",
+"category": "Anomaly Detection"
+},
+{
+"n": 359,
+"name": "USAD",
+"category": "Anomaly Detection"
+},
+{
+"n": 360,
+"name": "OmniAnomaly",
+"category": "Anomaly Detection"
+},
+{
+"n": 361,
+"name": "TranAD",
+"category": "Anomaly Detection"
+},
+{
+"n": 362,
+"name": "Anomaly Transformer",
+"category": "Anomaly Detection"
+},
+{
+"n": 363,
+"name": "DCdetector",
+"category": "Anomaly Detection"
+},
+{
+"n": 364,
+"name": "THOC",
+"category": "Anomaly Detection"
+},
+{
+"n": 365,
+"name": "MAD-GAN",
+"category": "Anomaly Detection"
+},
+{
+"n": 366,
+"name": "ROD",
+"category": "Anomaly Detection"
+},
+{
+"n": 367,
+"name": "GOAD",
+"category": "Anomaly Detection"
+},
+{
+"n": 368,
+"name": "NeuTraL AD",
+"category": "Anomaly Detection"
+},
+{
+"n": 369,
+"name": "ICL Anomaly Detector",
+"category": "Anomaly Detection"
+},
+{
+"n": 370,
+"name": "User-Based Collaborative Filtering",
+"category": "Recommender Systems"
+},
+{
+"n": 371,
+"name": "Item-Based Collaborative Filtering",
+"category": "Recommender Systems"
+},
+{
+"n": 372,
+"name": "SVD++",
+"category": "Recommender Systems"
+},
+{
+"n": 373,
+"name": "FunkSVD",
+"category": "Recommender Systems"
+},
+{
+"n": 374,
+"name": "Probabilistic Matrix Factorization",
+"category": "Recommender Systems"
+},
+{
+"n": 375,
+"name": "Alternating Least Squares",
+"category": "Recommender Systems"
+},
+{
+"n": 376,
+"name": "Bayesian Personalized Ranking",
+"category": "Recommender Systems"
+},
+{
+"n": 377,
+"name": "WARP Loss",
+"category": "Recommender Systems"
+},
+{
+"n": 378,
+"name": "SLIM",
+"category": "Recommender Systems"
+},
+{
+"n": 379,
+"name": "EASE",
+"category": "Recommender Systems"
+},
+{
+"n": 380,
+"name": "Factorization Machines",
+"category": "Recommender Systems"
+},
+{
+"n": 381,
+"name": "Field-aware Factorization Machines",
+"category": "Recommender Systems"
+},
+{
+"n": 382,
+"name": "DeepFM",
+"category": "Recommender Systems"
+},
+{
+"n": 383,
+"name": "xDeepFM",
+"category": "Recommender Systems"
+},
+{
+"n": 384,
+"name": "Wide and Deep",
+"category": "Recommender Systems"
+},
+{
+"n": 385,
+"name": "Deep and Cross Network",
+"category": "Recommender Systems"
+},
+{
+"n": 386,
+"name": "Neural Collaborative Filtering",
+"category": "Recommender Systems"
+},
+{
+"n": 387,
+"name": "AutoRec",
+"category": "Recommender Systems"
+},
+{
+"n": 388,
+"name": "Mult-VAE",
+"category": "Recommender Systems"
+},
+{
+"n": 389,
+"name": "NGCF",
+"category": "Recommender Systems"
+},
+{
+"n": 390,
+"name": "LightGCN",
+"category": "Recommender Systems"
+},
+{
+"n": 391,
+"name": "PinSage",
+"category": "Recommender Systems"
+},
+{
+"n": 392,
+"name": "GRU4Rec",
+"category": "Recommender Systems"
+},
+{
+"n": 393,
+"name": "SASRec",
+"category": "Recommender Systems"
+},
+{
+"n": 394,
+"name": "BERT4Rec",
+"category": "Recommender Systems"
+},
+{
+"n": 395,
+"name": "Caser",
+"category": "Recommender Systems"
+},
+{
+"n": 396,
+"name": "NARM",
+"category": "Recommender Systems"
+},
+{
+"n": 397,
+"name": "STAMP",
+"category": "Recommender Systems"
+},
+{
+"n": 398,
+"name": "SR-GNN",
+"category": "Recommender Systems"
+},
+{
+"n": 399,
+"name": "Deep Interest Network",
+"category": "Recommender Systems"
+},
+{
+"n": 400,
+"name": "DIEN",
+"category": "Recommender Systems"
+},
+{
+"n": 401,
+"name": "DLRM",
+"category": "Recommender Systems"
+},
+{
+"n": 402,
+"name": "Two-Tower Model",
+"category": "Recommender Systems"
+},
+{
+"n": 403,
+"name": "Slope One",
+"category": "Recommender Systems"
+},
+{
+"n": 404,
+"name": "timeSVD++",
+"category": "Recommender Systems"
+},
+{
+"n": 405,
+"name": "PureSVD",
+"category": "Recommender Systems"
+},
+{
+"n": 406,
+"name": "RP3beta",
+"category": "Recommender Systems"
+},
+{
+"n": 407,
+"name": "P3alpha",
+"category": "Recommender Systems"
+},
+{
+"n": 408,
+"name": "AutoInt",
+"category": "Recommender Systems"
+},
+{
+"n": 409,
+"name": "FiBiNET",
+"category": "Recommender Systems"
+},
+{
+"n": 410,
+"name": "PNN",
+"category": "Recommender Systems"
+},
+{
+"n": 411,
+"name": "AFM",
+"category": "Recommender Systems"
+},
+{
+"n": 412,
+"name": "NFM",
+"category": "Recommender Systems"
+},
+{
+"n": 413,
+"name": "MMoE",
+"category": "Recommender Systems"
+},
+{
+"n": 414,
+"name": "PLE",
+"category": "Recommender Systems"
+},
+{
+"n": 415,
+"name": "ESMM",
+"category": "Recommender Systems"
+},
+{
+"n": 416,
+"name": "TiSASRec",
+"category": "Recommender Systems"
+},
+{
+"n": 417,
+"name": "S3-Rec",
+"category": "Recommender Systems"
+},
+{
+"n": 418,
+"name": "CL4SRec",
+"category": "Recommender Systems"
+},
+{
+"n": 419,
+"name": "TIGER",
+"category": "Recommender Systems"
+},
+{
+"n": 420,
+"name": "Naive Forecast",
+"category": "Time Series Forecasting"
+},
+{
+"n": 421,
+"name": "Moving Average",
+"category": "Time Series Forecasting"
+},
+{
+"n": 422,
+"name": "Simple Exponential Smoothing",
+"category": "Time Series Forecasting"
+},
+{
+"n": 423,
+"name": "Holt Linear Trend",
+"category": "Time Series Forecasting"
+},
+{
+"n": 424,
+"name": "Holt-Winters",
+"category": "Time Series Forecasting"
+},
+{
+"n": 425,
+"name": "ARIMA",
+"category": "Time Series Forecasting"
+},
+{
+"n": 426,
+"name": "SARIMA",
+"category": "Time Series Forecasting"
+},
+{
+"n": 427,
+"name": "ARIMAX",
+"category": "Time Series Forecasting"
+},
+{
+"n": 428,
+"name": "ARFIMA",
+"category": "Time Series Forecasting"
+},
+{
+"n": 429,
+"name": "VAR",
+"category": "Time Series Forecasting"
+},
+{
+"n": 430,
+"name": "VARMA",
+"category": "Time Series Forecasting"
+},
+{
+"n": 431,
+"name": "VECM",
+"category": "Time Series Forecasting"
+},
+{
+"n": 432,
+"name": "ARCH",
+"category": "Time Series Forecasting"
+},
+{
+"n": 433,
+"name": "GARCH",
+"category": "Time Series Forecasting"
+},
+{
+"n": 434,
+"name": "EGARCH",
+"category": "Time Series Forecasting"
+},
+{
+"n": 435,
+"name": "GJR-GARCH",
+"category": "Time Series Forecasting"
+},
+{
+"n": 436,
+"name": "Theta Method",
+"category": "Time Series Forecasting"
+},
+{
+"n": 437,
+"name": "Croston Method",
+"category": "Time Series Forecasting"
+},
+{
+"n": 438,
+"name": "TSB Intermittent Method",
+"category": "Time Series Forecasting"
+},
+{
+"n": 439,
+"name": "TBATS",
+"category": "Time Series Forecasting"
+},
+{
+"n": 440,
+"name": "STL Decomposition",
+"category": "Time Series Forecasting"
+},
+{
+"n": 441,
+"name": "X-13ARIMA-SEATS",
+"category": "Time Series Forecasting"
+},
+{
+"n": 442,
+"name": "Prophet",
+"category": "Time Series Forecasting"
+},
+{
+"n": 443,
+"name": "NeuralProphet",
+"category": "Time Series Forecasting"
+},
+{
+"n": 444,
+"name": "Kalman Filter",
+"category": "Time Series Forecasting"
+},
+{
+"n": 445,
+"name": "Extended Kalman Filter",
+"category": "Time Series Forecasting"
+},
+{
+"n": 446,
+"name": "Unscented Kalman Filter",
+"category": "Time Series Forecasting"
+},
+{
+"n": 447,
+"name": "Dynamic Linear Model",
+"category": "Time Series Forecasting"
+},
+{
+"n": 448,
+"name": "DeepAR",
+"category": "Time Series Forecasting"
+},
+{
+"n": 449,
+"name": "DeepState",
+"category": "Time Series Forecasting"
+},
+{
+"n": 450,
+"name": "DeepVAR",
+"category": "Time Series Forecasting"
+},
+{
+"n": 451,
+"name": "MQ-RNN",
+"category": "Time Series Forecasting"
+},
+{
+"n": 452,
+"name": "N-BEATS",
+"category": "Time Series Forecasting"
+},
+{
+"n": 453,
+"name": "N-HiTS",
+"category": "Time Series Forecasting"
+},
+{
+"n": 454,
+"name": "Temporal Fusion Transformer",
+"category": "Time Series Forecasting"
+},
+{
+"n": 455,
+"name": "Informer",
+"category": "Time Series Forecasting"
+},
+{
+"n": 456,
+"name": "Autoformer",
+"category": "Time Series Forecasting"
+},
+{
+"n": 457,
+"name": "FEDformer",
+"category": "Time Series Forecasting"
+},
+{
+"n": 458,
+"name": "Pyraformer",
+"category": "Time Series Forecasting"
+},
+{
+"n": 459,
+"name": "PatchTST",
+"category": "Time Series Forecasting"
+},
+{
+"n": 460,
+"name": "iTransformer",
+"category": "Time Series Forecasting"
+},
+{
+"n": 461,
+"name": "Crossformer",
+"category": "Time Series Forecasting"
+},
+{
+"n": 462,
+"name": "TimesNet",
+"category": "Time Series Forecasting"
+},
+{
+"n": 463,
+"name": "DLinear",
+"category": "Time Series Forecasting"
+},
+{
+"n": 464,
+"name": "NLinear",
+"category": "Time Series Forecasting"
+},
+{
+"n": 465,
+"name": "TSMixer",
+"category": "Time Series Forecasting"
+},
+{
+"n": 466,
+"name": "TiDE",
+"category": "Time Series Forecasting"
+},
+{
+"n": 467,
+"name": "SegRNN",
+"category": "Time Series Forecasting"
+},
+{
+"n": 468,
+"name": "SCINet",
+"category": "Time Series Forecasting"
+},
+{
+"n": 469,
+"name": "MICN",
+"category": "Time Series Forecasting"
+},
+{
+"n": 470,
+"name": "FiLM Forecaster",
+"category": "Time Series Forecasting"
+},
+{
+"n": 471,
+"name": "TimeMixer",
+"category": "Time Series Forecasting"
+},
+{
+"n": 472,
+"name": "Chronos-2",
+"category": "Time Series Forecasting"
+},
+{
+"n": 473,
+"name": "Moirai",
+"category": "Time Series Forecasting"
+},
+{
+"n": 474,
+"name": "Lag-Llama",
+"category": "Time Series Forecasting"
+},
+{
+"n": 475,
+"name": "TimeGPT",
+"category": "Time Series Forecasting"
+},
+{
+"n": 476,
+"name": "MOMENT",
+"category": "Time Series Forecasting"
+},
+{
+"n": 477,
+"name": "Timer",
+"category": "Time Series Forecasting"
+},
+{
+"n": 478,
+"name": "Sundial",
+"category": "Time Series Forecasting"
+},
+{
+"n": 479,
+"name": "Tiny Time Mixers",
+"category": "Time Series Forecasting"
+},
+{
+"n": 480,
+"name": "UniTS",
+"category": "Time Series Forecasting"
+},
+{
+"n": 481,
+"name": "LSTNet",
+"category": "Time Series Forecasting"
+},
+{
+"n": 482,
+"name": "ES-RNN",
+"category": "Time Series Forecasting"
+},
+{
+"n": 483,
+"name": "SOFTS",
+"category": "Time Series Forecasting"
+},
+{
+"n": 484,
+"name": "FreTS",
+"category": "Time Series Forecasting"
+},
+{
+"n": 485,
+"name": "Koopa",
+"category": "Time Series Forecasting"
+},
+{
+"n": 486,
+"name": "ETSformer",
+"category": "Time Series Forecasting"
+},
+{
+"n": 487,
+"name": "Threshold Autoregression",
+"category": "Time Series Forecasting"
+},
+{
+"n": 488,
+"name": "Markov-Switching Model",
+"category": "Time Series Forecasting"
+},
+{
+"n": 489,
+"name": "Q-Learning",
+"category": "Reinforcement Learning"
+},
+{
+"n": 490,
+"name": "SARSA",
+"category": "Reinforcement Learning"
+},
+{
+"n": 491,
+"name": "Expected SARSA",
+"category": "Reinforcement Learning"
+},
+{
+"n": 492,
+"name": "Double Q-Learning",
+"category": "Reinforcement Learning"
+},
+{
+"n": 493,
+"name": "TD(lambda)",
+"category": "Reinforcement Learning"
+},
+{
+"n": 494,
+"name": "Monte Carlo Control",
+"category": "Reinforcement Learning"
+},
+{
+"n": 495,
+"name": "Value Iteration",
+"category": "Reinforcement Learning"
+},
+{
+"n": 496,
+"name": "Policy Iteration",
+"category": "Reinforcement Learning"
+},
+{
+"n": 497,
+"name": "Dyna-Q",
+"category": "Reinforcement Learning"
+},
+{
+"n": 498,
+"name": "Prioritized Sweeping",
+"category": "Reinforcement Learning"
+},
+{
+"n": 499,
+"name": "Deep Q-Network",
+"category": "Reinforcement Learning"
+},
+{
+"n": 500,
+"name": "Double DQN",
+"category": "Reinforcement Learning"
+},
+{
+"n": 501,
+"name": "Dueling DQN",
+"category": "Reinforcement Learning"
+},
+{
+"n": 502,
+"name": "Rainbow",
+"category": "Reinforcement Learning"
+},
+{
+"n": 503,
+"name": "C51",
+"category": "Reinforcement Learning"
+},
+{
+"n": 504,
+"name": "QR-DQN",
+"category": "Reinforcement Learning"
+},
+{
+"n": 505,
+"name": "IQN",
+"category": "Reinforcement Learning"
+},
+{
+"n": 506,
+"name": "REINFORCE",
+"category": "Reinforcement Learning"
+},
+{
+"n": 507,
+"name": "Actor-Critic",
+"category": "Reinforcement Learning"
+},
+{
+"n": 508,
+"name": "A2C",
+"category": "Reinforcement Learning"
+},
+{
+"n": 509,
+"name": "A3C",
+"category": "Reinforcement Learning"
+},
+{
+"n": 510,
+"name": "DDPG",
+"category": "Reinforcement Learning"
+},
+{
+"n": 511,
+"name": "TD3",
+"category": "Reinforcement Learning"
+},
+{
+"n": 512,
+"name": "Soft Actor-Critic",
+"category": "Reinforcement Learning"
+},
+{
+"n": 513,
+"name": "TRPO",
+"category": "Reinforcement Learning"
+},
+{
+"n": 514,
+"name": "PPO",
+"category": "Reinforcement Learning"
+},
+{
+"n": 515,
+"name": "Natural Policy Gradient",
+"category": "Reinforcement Learning"
+},
+{
+"n": 516,
+"name": "ACKTR",
+"category": "Reinforcement Learning"
+},
+{
+"n": 517,
+"name": "ACER",
+"category": "Reinforcement Learning"
+},
+{
+"n": 518,
+"name": "IMPALA",
+"category": "Reinforcement Learning"
+},
+{
+"n": 519,
+"name": "Ape-X",
+"category": "Reinforcement Learning"
+},
+{
+"n": 520,
+"name": "R2D2",
+"category": "Reinforcement Learning"
+},
+{
+"n": 521,
+"name": "Agent57",
+"category": "Reinforcement Learning"
+},
+{
+"n": 522,
+"name": "AlphaGo",
+"category": "Reinforcement Learning"
+},
+{
+"n": 523,
+"name": "AlphaZero",
+"category": "Reinforcement Learning"
+},
+{
+"n": 524,
+"name": "MuZero",
+"category": "Reinforcement Learning"
+},
+{
+"n": 525,
+"name": "Dreamer",
+"category": "Reinforcement Learning"
+},
+{
+"n": 526,
+"name": "PlaNet",
+"category": "Reinforcement Learning"
+},
+{
+"n": 527,
+"name": "World Models",
+"category": "Reinforcement Learning"
+},
+{
+"n": 528,
+"name": "MBPO",
+"category": "Reinforcement Learning"
+},
+{
+"n": 529,
+"name": "PETS",
+"category": "Reinforcement Learning"
+},
+{
+"n": 530,
+"name": "PILCO",
+"category": "Reinforcement Learning"
+},
+{
+"n": 531,
+"name": "Hindsight Experience Replay",
+"category": "Reinforcement Learning"
+},
+{
+"n": 532,
+"name": "RND",
+"category": "Reinforcement Learning"
+},
+{
+"n": 533,
+"name": "ICM",
+"category": "Reinforcement Learning"
+},
+{
+"n": 534,
+"name": "Go-Explore",
+"category": "Reinforcement Learning"
+},
+{
+"n": 535,
+"name": "CQL",
+"category": "Reinforcement Learning"
+},
+{
+"n": 536,
+"name": "IQL",
+"category": "Reinforcement Learning"
+},
+{
+"n": 537,
+"name": "BCQ",
+"category": "Reinforcement Learning"
+},
+{
+"n": 538,
+"name": "BEAR",
+"category": "Reinforcement Learning"
+},
+{
+"n": 539,
+"name": "AWAC",
+"category": "Reinforcement Learning"
+},
+{
+"n": 540,
+"name": "Decision Transformer",
+"category": "Reinforcement Learning"
+},
+{
+"n": 541,
+"name": "Trajectory Transformer",
+"category": "Reinforcement Learning"
+},
+{
+"n": 542,
+"name": "DAgger",
+"category": "Reinforcement Learning"
+},
+{
+"n": 543,
+"name": "GAIL",
+"category": "Reinforcement Learning"
+},
+{
+"n": 544,
+"name": "MaxEnt IRL",
+"category": "Reinforcement Learning"
+},
+{
+"n": 545,
+"name": "MADDPG",
+"category": "Reinforcement Learning"
+},
+{
+"n": 546,
+"name": "QMIX",
+"category": "Reinforcement Learning"
+},
+{
+"n": 547,
+"name": "VDN",
+"category": "Reinforcement Learning"
+},
+{
+"n": 548,
+"name": "COMA",
+"category": "Reinforcement Learning"
+},
+{
+"n": 549,
+"name": "MAPPO",
+"category": "Reinforcement Learning"
+},
+{
+"n": 550,
+"name": "UCB1",
+"category": "Reinforcement Learning"
+},
+{
+"n": 551,
+"name": "Thompson Sampling",
+"category": "Reinforcement Learning"
+},
+{
+"n": 552,
+"name": "Epsilon-Greedy",
+"category": "Reinforcement Learning"
+},
+{
+"n": 553,
+"name": "LinUCB",
+"category": "Reinforcement Learning"
+},
+{
+"n": 554,
+"name": "EXP3",
+"category": "Reinforcement Learning"
+},
+{
+"n": 555,
+"name": "GRPO",
+"category": "Reinforcement Learning"
+},
+{
+"n": 556,
+"name": "DPO",
+"category": "Reinforcement Learning"
+},
+{
+"n": 557,
+"name": "RLHF",
+"category": "Reinforcement Learning"
+},
+{
+"n": 558,
+"name": "KTO",
+"category": "Reinforcement Learning"
+},
+{
+"n": 559,
+"name": "ORPO",
+"category": "Reinforcement Learning"
+},
+{
+"n": 560,
+"name": "Monte Carlo Tree Search",
+"category": "Reinforcement Learning"
+},
+{
+"n": 561,
+"name": "DrQ",
+"category": "Reinforcement Learning"
+},
+{
+"n": 562,
+"name": "CURL",
+"category": "Reinforcement Learning"
+},
+{
+"n": 563,
+"name": "REDQ",
+"category": "Reinforcement Learning"
+},
+{
+"n": 564,
+"name": "TQC",
+"category": "Reinforcement Learning"
+},
+{
+"n": 565,
+"name": "Gradient Descent",
+"category": "Gradient and Mathematical Optimization"
+},
+{
+"n": 566,
+"name": "Stochastic Gradient Descent",
+"category": "Gradient and Mathematical Optimization"
+},
+{
+"n": 567,
+"name": "Heavy Ball Momentum",
+"category": "Gradient and Mathematical Optimization"
+},
+{
+"n": 568,
+"name": "Nesterov Accelerated Gradient",
+"category": "Gradient and Mathematical Optimization"
+},
+{
+"n": 569,
+"name": "AdaGrad",
+"category": "Gradient and Mathematical Optimization"
+},
+{
+"n": 570,
+"name": "AdaDelta",
+"category": "Gradient and Mathematical Optimization"
+},
+{
+"n": 571,
+"name": "RMSProp",
+"category": "Gradient and Mathematical Optimization"
+},
+{
+"n": 572,
+"name": "Adam",
+"category": "Gradient and Mathematical Optimization"
+},
+{
+"n": 573,
+"name": "AdamW",
+"category": "Gradient and Mathematical Optimization"
+},
+{
+"n": 574,
+"name": "AdaMax",
+"category": "Gradient and Mathematical Optimization"
+},
+{
+"n": 575,
+"name": "Nadam",
+"category": "Gradient and Mathematical Optimization"
+},
+{
+"n": 576,
+"name": "AMSGrad",
+"category": "Gradient and Mathematical Optimization"
+},
+{
+"n": 577,
+"name": "RAdam",
+"category": "Gradient and Mathematical Optimization"
+},
+{
+"n": 578,
+"name": "Lookahead",
+"category": "Gradient and Mathematical Optimization"
+},
+{
+"n": 579,
+"name": "LAMB",
+"category": "Gradient and Mathematical Optimization"
+},
+{
+"n": 580,
+"name": "LARS",
+"category": "Gradient and Mathematical Optimization"
+},
+{
+"n": 581,
+"name": "AdaBelief",
+"category": "Gradient and Mathematical Optimization"
+},
+{
+"n": 582,
+"name": "AdaBound",
+"category": "Gradient and Mathematical Optimization"
+},
+{
+"n": 583,
+"name": "Yogi",
+"category": "Gradient and Mathematical Optimization"
+},
+{
+"n": 584,
+"name": "AdaFactor",
+"category": "Gradient and Mathematical Optimization"
+},
+{
+"n": 585,
+"name": "Shampoo",
+"category": "Gradient and Mathematical Optimization"
+},
+{
+"n": 586,
+"name": "SOAP Optimizer",
+"category": "Gradient and Mathematical Optimization"
+},
+{
+"n": 587,
+"name": "Lion",
+"category": "Gradient and Mathematical Optimization"
+},
+{
+"n": 588,
+"name": "Sophia",
+"category": "Gradient and Mathematical Optimization"
+},
+{
+"n": 589,
+"name": "Prodigy",
+"category": "Gradient and Mathematical Optimization"
+},
+{
+"n": 590,
+"name": "D-Adaptation",
+"category": "Gradient and Mathematical Optimization"
+},
+{
+"n": 591,
+"name": "Muon",
+"category": "Gradient and Mathematical Optimization"
+},
+{
+"n": 592,
+"name": "Adan",
+"category": "Gradient and Mathematical Optimization"
+},
+{
+"n": 593,
+"name": "SAM",
+"category": "Gradient and Mathematical Optimization"
+},
+{
+"n": 594,
+"name": "ASAM",
+"category": "Gradient and Mathematical Optimization"
+},
+{
+"n": 595,
+"name": "Ranger21",
+"category": "Gradient and Mathematical Optimization"
+},
+{
+"n": 596,
+"name": "MADGRAD",
+"category": "Gradient and Mathematical Optimization"
+},
+{
+"n": 597,
+"name": "Rprop",
+"category": "Gradient and Mathematical Optimization"
+},
+{
+"n": 598,
+"name": "Newton Method",
+"category": "Gradient and Mathematical Optimization"
+},
+{
+"n": 599,
+"name": "BFGS",
+"category": "Gradient and Mathematical Optimization"
+},
+{
+"n": 600,
+"name": "L-BFGS",
+"category": "Gradient and Mathematical Optimization"
+},
+{
+"n": 601,
+"name": "DFP",
+"category": "Gradient and Mathematical Optimization"
+},
+{
+"n": 602,
+"name": "SR1",
+"category": "Gradient and Mathematical Optimization"
+},
+{
+"n": 603,
+"name": "Conjugate Gradient",
+"category": "Gradient and Mathematical Optimization"
+},
+{
+"n": 604,
+"name": "Levenberg-Marquardt",
+"category": "Gradient and Mathematical Optimization"
+},
+{
+"n": 605,
+"name": "Gauss-Newton",
+"category": "Gradient and Mathematical Optimization"
+},
+{
+"n": 606,
+"name": "Trust Region",
+"category": "Gradient and Mathematical Optimization"
+},
+{
+"n": 607,
+"name": "Nelder-Mead",
+"category": "Gradient and Mathematical Optimization"
+},
+{
+"n": 608,
+"name": "Powell Method",
+"category": "Gradient and Mathematical Optimization"
+},
+{
+"n": 609,
+"name": "Coordinate Descent",
+"category": "Gradient and Mathematical Optimization"
+},
+{
+"n": 610,
+"name": "Proximal Gradient",
+"category": "Gradient and Mathematical Optimization"
+},
+{
+"n": 611,
+"name": "ISTA",
+"category": "Gradient and Mathematical Optimization"
+},
+{
+"n": 612,
+"name": "FISTA",
+"category": "Gradient and Mathematical Optimization"
+},
+{
+"n": 613,
+"name": "ADMM",
+"category": "Gradient and Mathematical Optimization"
+},
+{
+"n": 614,
+"name": "Frank-Wolfe",
+"category": "Gradient and Mathematical Optimization"
+},
+{
+"n": 615,
+"name": "Mirror Descent",
+"category": "Gradient and Mathematical Optimization"
+},
+{
+"n": 616,
+"name": "SAG",
+"category": "Gradient and Mathematical Optimization"
+},
+{
+"n": 617,
+"name": "SAGA",
+"category": "Gradient and Mathematical Optimization"
+},
+{
+"n": 618,
+"name": "SVRG",
+"category": "Gradient and Mathematical Optimization"
+},
+{
+"n": 619,
+"name": "Simplex Method",
+"category": "Gradient and Mathematical Optimization"
+},
+{
+"n": 620,
+"name": "Interior Point Method",
+"category": "Gradient and Mathematical Optimization"
+},
+{
+"n": 621,
+"name": "Ellipsoid Method",
+"category": "Gradient and Mathematical Optimization"
+},
+{
+"n": 622,
+"name": "Branch and Bound",
+"category": "Gradient and Mathematical Optimization"
+},
+{
+"n": 623,
+"name": "Branch and Cut",
+"category": "Gradient and Mathematical Optimization"
+},
+{
+"n": 624,
+"name": "Cutting Plane Method",
+"category": "Gradient and Mathematical Optimization"
+},
+{
+"n": 625,
+"name": "Dantzig-Wolfe Decomposition",
+"category": "Gradient and Mathematical Optimization"
+},
+{
+"n": 626,
+"name": "Genetic Algorithm",
+"category": "Metaheuristics and Evolutionary"
+},
+{
+"n": 627,
+"name": "Genetic Programming",
+"category": "Metaheuristics and Evolutionary"
+},
+{
+"n": 628,
+"name": "Evolution Strategies",
+"category": "Metaheuristics and Evolutionary"
+},
+{
+"n": 629,
+"name": "CMA-ES",
+"category": "Metaheuristics and Evolutionary"
+},
+{
+"n": 630,
+"name": "Differential Evolution",
+"category": "Metaheuristics and Evolutionary"
+},
+{
+"n": 631,
+"name": "Evolutionary Programming",
+"category": "Metaheuristics and Evolutionary"
+},
+{
+"n": 632,
+"name": "Grammatical Evolution",
+"category": "Metaheuristics and Evolutionary"
+},
+{
+"n": 633,
+"name": "Gene Expression Programming",
+"category": "Metaheuristics and Evolutionary"
+},
+{
+"n": 634,
+"name": "NEAT",
+"category": "Metaheuristics and Evolutionary"
+},
+{
+"n": 635,
+"name": "HyperNEAT",
+"category": "Metaheuristics and Evolutionary"
+},
+{
+"n": 636,
+"name": "Particle Swarm Optimization",
+"category": "Metaheuristics and Evolutionary"
+},
+{
+"n": 637,
+"name": "Ant Colony Optimization",
+"category": "Metaheuristics and Evolutionary"
+},
+{
+"n": 638,
+"name": "Artificial Bee Colony",
+"category": "Metaheuristics and Evolutionary"
+},
+{
+"n": 639,
+"name": "Bees Algorithm",
+"category": "Metaheuristics and Evolutionary"
+},
+{
+"n": 640,
+"name": "Firefly Algorithm",
+"category": "Metaheuristics and Evolutionary"
+},
+{
+"n": 641,
+"name": "Cuckoo Search",
+"category": "Metaheuristics and Evolutionary"
+},
+{
+"n": 642,
+"name": "Bat Algorithm",
+"category": "Metaheuristics and Evolutionary"
+},
+{
+"n": 643,
+"name": "Grey Wolf Optimizer",
+"category": "Metaheuristics and Evolutionary"
+},
+{
+"n": 644,
+"name": "Whale Optimization Algorithm",
+"category": "Metaheuristics and Evolutionary"
+},
+{
+"n": 645,
+"name": "Salp Swarm Algorithm",
+"category": "Metaheuristics and Evolutionary"
+},
+{
+"n": 646,
+"name": "Moth-Flame Optimization",
+"category": "Metaheuristics and Evolutionary"
+},
+{
+"n": 647,
+"name": "Dragonfly Algorithm",
+"category": "Metaheuristics and Evolutionary"
+},
+{
+"n": 648,
+"name": "Ant Lion Optimizer",
+"category": "Metaheuristics and Evolutionary"
+},
+{
+"n": 649,
+"name": "Grasshopper Optimization",
+"category": "Metaheuristics and Evolutionary"
+},
+{
+"n": 650,
+"name": "Harris Hawks Optimization",
+"category": "Metaheuristics and Evolutionary"
+},
+{
+"n": 651,
+"name": "Sine Cosine Algorithm",
+"category": "Metaheuristics and Evolutionary"
+},
+{
+"n": 652,
+"name": "Gravitational Search",
+"category": "Metaheuristics and Evolutionary"
+},
+{
+"n": 653,
+"name": "Harmony Search",
+"category": "Metaheuristics and Evolutionary"
+},
+{
+"n": 654,
+"name": "Simulated Annealing",
+"category": "Metaheuristics and Evolutionary"
+},
+{
+"n": 655,
+"name": "Tabu Search",
+"category": "Metaheuristics and Evolutionary"
+},
+{
+"n": 656,
+"name": "GRASP",
+"category": "Metaheuristics and Evolutionary"
+},
+{
+"n": 657,
+"name": "Variable Neighborhood Search",
+"category": "Metaheuristics and Evolutionary"
+},
+{
+"n": 658,
+"name": "Iterated Local Search",
+"category": "Metaheuristics and Evolutionary"
+},
+{
+"n": 659,
+"name": "Guided Local Search",
+"category": "Metaheuristics and Evolutionary"
+},
+{
+"n": 660,
+"name": "Hill Climbing",
+"category": "Metaheuristics and Evolutionary"
+},
+{
+"n": 661,
+"name": "Scatter Search",
+"category": "Metaheuristics and Evolutionary"
+},
+{
+"n": 662,
+"name": "Memetic Algorithm",
+"category": "Metaheuristics and Evolutionary"
+},
+{
+"n": 663,
+"name": "Cultural Algorithm",
+"category": "Metaheuristics and Evolutionary"
+},
+{
+"n": 664,
+"name": "Artificial Immune System",
+"category": "Metaheuristics and Evolutionary"
+},
+{
+"n": 665,
+"name": "Clonal Selection Algorithm",
+"category": "Metaheuristics and Evolutionary"
+},
+{
+"n": 666,
+"name": "Bacterial Foraging Optimization",
+"category": "Metaheuristics and Evolutionary"
+},
+{
+"n": 667,
+"name": "Biogeography-Based Optimization",
+"category": "Metaheuristics and Evolutionary"
+},
+{
+"n": 668,
+"name": "Imperialist Competitive Algorithm",
+"category": "Metaheuristics and Evolutionary"
+},
+{
+"n": 669,
+"name": "Teaching-Learning-Based Optimization",
+"category": "Metaheuristics and Evolutionary"
+},
+{
+"n": 670,
+"name": "Flower Pollination Algorithm",
+"category": "Metaheuristics and Evolutionary"
+},
+{
+"n": 671,
+"name": "Krill Herd",
+"category": "Metaheuristics and Evolutionary"
+},
+{
+"n": 672,
+"name": "Glowworm Swarm Optimization",
+"category": "Metaheuristics and Evolutionary"
+},
+{
+"n": 673,
+"name": "Cat Swarm Optimization",
+"category": "Metaheuristics and Evolutionary"
+},
+{
+"n": 674,
+"name": "Fireworks Algorithm",
+"category": "Metaheuristics and Evolutionary"
+},
+{
+"n": 675,
+"name": "Water Cycle Algorithm",
+"category": "Metaheuristics and Evolutionary"
+},
+{
+"n": 676,
+"name": "Multilayer Perceptron",
+"category": "Neural Architectures"
+},
+{
+"n": 677,
+"name": "Radial Basis Function Network",
+"category": "Neural Architectures"
+},
+{
+"n": 678,
+"name": "Hopfield Network",
+"category": "Neural Architectures"
+},
+{
+"n": 679,
+"name": "Boltzmann Machine",
+"category": "Neural Architectures"
+},
+{
+"n": 680,
+"name": "Restricted Boltzmann Machine",
+"category": "Neural Architectures"
+},
+{
+"n": 681,
+"name": "Deep Belief Network",
+"category": "Neural Architectures"
+},
+{
+"n": 682,
+"name": "Elman Network",
+"category": "Neural Architectures"
+},
+{
+"n": 683,
+"name": "Jordan Network",
+"category": "Neural Architectures"
+},
+{
+"n": 684,
+"name": "LSTM",
+"category": "Neural Architectures"
+},
+{
+"n": 685,
+"name": "GRU",
+"category": "Neural Architectures"
+},
+{
+"n": 686,
+"name": "Echo State Network",
+"category": "Neural Architectures"
+},
+{
+"n": 687,
+"name": "Liquid State Machine",
+"category": "Neural Architectures"
+},
+{
+"n": 688,
+"name": "Neural Turing Machine",
+"category": "Neural Architectures"
+},
+{
+"n": 689,
+"name": "Differentiable Neural Computer",
+"category": "Neural Architectures"
+},
+{
+"n": 690,
+"name": "Memory Network",
+"category": "Neural Architectures"
+},
+{
+"n": 691,
+"name": "Capsule Network",
+"category": "Neural Architectures"
+},
+{
+"n": 692,
+"name": "LeNet",
+"category": "Neural Architectures"
+},
+{
+"n": 693,
+"name": "AlexNet",
+"category": "Neural Architectures"
+},
+{
+"n": 694,
+"name": "VGG",
+"category": "Neural Architectures"
+},
+{
+"n": 695,
+"name": "GoogLeNet",
+"category": "Neural Architectures"
+},
+{
+"n": 696,
+"name": "ResNet",
+"category": "Neural Architectures"
+},
+{
+"n": 697,
+"name": "ResNeXt",
+"category": "Neural Architectures"
+},
+{
+"n": 698,
+"name": "DenseNet",
+"category": "Neural Architectures"
+},
+{
+"n": 699,
+"name": "SqueezeNet",
+"category": "Neural Architectures"
+},
+{
+"n": 700,
+"name": "MobileNet",
+"category": "Neural Architectures"
+},
+{
+"n": 701,
+"name": "ShuffleNet",
+"category": "Neural Architectures"
+},
+{
+"n": 702,
+"name": "EfficientNet",
+"category": "Neural Architectures"
+},
+{
+"n": 703,
+"name": "RegNet",
+"category": "Neural Architectures"
+},
+{
+"n": 704,
+"name": "ConvNeXt",
+"category": "Neural Architectures"
+},
+{
+"n": 705,
+"name": "Xception",
+"category": "Neural Architectures"
+},
+{
+"n": 706,
+"name": "HRNet",
+"category": "Neural Architectures"
+},
+{
+"n": 707,
+"name": "SENet",
+"category": "Neural Architectures"
+},
+{
+"n": 708,
+"name": "NASNet",
+"category": "Neural Architectures"
+},
+{
+"n": 709,
+"name": "Vision Transformer",
+"category": "Neural Architectures"
+},
+{
+"n": 710,
+"name": "DeiT",
+"category": "Neural Architectures"
+},
+{
+"n": 711,
+"name": "Swin Transformer",
+"category": "Neural Architectures"
+},
+{
+"n": 712,
+"name": "PVT",
+"category": "Neural Architectures"
+},
+{
+"n": 713,
+"name": "CvT",
+"category": "Neural Architectures"
+},
+{
+"n": 714,
+"name": "BEiT",
+"category": "Neural Architectures"
+},
+{
+"n": 715,
+"name": "MLP-Mixer",
+"category": "Neural Architectures"
+},
+{
+"n": 716,
+"name": "gMLP",
+"category": "Neural Architectures"
+},
+{
+"n": 717,
+"name": "Transformer",
+"category": "Neural Architectures"
+},
+{
+"n": 718,
+"name": "Transformer-XL",
+"category": "Neural Architectures"
+},
+{
+"n": 719,
+"name": "Reformer",
+"category": "Neural Architectures"
+},
+{
+"n": 720,
+"name": "Longformer",
+"category": "Neural Architectures"
+},
+{
+"n": 721,
+"name": "BigBird",
+"category": "Neural Architectures"
+},
+{
+"n": 722,
+"name": "Performer",
+"category": "Neural Architectures"
+},
+{
+"n": 723,
+"name": "Linformer",
+"category": "Neural Architectures"
+},
+{
+"n": 724,
+"name": "Perceiver",
+"category": "Neural Architectures"
+},
+{
+"n": 725,
+"name": "Mamba",
+"category": "Neural Architectures"
+},
+{
+"n": 726,
+"name": "S4",
+"category": "Neural Architectures"
+},
+{
+"n": 727,
+"name": "RWKV",
+"category": "Neural Architectures"
+},
+{
+"n": 728,
+"name": "RetNet",
+"category": "Neural Architectures"
+},
+{
+"n": 729,
+"name": "Hyena",
+"category": "Neural Architectures"
+},
+{
+"n": 730,
+"name": "xLSTM",
+"category": "Neural Architectures"
+},
+{
+"n": 731,
+"name": "KAN",
+"category": "Neural Architectures"
+},
+{
+"n": 732,
+"name": "Neural ODE",
+"category": "Neural Architectures"
+},
+{
+"n": 733,
+"name": "Variational Autoencoder",
+"category": "Generative Models"
+},
+{
+"n": 734,
+"name": "Beta-VAE",
+"category": "Generative Models"
+},
+{
+"n": 735,
+"name": "VQ-VAE",
+"category": "Generative Models"
+},
+{
+"n": 736,
+"name": "GAN",
+"category": "Generative Models"
+},
+{
+"n": 737,
+"name": "DCGAN",
+"category": "Generative Models"
+},
+{
+"n": 738,
+"name": "Conditional GAN",
+"category": "Generative Models"
+},
+{
+"n": 739,
+"name": "WGAN",
+"category": "Generative Models"
+},
+{
+"n": 740,
+"name": "WGAN-GP",
+"category": "Generative Models"
+},
+{
+"n": 741,
+"name": "LSGAN",
+"category": "Generative Models"
+},
+{
+"n": 742,
+"name": "CycleGAN",
+"category": "Generative Models"
+},
+{
+"n": 743,
+"name": "Pix2Pix",
+"category": "Generative Models"
+},
+{
+"n": 744,
+"name": "StarGAN",
+"category": "Generative Models"
+},
+{
+"n": 745,
+"name": "ProGAN",
+"category": "Generative Models"
+},
+{
+"n": 746,
+"name": "StyleGAN",
+"category": "Generative Models"
+},
+{
+"n": 747,
+"name": "BigGAN",
+"category": "Generative Models"
+},
+{
+"n": 748,
+"name": "SAGAN",
+"category": "Generative Models"
+},
+{
+"n": 749,
+"name": "InfoGAN",
+"category": "Generative Models"
+},
+{
+"n": 750,
+"name": "SRGAN",
+"category": "Generative Models"
+},
+{
+"n": 751,
+"name": "NICE",
+"category": "Generative Models"
+},
+{
+"n": 752,
+"name": "RealNVP",
+"category": "Generative Models"
+},
+{
+"n": 753,
+"name": "Glow",
+"category": "Generative Models"
+},
+{
+"n": 754,
+"name": "Masked Autoregressive Flow",
+"category": "Generative Models"
+},
+{
+"n": 755,
+"name": "Inverse Autoregressive Flow",
+"category": "Generative Models"
+},
+{
+"n": 756,
+"name": "Neural Spline Flow",
+"category": "Generative Models"
+},
+{
+"n": 757,
+"name": "PixelRNN",
+"category": "Generative Models"
+},
+{
+"n": 758,
+"name": "PixelCNN",
+"category": "Generative Models"
+},
+{
+"n": 759,
+"name": "DDPM",
+"category": "Generative Models"
+},
+{
+"n": 760,
+"name": "DDIM",
+"category": "Generative Models"
+},
+{
+"n": 761,
+"name": "Score SDE",
+"category": "Generative Models"
+},
+{
+"n": 762,
+"name": "Latent Diffusion",
+"category": "Generative Models"
+},
+{
+"n": 763,
+"name": "Diffusion Transformer",
+"category": "Generative Models"
+},
+{
+"n": 764,
+"name": "Consistency Models",
+"category": "Generative Models"
+},
+{
+"n": 765,
+"name": "Flow Matching",
+"category": "Generative Models"
+},
+{
+"n": 766,
+"name": "Rectified Flow",
+"category": "Generative Models"
+},
+{
+"n": 767,
+"name": "Energy-Based Model",
+"category": "Generative Models"
+},
+{
+"n": 768,
+"name": "Canny Edge Detector",
+"category": "Computer Vision"
+},
+{
+"n": 769,
+"name": "Sobel Operator",
+"category": "Computer Vision"
+},
+{
+"n": 770,
+"name": "Prewitt Operator",
+"category": "Computer Vision"
+},
+{
+"n": 771,
+"name": "Harris Corner Detector",
+"category": "Computer Vision"
+},
+{
+"n": 772,
+"name": "Shi-Tomasi",
+"category": "Computer Vision"
+},
+{
+"n": 773,
+"name": "FAST Detector",
+"category": "Computer Vision"
+},
+{
+"n": 774,
+"name": "SIFT",
+"category": "Computer Vision"
+},
+{
+"n": 775,
+"name": "SURF",
+"category": "Computer Vision"
+},
+{
+"n": 776,
+"name": "ORB",
+"category": "Computer Vision"
+},
+{
+"n": 777,
+"name": "BRIEF",
+"category": "Computer Vision"
+},
+{
+"n": 778,
+"name": "BRISK",
+"category": "Computer Vision"
+},
+{
+"n": 779,
+"name": "HOG",
+"category": "Computer Vision"
+},
+{
+"n": 780,
+"name": "Local Binary Patterns",
+"category": "Computer Vision"
+},
+{
+"n": 781,
+"name": "Viola-Jones",
+"category": "Computer Vision"
+},
+{
+"n": 782,
+"name": "Hough Transform",
+"category": "Computer Vision"
+},
+{
+"n": 783,
+"name": "Lucas-Kanade",
+"category": "Computer Vision"
+},
+{
+"n": 784,
+"name": "Horn-Schunck",
+"category": "Computer Vision"
+},
+{
+"n": 785,
+"name": "Farneback Optical Flow",
+"category": "Computer Vision"
+},
+{
+"n": 786,
+"name": "Watershed",
+"category": "Computer Vision"
+},
+{
+"n": 787,
+"name": "GrabCut",
+"category": "Computer Vision"
+},
+{
+"n": 788,
+"name": "Active Contours",
+"category": "Computer Vision"
+},
+{
+"n": 789,
+"name": "SLIC",
+"category": "Computer Vision"
+},
+{
+"n": 790,
+"name": "Felzenszwalb Segmentation",
+"category": "Computer Vision"
+},
+{
+"n": 791,
+"name": "Otsu Thresholding",
+"category": "Computer Vision"
+},
+{
+"n": 792,
+"name": "R-CNN",
+"category": "Computer Vision"
+},
+{
+"n": 793,
+"name": "Fast R-CNN",
+"category": "Computer Vision"
+},
+{
+"n": 794,
+"name": "Faster R-CNN",
+"category": "Computer Vision"
+},
+{
+"n": 795,
+"name": "Mask R-CNN",
+"category": "Computer Vision"
+},
+{
+"n": 796,
+"name": "YOLO",
+"category": "Computer Vision"
+},
+{
+"n": 797,
+"name": "SSD",
+"category": "Computer Vision"
+},
+{
+"n": 798,
+"name": "RetinaNet",
+"category": "Computer Vision"
+},
+{
+"n": 799,
+"name": "FPN",
+"category": "Computer Vision"
+},
+{
+"n": 800,
+"name": "CenterNet",
+"category": "Computer Vision"
+},
+{
+"n": 801,
+"name": "CornerNet",
+"category": "Computer Vision"
+},
+{
+"n": 802,
+"name": "FCOS",
+"category": "Computer Vision"
+},
+{
+"n": 803,
+"name": "DETR",
+"category": "Computer Vision"
+},
+{
+"n": 804,
+"name": "Deformable DETR",
+"category": "Computer Vision"
+},
+{
+"n": 805,
+"name": "DINO",
+"category": "Computer Vision"
+},
+{
+"n": 806,
+"name": "U-Net",
+"category": "Computer Vision"
+},
+{
+"n": 807,
+"name": "SegNet",
+"category": "Computer Vision"
+},
+{
+"n": 808,
+"name": "DeepLab",
+"category": "Computer Vision"
+},
+{
+"n": 809,
+"name": "PSPNet",
+"category": "Computer Vision"
+},
+{
+"n": 810,
+"name": "FCN",
+"category": "Computer Vision"
+},
+{
+"n": 811,
+"name": "SegFormer",
+"category": "Computer Vision"
+},
+{
+"n": 812,
+"name": "Mask2Former",
+"category": "Computer Vision"
+},
+{
+"n": 813,
+"name": "Segment Anything Model",
+"category": "Computer Vision"
+},
+{
+"n": 814,
+"name": "CLIP",
+"category": "Computer Vision"
+},
+{
+"n": 815,
+"name": "SimCLR",
+"category": "Computer Vision"
+},
+{
+"n": 816,
+"name": "MoCo",
+"category": "Computer Vision"
+},
+{
+"n": 817,
+"name": "BYOL",
+"category": "Computer Vision"
+},
+{
+"n": 818,
+"name": "SwAV",
+"category": "Computer Vision"
+},
+{
+"n": 819,
+"name": "Barlow Twins",
+"category": "Computer Vision"
+},
+{
+"n": 820,
+"name": "VICReg",
+"category": "Computer Vision"
+},
+{
+"n": 821,
+"name": "Masked Autoencoder",
+"category": "Computer Vision"
+},
+{
+"n": 822,
+"name": "SORT",
+"category": "Computer Vision"
+},
+{
+"n": 823,
+"name": "TF-IDF",
+"category": "Natural Language Processing"
+},
+{
+"n": 824,
+"name": "BM25",
+"category": "Natural Language Processing"
+},
+{
+"n": 825,
+"name": "Word2Vec",
+"category": "Natural Language Processing"
+},
+{
+"n": 826,
+"name": "GloVe",
+"category": "Natural Language Processing"
+},
+{
+"n": 827,
+"name": "FastText",
+"category": "Natural Language Processing"
+},
+{
+"n": 828,
+"name": "ELMo",
+"category": "Natural Language Processing"
+},
+{
+"n": 829,
+"name": "BERT",
+"category": "Natural Language Processing"
+},
+{
+"n": 830,
+"name": "RoBERTa",
+"category": "Natural Language Processing"
+},
+{
+"n": 831,
+"name": "ALBERT",
+"category": "Natural Language Processing"
+},
+{
+"n": 832,
+"name": "DistilBERT",
+"category": "Natural Language Processing"
+},
+{
+"n": 833,
+"name": "ELECTRA",
+"category": "Natural Language Processing"
+},
+{
+"n": 834,
+"name": "DeBERTa",
+"category": "Natural Language Processing"
+},
+{
+"n": 835,
+"name": "XLNet",
+"category": "Natural Language Processing"
+},
+{
+"n": 836,
+"name": "GPT",
+"category": "Natural Language Processing"
+},
+{
+"n": 837,
+"name": "T5",
+"category": "Natural Language Processing"
+},
+{
+"n": 838,
+"name": "BART Seq2Seq",
+"category": "Natural Language Processing"
+},
+{
+"n": 839,
+"name": "PEGASUS",
+"category": "Natural Language Processing"
+},
+{
+"n": 840,
+"name": "Marian NMT",
+"category": "Natural Language Processing"
+},
+{
+"n": 841,
+"name": "XLM-R",
+"category": "Natural Language Processing"
+},
+{
+"n": 842,
+"name": "mBERT",
+"category": "Natural Language Processing"
+},
+{
+"n": 843,
+"name": "ParsBERT",
+"category": "Natural Language Processing"
+},
+{
+"n": 844,
+"name": "Sentence-BERT",
+"category": "Natural Language Processing"
+},
+{
+"n": 845,
+"name": "ColBERT",
+"category": "Natural Language Processing"
+},
+{
+"n": 846,
+"name": "Dense Passage Retrieval",
+"category": "Natural Language Processing"
+},
+{
+"n": 847,
+"name": "Retrieval-Augmented Generation",
+"category": "Natural Language Processing"
+},
+{
+"n": 848,
+"name": "LoRA",
+"category": "Natural Language Processing"
+},
+{
+"n": 849,
+"name": "QLoRA",
+"category": "Natural Language Processing"
+},
+{
+"n": 850,
+"name": "Prefix Tuning",
+"category": "Natural Language Processing"
+},
+{
+"n": 851,
+"name": "Prompt Tuning",
+"category": "Natural Language Processing"
+},
+{
+"n": 852,
+"name": "Adapter Tuning",
+"category": "Natural Language Processing"
+},
+{
+"n": 853,
+"name": "Chain-of-Thought",
+"category": "Natural Language Processing"
+},
+{
+"n": 854,
+"name": "Tree of Thoughts",
+"category": "Natural Language Processing"
+},
+{
+"n": 855,
+"name": "ReAct",
+"category": "Natural Language Processing"
+},
+{
+"n": 856,
+"name": "Self-Consistency",
+"category": "Natural Language Processing"
+},
+{
+"n": 857,
+"name": "Byte Pair Encoding",
+"category": "Natural Language Processing"
+},
+{
+"n": 858,
+"name": "WordPiece",
+"category": "Natural Language Processing"
+},
+{
+"n": 859,
+"name": "Unigram Tokenization",
+"category": "Natural Language Processing"
+},
+{
+"n": 860,
+"name": "SentencePiece",
+"category": "Natural Language Processing"
+},
+{
+"n": 861,
+"name": "Porter Stemmer",
+"category": "Natural Language Processing"
+},
+{
+"n": 862,
+"name": "Snowball Stemmer",
+"category": "Natural Language Processing"
+},
+{
+"n": 863,
+"name": "Latent Dirichlet Allocation",
+"category": "Natural Language Processing"
+},
+{
+"n": 864,
+"name": "Latent Semantic Analysis",
+"category": "Natural Language Processing"
+},
+{
+"n": 865,
+"name": "pLSA",
+"category": "Natural Language Processing"
+},
+{
+"n": 866,
+"name": "DeepWalk",
+"category": "Graph Learning"
+},
+{
+"n": 867,
+"name": "node2vec",
+"category": "Graph Learning"
+},
+{
+"n": 868,
+"name": "LINE",
+"category": "Graph Learning"
+},
+{
+"n": 869,
+"name": "metapath2vec",
+"category": "Graph Learning"
+},
+{
+"n": 870,
+"name": "struc2vec",
+"category": "Graph Learning"
+},
+{
+"n": 871,
+"name": "TransE",
+"category": "Graph Learning"
+},
+{
+"n": 872,
+"name": "TransH",
+"category": "Graph Learning"
+},
+{
+"n": 873,
+"name": "TransR",
+"category": "Graph Learning"
+},
+{
+"n": 874,
+"name": "DistMult",
+"category": "Graph Learning"
+},
+{
+"n": 875,
+"name": "ComplEx",
+"category": "Graph Learning"
+},
+{
+"n": 876,
+"name": "RotatE",
+"category": "Graph Learning"
+},
+{
+"n": 877,
+"name": "ConvE",
+"category": "Graph Learning"
+},
+{
+"n": 878,
+"name": "R-GCN",
+"category": "Graph Learning"
+},
+{
+"n": 879,
+"name": "GCN",
+"category": "Graph Learning"
+},
+{
+"n": 880,
+"name": "GraphSAGE",
+"category": "Graph Learning"
+},
+{
+"n": 881,
+"name": "GAT",
+"category": "Graph Learning"
+},
+{
+"n": 882,
+"name": "GATv2",
+"category": "Graph Learning"
+},
+{
+"n": 883,
+"name": "GIN",
+"category": "Graph Learning"
+},
+{
+"n": 884,
+"name": "ChebNet",
+"category": "Graph Learning"
+},
+{
+"n": 885,
+"name": "MPNN",
+"category": "Graph Learning"
+},
+{
+"n": 886,
+"name": "SGC",
+"category": "Graph Learning"
+},
+{
+"n": 887,
+"name": "APPNP",
+"category": "Graph Learning"
+},
+{
+"n": 888,
+"name": "Cluster-GCN",
+"category": "Graph Learning"
+},
+{
+"n": 889,
+"name": "GraphSAINT",
+"category": "Graph Learning"
+},
+{
+"n": 890,
+"name": "Graphormer",
+"category": "Graph Learning"
+},
+{
+"n": 891,
+"name": "DiffPool",
+"category": "Graph Learning"
+},
+{
+"n": 892,
+"name": "Graph Autoencoder",
+"category": "Graph Learning"
+},
+{
+"n": 893,
+"name": "Deep Graph Infomax",
+"category": "Graph Learning"
+},
+{
+"n": 894,
+"name": "GraphCL",
+"category": "Graph Learning"
+},
+{
+"n": 895,
+"name": "EvolveGCN",
+"category": "Graph Learning"
+},
+{
+"n": 896,
+"name": "TGN",
+"category": "Graph Learning"
+},
+{
+"n": 897,
+"name": "TGAT",
+"category": "Graph Learning"
+},
+{
+"n": 898,
+"name": "SchNet",
+"category": "Graph Learning"
+},
+{
+"n": 899,
+"name": "DimeNet",
+"category": "Graph Learning"
+},
+{
+"n": 900,
+"name": "EGNN",
+"category": "Graph Learning"
+},
+{
+"n": 901,
+"name": "PNA",
+"category": "Graph Learning"
+},
+{
+"n": 902,
+"name": "JK-Net",
+"category": "Graph Learning"
+},
+{
+"n": 903,
+"name": "GraphGPS",
+"category": "Graph Learning"
+},
+{
+"n": 904,
+"name": "PageRank",
+"category": "Graph Learning"
+},
+{
+"n": 905,
+"name": "HITS",
+"category": "Graph Learning"
+},
+{
+"n": 906,
+"name": "SimRank",
+"category": "Graph Learning"
+},
+{
+"n": 907,
+"name": "Weisfeiler-Lehman Test",
+"category": "Graph Learning"
+},
+{
+"n": 908,
+"name": "Maximum Likelihood Estimation",
+"category": "Probabilistic and Statistical Inference"
+},
+{
+"n": 909,
+"name": "MAP Estimation",
+"category": "Probabilistic and Statistical Inference"
+},
+{
+"n": 910,
+"name": "Expectation-Maximization",
+"category": "Probabilistic and Statistical Inference"
+},
+{
+"n": 911,
+"name": "Variational Inference",
+"category": "Probabilistic and Statistical Inference"
+},
+{
+"n": 912,
+"name": "Metropolis-Hastings",
+"category": "Probabilistic and Statistical Inference"
+},
+{
+"n": 913,
+"name": "Gibbs Sampling",
+"category": "Probabilistic and Statistical Inference"
+},
+{
+"n": 914,
+"name": "Hamiltonian Monte Carlo",
+"category": "Probabilistic and Statistical Inference"
+},
+{
+"n": 915,
+"name": "No-U-Turn Sampler",
+"category": "Probabilistic and Statistical Inference"
+},
+{
+"n": 916,
+"name": "Slice Sampling",
+"category": "Probabilistic and Statistical Inference"
+},
+{
+"n": 917,
+"name": "Rejection Sampling",
+"category": "Probabilistic and Statistical Inference"
+},
+{
+"n": 918,
+"name": "Importance Sampling",
+"category": "Probabilistic and Statistical Inference"
+},
+{
+"n": 919,
+"name": "Sequential Monte Carlo",
+"category": "Probabilistic and Statistical Inference"
+},
+{
+"n": 920,
+"name": "Approximate Bayesian Computation",
+"category": "Probabilistic and Statistical Inference"
+},
+{
+"n": 921,
+"name": "Expectation Propagation",
+"category": "Probabilistic and Statistical Inference"
+},
+{
+"n": 922,
+"name": "Belief Propagation",
+"category": "Probabilistic and Statistical Inference"
+},
+{
+"n": 923,
+"name": "Junction Tree Algorithm",
+"category": "Probabilistic and Statistical Inference"
+},
+{
+"n": 924,
+"name": "Variable Elimination",
+"category": "Probabilistic and Statistical Inference"
+},
+{
+"n": 925,
+"name": "Viterbi",
+"category": "Probabilistic and Statistical Inference"
+},
+{
+"n": 926,
+"name": "Forward-Backward",
+"category": "Probabilistic and Statistical Inference"
+},
+{
+"n": 927,
+"name": "Baum-Welch",
+"category": "Probabilistic and Statistical Inference"
+},
+{
+"n": 928,
+"name": "Conditional Random Field",
+"category": "Probabilistic and Statistical Inference"
+},
+{
+"n": 929,
+"name": "Hidden Markov Model",
+"category": "Probabilistic and Statistical Inference"
+},
+{
+"n": 930,
+"name": "Bayesian Network",
+"category": "Probabilistic and Statistical Inference"
+},
+{
+"n": 931,
+"name": "Markov Random Field",
+"category": "Probabilistic and Statistical Inference"
+},
+{
+"n": 932,
+"name": "PC Algorithm",
+"category": "Probabilistic and Statistical Inference"
+},
+{
+"n": 933,
+"name": "FCI",
+"category": "Probabilistic and Statistical Inference"
+},
+{
+"n": 934,
+"name": "GES",
+"category": "Probabilistic and Statistical Inference"
+},
+{
+"n": 935,
+"name": "LiNGAM",
+"category": "Probabilistic and Statistical Inference"
+},
+{
+"n": 936,
+"name": "NOTEARS",
+"category": "Probabilistic and Statistical Inference"
+},
+{
+"n": 937,
+"name": "Chow-Liu",
+"category": "Probabilistic and Statistical Inference"
+},
+{
+"n": 938,
+"name": "K2 Algorithm",
+"category": "Probabilistic and Statistical Inference"
+},
+{
+"n": 939,
+"name": "Bootstrap",
+"category": "Probabilistic and Statistical Inference"
+},
+{
+"n": 940,
+"name": "Jackknife",
+"category": "Probabilistic and Statistical Inference"
+},
+{
+"n": 941,
+"name": "Permutation Test",
+"category": "Probabilistic and Statistical Inference"
+},
+{
+"n": 942,
+"name": "Kernel Density Estimation",
+"category": "Probabilistic and Statistical Inference"
+},
+{
+"n": 943,
+"name": "Conformal Prediction",
+"category": "Probabilistic and Statistical Inference"
+},
+{
+"n": 944,
+"name": "Platt Scaling",
+"category": "Probabilistic and Statistical Inference"
+},
+{
+"n": 945,
+"name": "Temperature Scaling",
+"category": "Probabilistic and Statistical Inference"
+},
+{
+"n": 946,
+"name": "Propensity Score Matching",
+"category": "Probabilistic and Statistical Inference"
+},
+{
+"n": 947,
+"name": "Difference-in-Differences",
+"category": "Probabilistic and Statistical Inference"
+},
+{
+"n": 948,
+"name": "Regression Discontinuity",
+"category": "Probabilistic and Statistical Inference"
+},
+{
+"n": 949,
+"name": "Instrumental Variables",
+"category": "Probabilistic and Statistical Inference"
+},
+{
+"n": 950,
+"name": "Synthetic Control",
+"category": "Probabilistic and Statistical Inference"
+},
+{
+"n": 951,
+"name": "Double Machine Learning",
+"category": "Probabilistic and Statistical Inference"
+},
+{
+"n": 952,
+"name": "T-Learner",
+"category": "Probabilistic and Statistical Inference"
+},
+{
+"n": 953,
+"name": "Apriori",
+"category": "Data Preprocessing and Pattern Mining"
+},
+{
+"n": 954,
+"name": "FP-Growth",
+"category": "Data Preprocessing and Pattern Mining"
+},
+{
+"n": 955,
+"name": "Eclat",
+"category": "Data Preprocessing and Pattern Mining"
+},
+{
+"n": 956,
+"name": "H-Mine",
+"category": "Data Preprocessing and Pattern Mining"
+},
+{
+"n": 957,
+"name": "GSP",
+"category": "Data Preprocessing and Pattern Mining"
+},
+{
+"n": 958,
+"name": "SPADE Sequence Mining",
+"category": "Data Preprocessing and Pattern Mining"
+},
+{
+"n": 959,
+"name": "PrefixSpan",
+"category": "Data Preprocessing and Pattern Mining"
+},
+{
+"n": 960,
+"name": "CloSpan",
+"category": "Data Preprocessing and Pattern Mining"
+},
+{
+"n": 961,
+"name": "gSpan",
+"category": "Data Preprocessing and Pattern Mining"
+},
+{
+"n": 962,
+"name": "SMOTE",
+"category": "Data Preprocessing and Pattern Mining"
+},
+{
+"n": 963,
+"name": "Borderline-SMOTE",
+"category": "Data Preprocessing and Pattern Mining"
+},
+{
+"n": 964,
+"name": "ADASYN",
+"category": "Data Preprocessing and Pattern Mining"
+},
+{
+"n": 965,
+"name": "Tomek Links",
+"category": "Data Preprocessing and Pattern Mining"
+},
+{
+"n": 966,
+"name": "Edited Nearest Neighbors",
+"category": "Data Preprocessing and Pattern Mining"
+},
+{
+"n": 967,
+"name": "NearMiss",
+"category": "Data Preprocessing and Pattern Mining"
+},
+{
+"n": 968,
+"name": "Condensed Nearest Neighbor",
+"category": "Data Preprocessing and Pattern Mining"
+},
+{
+"n": 969,
+"name": "MICE",
+"category": "Data Preprocessing and Pattern Mining"
+},
+{
+"n": 970,
+"name": "MissForest",
+"category": "Data Preprocessing and Pattern Mining"
+},
+{
+"n": 971,
+"name": "kNN Imputation",
+"category": "Data Preprocessing and Pattern Mining"
+},
+{
+"n": 972,
+"name": "SoftImpute",
+"category": "Data Preprocessing and Pattern Mining"
+},
+{
+"n": 973,
+"name": "Box-Cox Transform",
+"category": "Data Preprocessing and Pattern Mining"
+},
+{
+"n": 974,
+"name": "Yeo-Johnson Transform",
+"category": "Data Preprocessing and Pattern Mining"
+},
+{
+"n": 975,
+"name": "Min-Max Scaling",
+"category": "Data Preprocessing and Pattern Mining"
+},
+{
+"n": 976,
+"name": "C-Adam",
+"category": "New 2026"
+},
+{
+"n": 977,
+"name": "Celo2",
+"category": "New 2026"
+},
+{
+"n": 978,
+"name": "IAdaPID-ADG",
+"category": "New 2026"
+},
+{
+"n": 979,
+"name": "ScheduleFree+",
+"category": "New 2026"
+},
+{
+"n": 980,
+"name": "LiMuon",
+"category": "New 2026"
+},
+{
+"n": 981,
+"name": "ELO Meta-Training",
+"category": "New 2026"
+},
+{
+"n": 982,
+"name": "MIDAS Architecture Search",
+"category": "New 2026"
+},
+{
+"n": 983,
+"name": "COMPOT",
+"category": "New 2026"
+},
+{
+"n": 984,
+"name": "MORS",
+"category": "New 2026"
+},
+{
+"n": 985,
+"name": "IdealPO",
+"category": "New 2026"
+},
+{
+"n": 986,
+"name": "VRDQ",
+"category": "New 2026"
+},
+{
+"n": 987,
+"name": "DUQFL-Prox",
+"category": "New 2026"
+},
+{
+"n": 988,
+"name": "SFPG",
+"category": "New 2026"
+},
+{
+"n": 989,
+"name": "Leaky-Reluplex",
+"category": "New 2026"
+},
+{
+"n": 990,
+"name": "TFM4GAD",
+"category": "New 2026"
+},
+{
+"n": 991,
+"name": "TimeRadar",
+"category": "New 2026"
+},
+{
+"n": 992,
+"name": "MRAD",
+"category": "New 2026"
+},
+{
+"n": 993,
+"name": "CausalTAD",
+"category": "New 2026"
+},
+{
+"n": 994,
+"name": "ProTAGAD",
+"category": "New 2026"
+},
+{
+"n": 995,
+"name": "DR-GGAD",
+"category": "New 2026"
+},
+{
+"n": 996,
+"name": "GFM4GA",
+"category": "New 2026"
+},
+{
+"n": 997,
+"name": "PaAno+",
+"category": "New 2026"
+},
+{
+"n": 998,
+"name": "LEAP Anomaly Patch-Transformer",
+"category": "New 2026"
+},
+{
+"n": 999,
+"name": "TimesFM 3.0",
+"category": "New 2026"
+},
+{
+"n": 1000,
+"name": "Toto 2.0",
+"category": "New 2026"
+}
+]

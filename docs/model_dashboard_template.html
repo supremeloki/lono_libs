@@ -4,782 +4,599 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#080d0b">
-<meta name="description" content="LONO model selection: twelve regressors scored on the notebook's seven metrics, the best algorithm in every column, and six weighting schemes behind one winner.">
-<title>LONO - model selection</title>
+<meta name="description" content="LONO arena: the notebook's seventeen sections rebuilt as one table, with training score, testing score, their difference and the distance from each section's target.">
+<title>LONO - the notebook's own table</title>
 <style>
   :root{
     color-scheme: dark;
     --bg:#080d0b; --surface:#0e1712; --surface-2:#111d16; --surface-3:#15231a;
-    --line:rgba(171,207,185,.12); --line-2:rgba(171,207,185,.22);
-    --ink:#edf5ef; --muted:#91a69a; --faint:#61766a;
+    --line:rgba(171,207,185,.13); --line-2:rgba(171,207,185,.24);
+    --ink:#edf5ef; --muted:#93a89b; --faint:#64796d;
     --mint:#65e6ad; --mint-deep:#37a97a; --cyan:#66d5ed; --amber:#f1c16b; --coral:#ff947c;
-    --radius:16px;
+    --radius:14px;
     --mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace;
-    --sans:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+    --sans:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
   }
   *{box-sizing:border-box}
-  body{margin:0;background:radial-gradient(ellipse at 88% -14%,rgba(55,150,105,.14),transparent 40rem),var(--bg);color:var(--ink);font:14px/1.55 var(--sans)}
+  html,body{margin:0;max-width:100%;overflow-x:hidden}
+  body{background:radial-gradient(ellipse at 85% -12%,rgba(55,150,105,.15),transparent 42rem),var(--bg);color:var(--ink);font:14px/1.55 var(--sans)}
+  a{color:var(--mint)}
   button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
-  a{color:inherit;text-decoration:none}
-  button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
-  .wrap{width:min(1440px,100%);margin:0 auto;padding:22px clamp(16px,3vw,40px) 64px}
-
-  .top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-bottom:18px;border-bottom:1px solid var(--line)}
-  .brand{display:flex;align-items:center;gap:11px}
-  .brand-mark{width:36px;height:36px;display:grid;place-items:center;color:var(--mint);border:1px solid rgba(101,230,173,.3);border-radius:11px;background:linear-gradient(145deg,rgba(101,230,173,.14),rgba(101,230,173,.02));font:600 15px var(--mono)}
-  .brand-name{font-size:16px;font-weight:760;letter-spacing:.19em}
-  .brand-sub{display:block;color:var(--faint);font:9px var(--mono);letter-spacing:.11em;text-transform:uppercase}
-  .top-links{display:flex;flex-wrap:wrap;gap:7px}
-  .chip{display:inline-flex;align-items:center;gap:6px;padding:7px 11px;color:#b8c9be;border:1px solid var(--line);border-radius:9px;background:rgba(255,255,255,.03);font:10px var(--mono)}
-  .chip:hover{color:var(--mint);border-color:rgba(101,230,173,.34)}
-
-  .hero{display:flex;align-items:flex-end;justify-content:space-between;gap:26px;flex-wrap:wrap;margin:34px 0 24px}
-  .eyebrow{display:flex;align-items:center;gap:9px;color:var(--mint);font:9px var(--mono);letter-spacing:.17em;text-transform:uppercase}
-  .eyebrow:before{content:"";width:24px;height:1px;background:var(--mint)}
-  h1{margin:13px 0 10px;font-size:clamp(30px,3.6vw,46px);line-height:1.08;letter-spacing:-.045em;font-weight:690;max-width:20ch}
-  .lede{max-width:62ch;margin:0;color:var(--muted);font-size:12.5px;line-height:1.8}
-  .facts{display:grid;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden;min-width:min(100%,330px)}
-  .fact{display:flex;align-items:baseline;justify-content:space-between;gap:16px;padding:9px 13px;background:var(--surface)}
-  .fact dt{color:var(--faint);font-size:10px}
-  .fact dd{margin:0;color:#d6e6dc;font:11px var(--mono)}
-
-  .grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(300px,.72fr);gap:13px;align-items:start;margin-bottom:13px}
-  .panel{min-width:0;border:1px solid var(--line);border-radius:var(--radius);background:linear-gradient(160deg,rgba(16,27,21,.97),rgba(10,17,13,.96));box-shadow:inset 0 1px rgba(255,255,255,.025)}
-  .panel-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:16px 18px 12px}
-  h2{margin:0;font-size:12px;font-weight:670;letter-spacing:.01em}
-  .sub{margin-top:4px;color:var(--faint);font-size:10px;line-height:1.6}
-  .badge{padding:4px 8px;color:var(--muted);border:1px solid var(--line);border-radius:6px;font:9px var(--mono);white-space:nowrap}
-  .badge.live{color:var(--mint);border-color:rgba(101,230,173,.28);background:rgba(101,230,173,.06)}
-
-  /* matrix */
-  .matrix-scroll{overflow-x:auto;padding:0 10px 6px}
-  table{border-collapse:separate;border-spacing:4px;width:100%;min-width:660px}
-  th,td{padding:0}
-  thead th{vertical-align:bottom}
-  .colhead{display:block;width:100%;padding:6px 4px 8px;text-align:center;border-radius:8px;border:1px solid transparent}
-  .colhead:hover{background:rgba(255,255,255,.04)}
-  .colhead.on{border-color:rgba(101,230,173,.4);background:rgba(101,230,173,.07)}
-  .col-label{display:block;color:#cfe0d5;font:11px var(--mono);letter-spacing:.02em}
-  .col-ref{display:block;margin-top:2px;color:var(--faint);font:8.5px var(--mono)}
-  .col-best{display:block;margin-top:4px;color:var(--amber);font:8.5px var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .corner{width:150px;text-align:left;padding-left:6px;color:var(--faint);font:9px var(--mono);letter-spacing:.1em;text-transform:uppercase;font-weight:500}
-  .rowhead{width:150px;text-align:left}
-  .rowbtn{display:flex;align-items:center;gap:8px;width:100%;padding:7px 8px;border-radius:9px;border:1px solid transparent;color:#c8d8ce;font-size:11px;text-align:left}
-  .rowbtn:hover{background:rgba(255,255,255,.04);color:var(--ink)}
-  .rowbtn.on{border-color:rgba(101,230,173,.35);background:rgba(101,230,173,.08);color:var(--ink)}
-  .dot{flex:0 0 auto;width:5px;height:5px;border-radius:50%;background:var(--mint-deep)}
-  .rowbtn.on .dot{background:var(--mint)}
-  .pos{flex:0 0 auto;color:var(--faint);font:9px var(--mono)}
-
-  td.cell{padding:0}
-  .cellbtn{position:relative;display:grid;place-items:center;width:100%;height:38px;border-radius:8px;border:1px solid rgba(255,255,255,.05);font:11.5px var(--mono);font-variant-numeric:tabular-nums}
-  .cellbtn:hover{border-color:rgba(255,255,255,.3)}
-  .cellbtn.best{border-color:var(--amber);box-shadow:inset 0 0 0 1px rgba(241,193,107,.28)}
-  .cellbtn.best:after{content:"";position:absolute;top:3px;right:3px;width:4px;height:4px;border-radius:50%;background:var(--amber)}
-  .cellbtn.sel{outline:1px solid rgba(101,230,173,.55);outline-offset:1px}
-  .scorehead{width:64px}
-  .scorecell{display:grid;place-items:center;height:38px;border-radius:8px;border:1px solid rgba(101,230,173,.2);background:rgba(101,230,173,.06);color:var(--mint);font:11.5px var(--mono);font-variant-numeric:tabular-nums}
-  .scorecell.best{border-color:var(--amber);color:var(--amber);background:rgba(241,193,107,.08)}
-
-  .legend{display:flex;align-items:center;gap:7px;color:var(--faint);font:9px var(--mono)}
-  .ramp{display:flex;gap:2px}
-  .ramp i{width:13px;height:8px;border-radius:2px;display:block}
-  .matrix-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:4px 18px 14px;color:var(--faint);font:9.5px var(--mono)}
-  .matrix-foot b{color:var(--muted);font-weight:500}
-
-  /* winners strip */
-  .strip{display:flex;flex-wrap:wrap;gap:6px;padding:0 14px 14px}
-  .win{display:inline-flex;align-items:center;gap:6px;padding:6px 9px;border:1px solid var(--line);border-radius:8px;font:9.5px var(--mono);color:var(--muted)}
-  .win:hover{border-color:rgba(241,193,107,.4);color:var(--ink)}
-  .win b{color:var(--amber);font-weight:500}
-  .win.on{border-color:rgba(241,193,107,.5);background:rgba(241,193,107,.07)}
-
-  /* schemes */
-  .scheme-list{display:grid;gap:7px;padding:0 14px 12px}
-  .scheme{display:flex;align-items:center;gap:10px;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.02)}
-  .scheme:hover{border-color:var(--line-2)}
-  .scheme.on{border-color:rgba(101,230,173,.45);background:rgba(101,230,173,.07)}
-  .scheme-name{flex:1;text-align:left;font-size:10.5px;color:#c3d4c9}
-  .scheme.on .scheme-name{color:var(--ink)}
-  .scheme-score{font:10px var(--mono);color:var(--mint);font-variant-numeric:tabular-nums}
-  .scheme-win{font:9px var(--mono);color:var(--amber);max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-
-  .weights{padding:2px 14px 14px;border-top:1px solid var(--line);margin-top:2px}
-  .weights-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 0 8px}
-  .weights-title{color:var(--faint);font:9px var(--mono);letter-spacing:.12em;text-transform:uppercase}
-  .reset{padding:4px 8px;border:1px solid var(--line);border-radius:6px;color:var(--muted);font:9px var(--mono)}
-  .reset:hover{color:var(--mint);border-color:rgba(101,230,173,.35)}
-  .wrow{display:grid;grid-template-columns:64px minmax(0,1fr) 40px;align-items:center;gap:9px;padding:3px 0}
-  .wlabel{color:#b9cabd;font:9.5px var(--mono)}
-  .wval{text-align:right;color:var(--faint);font:9px var(--mono);font-variant-numeric:tabular-nums}
-  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:3px;border-radius:3px;background:rgba(171,207,185,.18);cursor:pointer}
-  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:11px;height:11px;border-radius:50%;background:var(--mint);border:2px solid #08110c}
-  input[type=range]::-moz-range-thumb{width:9px;height:9px;border-radius:50%;background:var(--mint);border:2px solid #08110c}
-
-  /* ranking */
-  .rank{padding:2px 14px 14px}
-  .ranktable{display:grid;gap:5px}
-  .rrow{display:grid;grid-template-columns:20px minmax(0,1fr) 78px;align-items:center;gap:9px;width:100%;padding:6px 8px;border-radius:9px;border:1px solid transparent;text-align:left}
-  .rrow:hover{background:rgba(255,255,255,.035)}
-  .rrow.on{border-color:rgba(101,230,173,.3);background:rgba(101,230,173,.06)}
-  .rnum{color:var(--faint);font:9.5px var(--mono);text-align:right}
-  .rbody{display:block;min-width:0}
-  .rname{display:flex;justify-content:space-between;gap:8px;font-size:10.5px;color:#cbdad0}
-  .rrow.on .rname{color:var(--ink)}
-  .rname small{color:var(--faint);font:8.5px var(--mono)}
-  .rbar{display:block;position:relative;height:5px;margin-top:5px;border-radius:3px;background:rgba(171,207,185,.12);overflow:hidden}
-  .rbar i{position:absolute;inset:0 auto 0 0;display:block;background:linear-gradient(90deg,#2b8a61,var(--mint));border-radius:3px}
-  .rrow.top .rbar i{background:linear-gradient(90deg,#c99a41,var(--amber))}
-  .rscore{text-align:right;color:var(--mint);font:10.5px var(--mono);font-variant-numeric:tabular-nums}
-  .rrow.top .rscore{color:var(--amber)}
-
-  /* detail */
-  .detail{padding:2px 14px 14px}
-  .dhead{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:2px 0 10px}
-  .dname{font-size:15px;font-weight:640;letter-spacing:-.02em}
-  .dmeta{color:var(--faint);font:9px var(--mono)}
-  .drow{display:grid;grid-template-columns:74px minmax(0,1fr) 62px;align-items:center;gap:10px;padding:5px 0}
-  .dlabel{color:#b9cabd;font:9.5px var(--mono)}
-  .dbar{position:relative;height:6px;border-radius:3px;background:rgba(171,207,185,.1)}
-  .dbar i{position:absolute;inset:0 auto 0 0;border-radius:3px;background:var(--mint-deep)}
-  .dbar em{position:absolute;top:-2px;bottom:-2px;width:1px;background:rgba(255,255,255,.45)}
-  .dval{text-align:right;font:9px var(--mono);font-variant-numeric:tabular-nums;line-height:1.3}
-  .dval b{display:block;color:var(--mint);font-weight:500}
-  .dval em{display:block;color:var(--faint);font-style:normal;font-size:8px}
-  .dfoot{margin-top:10px;padding-top:10px;border-top:1px solid var(--line);color:var(--faint);font:9px var(--mono);line-height:1.7}
-
-  .note{margin:0;color:var(--faint);font-size:10px;line-height:1.7}
-  footer{margin-top:22px;padding-top:14px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;color:var(--faint);font:9px var(--mono);line-height:1.7}
-
-  @media(max-width:1040px){.grid{grid-template-columns:minmax(0,1fr)}}
-  @media(max-width:560px){.hero{gap:18px}.facts{min-width:100%}.drow{grid-template-columns:64px minmax(0,1fr)}}
+  .wrap{max-width:1280px;margin:0 auto;padding:28px 22px 64px}
+  header.top{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-end;justify-content:space-between;margin-bottom:22px}
+  .eyebrow{font:11px/1 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--mint-deep);margin:0 0 10px}
+  h1{font-size:clamp(24px,3.4vw,40px);line-height:1.05;margin:0;letter-spacing:-.02em}
+  h1 span{color:var(--mint)}
+  .lede{color:var(--muted);max-width:60ch;margin:10px 0 0}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+  .chip{font:11px/1 var(--mono);color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:6px 9px;white-space:nowrap}
+  .chip b{color:var(--ink);font-weight:600}
+  .tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:18px 0 20px;overflow-x:auto;scrollbar-width:none}
+  .tabs::-webkit-scrollbar{display:none}
+  .tab{font:12px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--faint);padding:11px 13px;border-bottom:2px solid transparent;white-space:nowrap}
+  .tab.on{color:var(--mint);border-bottom-color:var(--mint)}
+  .panel{display:none}
+  .panel.on{display:block}
+  .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+  .bar .label{font:11px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--faint);margin-right:4px}
+  .pill{border:1px solid var(--line-2);border-radius:999px;padding:6px 11px;font:12px/1 var(--mono);color:var(--muted);white-space:nowrap}
+  .pill:hover{border-color:var(--mint-deep);color:var(--ink)}
+  .pill.on{border-color:var(--mint);color:var(--mint);background:rgba(101,230,173,.08)}
+  .note{color:var(--faint);font-size:12px;margin:0 0 14px}
+  .note b{color:var(--muted);font-weight:600}
+  .grid{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:18px;align-items:start}
+  .grid > *{min-width:0}
+  @media(max-width:1000px){.grid{grid-template-columns:1fr}}
+  .card{background:linear-gradient(180deg,var(--surface-2),var(--surface));border:1px solid var(--line);border-radius:var(--radius)}
+  .scroller{overflow:auto;max-width:100%;border-radius:var(--radius);border:1px solid var(--line);background:var(--surface)}
+  table{border-collapse:separate;border-spacing:0;width:100%;min-width:900px}
+  th,td{padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  thead th{position:sticky;top:0;background:var(--surface-3);font:10px/1.3 var(--mono);color:var(--muted);font-weight:500;border-bottom:1px solid var(--line-2);cursor:pointer;user-select:none}
+  thead th:first-child{text-align:left;padding-left:12px}
+  thead th small{display:block;color:var(--faint);font-size:9px;margin-top:2px}
+  thead th.on{color:var(--mint)}
+  tbody td{border-bottom:1px solid rgba(171,207,185,.07);font-size:12.5px}
+  tbody tr:last-child td{border-bottom:0}
+  tbody tr.row{cursor:pointer}
+  tbody tr.row:hover td{background:rgba(101,230,173,.05)}
+  td.model{text-align:left;padding-left:12px;font-weight:600;font-size:13px}
+  td.model small{display:block;font:10px/1.3 var(--mono);color:var(--faint);font-weight:400}
+  td.fam{text-align:left;font:10px/1 var(--mono);color:var(--faint)}
+  td.fam.c{color:var(--cyan)}
+  td.fam.r{color:var(--mint-deep)}
+  td.num{position:relative;cursor:crosshair}
+  td.num.win{box-shadow:inset 0 0 0 1.5px var(--amber);border-radius:4px}
+  td.num.pick{box-shadow:inset 0 0 0 1.5px var(--mint);border-radius:4px}
+  td.num.na{color:var(--faint);opacity:.5}
+  td.score{font-weight:700;color:var(--mint);background:rgba(101,230,173,.05)}
+  .foot{display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between;border-top:1px solid var(--line);margin-top:14px;padding-top:12px;font-size:12px;color:var(--faint)}
+  .foot b{color:var(--ink)}
+  .detail{padding:16px;position:sticky;top:14px}
+  .detail h3{margin:0 0 2px;font-size:15px}
+  .detail .meta{font:11px/1.5 var(--mono);color:var(--faint);margin:0 0 10px}
+  .radar{width:100%;height:auto;display:block}
+  .kv{display:flex;justify-content:space-between;gap:10px;font-size:12px;padding:4px 0;border-bottom:1px solid rgba(171,207,185,.07)}
+  .kv:last-child{border-bottom:0}
+  .kv span{color:var(--muted)}
+  .kv b{font-weight:600;font-variant-numeric:tabular-nums}
+  .kv i{font-style:normal;color:var(--faint);font:10px/1 var(--mono)}
+  .kv.hot{border-color:rgba(101,230,173,.5)}
+  .kv.hot span,.kv.hot b{color:var(--mint)}
+  .sliders{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px 16px;margin:10px 0 4px}
+  .slider label{display:flex;justify-content:space-between;font:11px/1 var(--mono);color:var(--muted);margin-bottom:2px}
+  .slider input{width:100%;accent-color:var(--mint);height:18px}
+  .wtotal{font:11px/1 var(--mono);color:var(--faint);margin-top:6px}
+  .sections{display:grid;gap:8px}
+  .sec{display:grid;grid-template-columns:34px 170px minmax(0,1fr) 220px;gap:12px;align-items:start;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+  @media(max-width:820px){.sec{grid-template-columns:28px 1fr;gap:6px 10px}.sec .computed,.sec .stored{grid-column:2}}
+  .sec .n{font:12px/1.6 var(--mono);color:var(--faint)}
+  .sec .name{font-weight:600;font-size:13px}
+  .sec .target{font:10px/1.5 var(--mono);color:var(--faint);display:block;margin-top:2px}
+  .sec .computed{font:11px/1.5 var(--mono);color:var(--muted);word-break:break-word}
+  .sec .stored{font-size:11px;color:var(--muted);text-align:right}
+  @media(max-width:820px){.sec .stored{text-align:left}}
+  .badge{display:inline-block;font:10px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;padding:3px 6px;border-radius:4px;margin-right:6px}
+  .badge.ok{color:#0b1a12;background:var(--mint)}
+  .badge.mixed{color:#241a06;background:var(--amber)}
+  .badge.broken{color:#2a0f09;background:var(--coral)}
+  .sec p{margin:4px 0 0;font-size:11.5px;color:var(--faint)}
+  .mtable{width:100%;min-width:720px}
+  .mtable td{white-space:normal;text-align:left;font-size:12px;vertical-align:top}
+  .mtable th{text-align:left}
+  .src{font:10px/1 var(--mono);text-transform:uppercase;letter-spacing:.06em;padding:3px 5px;border-radius:4px;border:1px solid var(--line-2);color:var(--muted)}
+  .src.notebook{color:var(--mint);border-color:rgba(101,230,173,.4)}
+  .src.added{color:var(--amber);border-color:rgba(241,193,107,.4)}
+  .quirks{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+  .quirks li{padding:10px 12px;border-left:2px solid var(--coral);background:rgba(255,148,124,.05);border-radius:0 8px 8px 0}
+  .quirks b{display:block;font-size:13px;margin-bottom:2px}
+  .quirks span{color:var(--muted);font-size:12px}
+  h2{font-size:13px;font:600 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:26px 0 10px}
+  h2:first-child{margin-top:0}
+  .cm{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:8px 0 4px}
+  .cm div{border:1px solid var(--line);border-radius:6px;padding:7px;font:10px/1.4 var(--mono);color:var(--muted);text-align:center}
+  .cm b{display:block;font:600 15px/1.2 var(--sans);color:var(--ink)}
+  .cgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+  .scard{padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+  .scard h4{margin:0 0 2px;font-size:13px}
+  .scard .s{font:600 22px/1.2 var(--sans);color:var(--mint)}
+  .scard .m{font:11px/1.5 var(--mono);color:var(--faint)}
+  .scard .w{font:10px/1.6 var(--mono);color:var(--faint);margin-top:6px}
+  .scard.top{border-color:var(--amber)}
+  .foot-note{margin-top:36px;padding-top:14px;border-top:1px solid var(--line);color:var(--faint);font:11px/1.6 var(--mono)}
+  .foot-note a{color:var(--muted)}
+  .warn{border:1px solid rgba(241,193,107,.35);background:rgba(241,193,107,.06);color:var(--amber);border-radius:8px;padding:8px 10px;font-size:12px;margin-bottom:10px}
+  .dl{display:inline-block;border:1px solid var(--line-2);border-radius:8px;padding:7px 11px;font:12px/1 var(--mono);color:var(--ink);text-decoration:none;background:var(--surface-2)}
+  .dl:hover{border-color:var(--mint);color:var(--mint)}
+  .lgd{font:10px/1.6 var(--mono);color:var(--faint)}
+  .lgd b{color:var(--amber)}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header class="top">
-    <div class="brand">
-      <span class="brand-mark">L</span>
-      <div>
-        <span class="brand-name">LONO</span>
-        <span class="brand-sub">model selection</span>
-      </div>
+    <div>
+      <p class="eyebrow">LONO / the notebook's own table</p>
+      <h1><span id="h1-count">30</span> estimators. <span id="h1-metrics">20</span> metric sections.<br><span id="h1-sections">17</span> sections, as written.</h1>
+      <p class="lede">Every section of <code>Lono.ipynb</code> printed the same table: model, family, training score, testing score, the gap between them, and the distance from a per-section target. This page rebuilds that table from real fits, and the winner of each column is still the model the notebook would pick: the one <b>closest to the target</b>, not the best.</p>
     </div>
-    <nav class="top-links">
-      <a class="chip" href="registry.html">Metric registry</a>
-      <a class="chip" href="https://github.com/supremeloki/lono_libs">Source</a>
-      <button class="chip" id="download" type="button">Download JSON</button>
-    </nav>
+    <div class="chips" id="chips"></div>
   </header>
 
-  <section class="hero">
-    <div>
-      <div class="eyebrow">the notebook, run live</div>
-      <h1>Twelve regressors, seven metrics, one winner.</h1>
-      <p class="lede">
-        Every number below comes from one <code>MetricsOptimizer</code> run on the
-        notebook's synthetic split. Sort a column, pick a weighting scheme or move
-        the sliders and the ranking recomputes in this page - the same maths the
-        library ships.
-      </p>
+  <nav class="tabs" role="tablist">
+    <button class="tab on" data-tab="arena">Arena</button>
+    <button class="tab" data-tab="sections">17 sections</button>
+    <button class="tab" data-tab="schemes">7 schemes</button>
+    <button class="tab" data-tab="method">Method</button>
+  </nav>
+
+  <section class="panel on" id="panel-arena">
+    <div class="bar" id="filters"></div>
+    <p class="note" id="arena-note"></p>
+    <div class="grid">
+      <div>
+        <div class="scroller">
+          <table id="arena-table"></table>
+        </div>
+        <div class="foot" id="arena-foot"></div>
+        <p class="lgd" id="legend"></p>
+      </div>
+      <aside class="card detail" id="arena-detail"></aside>
     </div>
-    <dl class="facts" id="facts"></dl>
   </section>
 
-  <div class="grid">
-    <section class="panel">
-      <div class="panel-head">
-        <div>
-          <h2 id="matrix-title">Score matrix</h2>
-          <div class="sub" id="matrix-sub">Normalised against the notebook's reference; 1.00 is the reference.</div>
-        </div>
-        <div class="legend">
-          <span>column rank</span>
-          <span class="ramp" id="ramp"></span>
-          <span>best</span>
-        </div>
-      </div>
-      <div class="matrix-scroll">
-        <table>
-          <thead><tr id="thead"></tr></thead>
-          <tbody id="tbody"></tbody>
-        </table>
-      </div>
-      <div class="strip" id="strip"></div>
-      <div class="matrix-foot">
-        <span>Rows sorted by <b id="sort-label">mean scheme score</b> &#183; click a column to re-sort</span>
-        <span><b id="ref-count"></b> references &#183; <b>7</b> notebook metrics</span>
-      </div>
-    </section>
+  <section class="panel" id="panel-sections">
+    <p class="note">The seventeen numbered sections of the notebook, in order. <b>Target</b> is the value read from the cell; <b>stored</b> is the winner saved in the notebook's own output; <b>today</b> is the same section re-run here with the same rule. The two can disagree, and when they do the page says so instead of hiding it.
+      <span class="badge ok">ok</span> compares like with like · <span class="badge mixed">mixed</span> ranks two families together · <span class="badge broken">broken</span> cannot mean what its label says.</p>
+    <div class="sections" id="sections"></div>
+  </section>
 
-    <section class="panel">
-      <div class="panel-head">
-        <div>
-          <h2>Weighting scheme</h2>
-          <div class="sub">The notebook's <code>All Combination</code> section.</div>
-        </div>
-        <span class="badge live" id="scheme-badge">Balanced</span>
-      </div>
-      <div class="scheme-list" id="schemes"></div>
-      <div class="weights">
-        <div class="weights-head">
-          <span class="weights-title">Weights</span>
-          <button class="reset" id="reset" type="button">Reset to Balanced</button>
-        </div>
-        <div id="wrows"></div>
-      </div>
-    </section>
-  </div>
+  <section class="panel" id="panel-schemes">
+    <p class="note">Section 17 of the notebook: the seven metrics are normalised, then seven weight schemes pick a champion. Only linear regressors were in that run, so only regressors are scored here. Move a slider and the arena's score column follows.</p>
+    <div class="cgrid" id="scheme-cards"></div>
+    <h2>Custom weights</h2>
+    <div class="sliders" id="sliders"></div>
+    <div class="wtotal" id="wtotal"></div>
+  </section>
 
-  <div class="grid">
-    <section class="panel">
-      <div class="panel-head">
-        <div>
-          <h2>Ranking</h2>
-          <div class="sub" id="rank-sub">Combined score under the active weights.</div>
-        </div>
-        <span class="badge" id="rank-badge"></span>
-      </div>
-      <div class="rank"><div class="ranktable" id="ranktable"></div></div>
-    </section>
+  <section class="panel" id="panel-method">
+    <h2>Where the numbers come from</h2>
+    <div class="card" style="padding:16px"><div id="provenance"></div></div>
+    <h2>Twenty metric columns</h2>
+    <p class="note">Sixteen come from the notebook's numbered sections, four are additions (marked <span class="src added">added</span>) with their own reference value. The score column is section 17.</p>
+    <div class="scroller"><table class="mtable" id="metric-table"></table></div>
+    <h2>Run facts</h2>
+    <div class="card" style="padding:16px"><div id="facts"></div></div>
+    <h2>Replay of section 17</h2>
+    <p class="note">Four linear models, raw features, seed 42, seven schemes — the numbers stored in cell 41, next to today's overall winner.</p>
+    <div class="scroller"><table id="replay-table"></table></div>
+    <h2>What the source does that the labels do not admit</h2>
+    <ul class="quirks" id="quirks"></ul>
+    <p style="margin-top:16px"><a class="dl" id="download" href="#">Download the exact payload (JSON)</a></p>
+  </section>
 
-    <section class="panel">
-      <div class="panel-head">
-        <div>
-          <h2>Model detail</h2>
-          <div class="sub">Raw metric next to its normalised score.</div>
-        </div>
-      </div>
-      <div class="detail" id="detail"></div>
-    </section>
-  </div>
-
-  <footer>
-    <span id="foot-left"></span>
-    <span id="foot-right"></span>
-  </footer>
+  <p class="foot-note" id="colophon"></p>
 </div>
-<script>window.LONO_DATA = __LONO_DATA__;</script>
+
 <script>
-(function () {
-  "use strict";
-  var DATA = window.LONO_DATA;
-  var METRICS = DATA.metrics;
-  var MODELS = DATA.models;
-  var SCHEMES = DATA.schemes;
-  var BY_NAME = {};
-  MODELS.forEach(function (m) { BY_NAME[m.name] = m; });
+const DATA = __LONO_DATA__;
+const METRICS = DATA.metrics;
+const METRIC_BY_KEY = Object.fromEntries(METRICS.map(m => [m.key, m]));
+const COMBINE = DATA.combine_keys;
 
-  function lerp(a, b, t) {
-    var ah = parseInt(a.slice(1), 16), bh = parseInt(b.slice(1), 16);
-    var ar = (ah >> 16) & 255, ag = (ah >> 8) & 255, ab = ah & 255;
-    var br = (bh >> 16) & 255, bg = (bh >> 8) & 255, bb = bh & 255;
-    var r = Math.round(ar + (br - ar) * t);
-    var g = Math.round(ag + (bg - ag) * t);
-    var bl = Math.round(ab + (bb - ab) * t);
-    return "rgb(" + r + "," + g + "," + bl + ")";
-  }
+const fmt = (v, d=2) => (v === null || v === undefined || Number.isNaN(v)) ? "–" : Number(v).toFixed(d);
+const clamp = (v) => Math.max(0, Math.min(1, v));
+const el = (tag, cls, html) => { const n = document.createElement(tag); if (cls) n.className = cls; if (html !== undefined) n.innerHTML = html; return n; };
 
-  function round3(v) { return Math.round(v * 1000) / 1000; }
-  function fmt(v) {
-    if (!isFinite(v)) return "-";
-    var a = Math.abs(v);
-    if (a === 0) return "0.000";
-    if (a < 0.01) return v.toFixed(4);
-    if (a < 10) return v.toFixed(3);
-    return v.toFixed(2);
+const state = {
+  family: "all",
+  rule: "closest",      // "closest" follows the notebook, "best" is the obvious reading
+  sort: null,
+  sel: { model: DATA.models[0].name, metric: "Score" },
+  scheme: DATA.schemes[0].name,
+  weights: Object.fromEntries(COMBINE.map(k => [k, Math.round(DATA.schemes[0].weights[k] * 100)])),
+  custom: false,
+};
+
+function scoreOf(row) {
+  if (!row.scores) return null;
+  let total = 0;
+  for (const key of COMBINE) total += (row.combine[key] || 0) * (state.weights[key] || 0) / 100;
+  return total;
+}
+
+function pool() {
+  return DATA.models.filter(r => state.family === "all" || r.family_key === state.family);
+}
+
+// Rank each column under the current rule. The notebook picks the model closest
+// to the section target; the other mode picks the highest normalised value.
+function rankings(rows) {
+  const out = {};
+  for (const metric of METRICS) {
+    const key = metric.key;
+    const have = rows.filter(r => r.norm[key] !== null && r.norm[key] !== undefined);
+    const value = (r) => state.rule === "closest" ? (r.delta[key] ?? Infinity) : -r.norm[key];
+    have.sort((a, b) => value(a) - value(b));
+    const total = have.length;
+    const ranks = {};
+    have.forEach((r, i) => {
+      const pct = total > 1 ? 1 - i / (total - 1) : 1;
+      ranks[r.name] = { pct, winner: i === 0 };
+    });
+    out[key] = ranks;
   }
-  // ---- ranking of each column (ordinal, ties share a tone) -------------
-  var COLUMN = {};
-  METRICS.forEach(function (metric) {
-    var key = metric.key;
-    var order = MODELS.slice().sort(function (a, b) { return b.norm[key] - a.norm[key]; });
-    var n = order.length;
-    var stat = {};
-    var i = 0;
-    while (i < n) {
-      var j = i;
-      var value = round3(order[i].norm[key]);
-      while (j + 1 < n && round3(order[j + 1].norm[key]) === value) j += 1;
-      var tone = n > 1 ? 1 - ((i + j) / 2) / (n - 1) : 1;
-      for (var k = i; k <= j; k += 1) {
-        stat[order[k].name] = { rank: i + 1, tie: j > i, tone: tone };
-      }
-      i = j + 1;
-    }
-    COLUMN[key] = stat;
+  // The score column always means "highest is better".
+  const scored = rows.filter(r => r.scores).sort((a, b) => scoreOf(b) - scoreOf(a));
+  const sranks = {};
+  scored.forEach((r, i) => {
+    sranks[r.name] = { pct: scored.length > 1 ? 1 - i / (scored.length - 1) : 1, winner: i === 0 };
   });
+  out.Score = sranks;
+  return out;
+}
 
-  function toneColor(t) { return lerp("#0c1710", "#4fdc9d", Math.pow(Math.max(0, Math.min(1, t)), 0.9)); }
-  function toneInk(t) { return t >= 0.58 ? "#06150e" : "#d5ecdf"; }
+function chips() {
+  document.getElementById("chips").innerHTML = [
+    ["notebook", DATA.notebook.cells + " cells"],
+    ["estimators", DATA.models.length],
+    ["metrics", METRICS.length],
+    ["sections", DATA.sections.length],
+    ["schemes", DATA.schemes.length],
+    ["run", DATA.run_id],
+  ].map(([k, v]) => `<span class="chip">${k} <b>${v}</b></span>`).join("");
+  document.getElementById("h1-count").textContent = DATA.models.length;
+  document.getElementById("h1-metrics").textContent = METRICS.length;
+  document.getElementById("h1-sections").textContent = DATA.sections.length;
+}
 
-  function bestSet(metric) {
-    var key = metric.key;
-    var max = -Infinity;
-    MODELS.forEach(function (m) { if (m.norm[key] > max) max = m.norm[key]; });
-    var target = round3(max);
-    return MODELS.filter(function (m) { return round3(m.norm[key]) === target; });
+function filters() {
+  const box = document.getElementById("filters");
+  box.innerHTML = "";
+  box.appendChild(el("span", "label", "Family"));
+  for (const [key, label] of [["all", "All 30"], ["regression", "Regression"], ["classification", "Classification"]]) {
+    const b = el("button", "pill" + (state.family === key ? " on" : ""), label);
+    b.onclick = () => { state.family = key; renderArena(); };
+    box.appendChild(b);
   }
+  box.appendChild(el("span", "label", "Winner"));
+  for (const [key, label] of [["closest", "closest to target"], ["best", "highest score"]]) {
+    const b = el("button", "pill" + (state.rule === key ? " on" : ""), label);
+    b.onclick = () => { state.rule = key; renderArena(); };
+    box.appendChild(b);
+  }
+}
 
-  var MEAN_ORDER = MODELS.slice().sort(function (a, b) { return b.mean - a.mean; });
-  var MEAN_RANK = {};
-  MEAN_ORDER.forEach(function (m, i) { MEAN_RANK[m.name] = i + 1; });
-
-  function columnsWon(model) {
-    var won = 0;
-    METRICS.forEach(function (metric) {
-      bestSet(metric).forEach(function (m) { if (m.name === model.name) won += 1; });
+function arenaTable() {
+  const rows = pool();
+  const ranks = rankings(rows);
+  const sorted = rows.slice();
+  if (state.sort) {
+    const key = state.sort;
+    sorted.sort((a, b) => {
+      if (key === "Score") return (scoreOf(b) ?? -9) - (scoreOf(a) ?? -9);
+      if (state.rule === "closest") return (a.delta[key] ?? 9e9) - (b.delta[key] ?? 9e9);
+      return (b.norm[key] ?? -9e9) - (a.norm[key] ?? -9e9);
     });
-    return won;
+  } else {
+    sorted.sort((a, b) => (scoreOf(b) ?? -9) - (scoreOf(a) ?? -9) || a.short.localeCompare(b.short));
   }
 
-  function bestSchemeOf(model) {
-    var best = null;
-    var score = -Infinity;
-    SCHEMES.forEach(function (scheme) {
-      var s = scoreOf(model, scheme.weights);
-      if (s > score) { score = s; best = scheme; }
-    });
-    return best ? best.label : "";
+  const head = ["<tr><th>Model</th><th>Family</th>"];
+  for (const metric of METRICS) {
+    head.push(`<th class="${state.sort === metric.key ? "on" : ""}" data-metric="${metric.key}" title="${metric.raw}">${metric.label}<small>tgt ${metric.target}</small></th>`);
   }
+  head.push(`<th class="${state.sort === "Score" ? "on" : ""}" data-metric="Score" title="section 17: seven schemes, averaged">Score<small>§17</small></th></tr>`);
 
-  // ---- state -----------------------------------------------------------
-  var balanced = {};
-  SCHEMES.forEach(function (s) { if (s.name === "Balanced") balanced = s.weights; });
-  var state = {
-    sort: { type: "score" },
-    scheme: "Balanced",
-    weights: Object.assign({}, balanced),
-    selected: DATA.overall.model,
-    custom: false
+  const table = document.getElementById("arena-table");
+  table.innerHTML = "";
+  const thead = el("thead", "", head.join(""));
+  thead.querySelectorAll("th[data-metric]").forEach(th => {
+    th.onclick = () => { state.sort = state.sort === th.dataset.metric ? null : th.dataset.metric; renderArena(); };
+  });
+  table.appendChild(thead);
+
+  const body = el("tbody");
+  for (const row of sorted) {
+    const tr = el("tr", "row");
+    let html = `<td class="model">${row.short}<small>${row.params}</small></td>`;
+    html += `<td class="fam ${row.family_key === "classification" ? "c" : "r"}">${row.family_key === "classification" ? "CLF" : "REG"}</td>`;
+    for (const metric of METRICS) {
+      const key = metric.key;
+      const r = ranks[key][row.name];
+      const value = row.norm[key];
+      const na = value === null || value === undefined;
+      const pick = state.sel.model === row.name && state.sel.metric === key;
+      const alpha = na ? 0 : 0.05 + 0.40 * clamp(r ? r.pct : 0);
+      const tip = `${metric.label}: train ${fmt(row.train[key], 4)} / test ${fmt(row.test[key], 4)} / gap ${fmt(row.diff[key], 4)} / |test-target| ${fmt(row.delta[key], 4)}`;
+      html += `<td class="num${na ? " na" : ""}${!na && r && r.winner ? " win" : ""}${pick ? " pick" : ""}" data-model="${row.name}" data-metric="${key}" style="background:rgba(101,230,173,${alpha.toFixed(3)})" title="${tip}">${fmt(value)}</td>`;
+    }
+    const score = scoreOf(row);
+    const sr = ranks.Score[row.name];
+    const pickScore = state.sel.model === row.name && state.sel.metric === "Score";
+    html += `<td class="score${pickScore ? " pick" : ""}" data-model="${row.name}" data-metric="Score">${fmt(score, 4)}</td>`;
+    tr.innerHTML = html;
+    tr.onclick = (event) => {
+      const cell = event.target.closest("td[data-metric]");
+      state.sel = cell ? { model: cell.dataset.model, metric: cell.dataset.metric } : { model: row.name, metric: state.sel.metric };
+      renderArena();
+    };
+    body.appendChild(tr);
+  }
+  table.appendChild(body);
+
+  const lead = sorted[0];
+  document.getElementById("arena-foot").innerHTML =
+    `<span>${rows.length} models · ${METRICS.length} metrics · ranking by <b>${state.sort ? state.sort : "combined score"}</b></span>` +
+    `<span>Leader: <b>${lead ? lead.short : "–"}</b> at ${fmt(lead ? scoreOf(lead) : null, 4)}</span>` +
+    `<span>Run <b>${DATA.run_id}</b></span>`;
+
+  const miss = DATA.missing.regression.concat(DATA.missing.classification);
+  document.getElementById("arena-note").innerHTML =
+    `<b>The notebook's rule is active: each column's ring marks the model closest to that column's target.</b> ` +
+    `Cell colour is the column rank; the printed number is the target-normalised test score. ` +
+    `Click a cell to see its training score, testing score and gap. ` +
+    (miss.length ? `<span style="color:var(--amber)">Not scored on this machine: ${miss.join(", ")}.</span>` : "") +
+    (state.family === "all" ? ` Both families share one table, as in the notebook — use the Family filter to read them apart.` : "");
+
+  const missingCols = METRICS.filter(m => rows.some(r => r.norm[m.key] === null || r.norm[m.key] === undefined));
+  document.getElementById("legend").innerHTML =
+    `<b>amber ring</b> = column winner under the current rule · <b>green ring</b> = the cell open in the panel` +
+    (missingCols.length ? ` · “–” means the notebook's own loop skipped that model (${missingCols.map(m => m.label).join(", ")})` : "");
+}
+
+function radarSvg(row) {
+  const size = 300, cx = size / 2, cy = size / 2 + 4, radius = 100;
+  const keys = COMBINE;
+  const values = keys.map(k => clamp(row.combine[k] === null || row.combine[k] === undefined ? 0 : row.combine[k]));
+  const angle = (i) => -Math.PI / 2 + (i * 2 * Math.PI) / keys.length;
+  const point = (i, r) => [cx + Math.cos(angle(i)) * radius * r, cy + Math.sin(angle(i)) * radius * r];
+  const rings = [0.25, 0.5, 0.75, 1].map(r => `<polygon points="${keys.map((_, i) => point(i, r).map(n => n.toFixed(1)).join(",")).join(" ")}" fill="none" stroke="rgba(171,207,185,.13)"/>`).join("");
+  const axes = keys.map((_, i) => { const [x, y] = point(i, 1); return `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="rgba(171,207,185,.13)"/>`; }).join("");
+  const labels = keys.map((k, i) => { const [x, y] = point(i, 1.2); return `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" fill="#93a89b" font-size="9" text-anchor="middle" dominant-baseline="middle">${k}</text>`; }).join("");
+  const shape = keys.map((_, i) => point(i, Math.max(values[i], 0.02)).map(n => n.toFixed(1)).join(",")).join(" ");
+  const dots = keys.map((_, i) => { const [x, y] = point(i, Math.max(values[i], 0.02)); return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.4" fill="#65e6ad"/>`; }).join("");
+  return `<svg class="radar" viewBox="0 0 ${size} ${size}" role="img" aria-label="normalised profile of ${row.short}">${rings}${axes}<polygon points="${shape}" fill="rgba(101,230,173,.18)" stroke="#65e6ad" stroke-width="1.6"/>${dots}${labels}</svg>`;
+}
+
+function arenaDetail() {
+  const row = DATA.models.find(r => r.name === state.sel.model) || DATA.models[0];
+  const active = state.sel.metric;
+  const metric = METRIC_BY_KEY[active];
+  let rows = "";
+  for (const m of METRICS) {
+    const hot = m.key === active ? " hot" : "";
+    rows += `<div class="kv${hot}"><span>${m.label} <i>tgt ${m.target}</i></span><b>${fmt(row.test[m.key], 4)}</b></div>`;
+  }
+  const cm = row.cm ? `<div class="cm">
+      <div>TN<b>${row.cm.tn}</b></div><div>FP<b>${row.cm.fp}</b></div>
+      <div>FN<b>${row.cm.fn}</b></div><div>TP<b>${row.cm.tp}</b></div>
+    </div>` : "";
+  const head = metric
+    ? `<h3>${row.short} · ${metric.label}</h3>
+       <p class="meta">${row.name} · ${row.params} · ${row.family}</p>
+       <div class="kv"><span>Training score</span><b>${fmt(row.train[active], 4)}</b></div>
+       <div class="kv"><span>Testing score</span><b>${fmt(row.test[active], 4)}</b></div>
+       <div class="kv"><span>Difference (test − train)</span><b>${fmt(row.diff[active], 4)}</b></div>
+       <div class="kv"><span>Target of the section</span><b>${metric.target}</b></div>
+       <div class="kv hot"><span>|test − target|</span><b>${fmt(row.delta[active], 4)}</b></div>
+       <div class="kv"><span>Raw expression</span><b style="font-size:10px;font-family:var(--mono);text-align:right">${metric.raw}</b></div>`
+    : `<h3>${row.short} · score</h3><p class="meta">${row.name} · ${row.params} · ${row.family}</p>
+       <div class="kv"><span>Scheme</span><b>${state.custom ? "custom" : state.scheme}</b></div>
+       <div class="kv hot"><span>Weighted score</span><b>${fmt(scoreOf(row), 4)}</b></div>
+       <div class="kv"><span>Mean over 7 schemes</span><b>${fmt(row.mean, 4)}</b></div>
+       <div class="kv"><span>Best scheme score</span><b>${fmt(row.best, 4)}</b></div>`;
+  document.getElementById("arena-detail").innerHTML =
+    head + cm + (row.combine ? radarSvg(row) : "") +
+    `<h2 style="margin:10px 0 4px">All twenty, testing</h2>${rows}`;
+}
+
+function renderArena() {
+  filters();
+  arenaTable();
+  arenaDetail();
+}
+
+function sliders() {
+  const box = document.getElementById("sliders");
+  box.innerHTML = "";
+  for (const key of COMBINE) {
+    const wrap = el("div", "slider");
+    wrap.appendChild(el("label", "", `<span>${key}</span><span id="w-${key}">${state.weights[key]}%</span>`));
+    const input = el("input");
+    input.type = "range"; input.min = "0"; input.max = "100"; input.step = "1";
+    input.value = String(state.weights[key]);
+    input.oninput = () => redistribute(key, Number(input.value));
+    wrap.appendChild(input);
+    box.appendChild(wrap);
+  }
+  document.getElementById("wtotal").textContent =
+    "Total " + Object.values(state.weights).reduce((a, b) => a + b, 0) + "%" +
+    (state.custom ? " · custom weights, not a notebook scheme" : " · notebook scheme: " + state.scheme);
+}
+
+function redistribute(key, value) {
+  value = Math.max(0, Math.min(100, value));
+  const rest = COMBINE.filter(k => k !== key);
+  const restSum = rest.reduce((a, k) => a + state.weights[k], 0);
+  const remaining = 100 - value;
+  for (const k of rest) {
+    state.weights[k] = restSum <= 0
+      ? Math.round((remaining / rest.length) * 10) / 10
+      : Math.round((state.weights[k] / restSum) * remaining * 10) / 10;
+  }
+  state.weights[key] = value;
+  state.custom = true;
+  arenaTable();
+  arenaDetail();
+  for (const k of COMBINE) {
+    const label = document.getElementById("w-" + k);
+    if (label) label.textContent = Math.round(state.weights[k]) + "%";
+  }
+  document.getElementById("wtotal").textContent =
+    "Total " + Math.round(Object.values(state.weights).reduce((a, b) => a + b, 0)) + "% · custom weights, not a notebook scheme";
+  schemeCards();
+}
+
+function schemeCards() {
+  const box = document.getElementById("scheme-cards");
+  const sorted = DATA.models.filter(r => r.scores).slice().sort((a, b) => scoreOf(b) - scoreOf(a));
+  box.innerHTML = DATA.schemes.map(scheme => {
+    const current = scheme.name === state.scheme && !state.custom;
+    const weights = COMBINE.map(k => `${k} ${Math.round(scheme.weights[k] * 100)}%`).join(" · ");
+    return `<article class="scard${current ? " top" : ""}">
+      <h4>${scheme.label}${current ? " · active" : ""}</h4>
+      <div class="s">${fmt(scheme.score, 4)}</div>
+      <div class="m">${scheme.model} <span style="color:var(--faint)">(${scheme.full})</span></div>
+      <div class="w">${weights}</div>
+      <button class="pill" style="margin-top:8px" data-scheme="${scheme.name}">use this scheme</button>
+    </article>`;
+  }).join("") + `<article class="scard${state.custom ? " top" : ""}">
+      <h4>Custom${state.custom ? " · active" : ""}</h4>
+      <div class="s">${sorted.length ? fmt(scoreOf(sorted[0]), 4) : "–"}</div>
+      <div class="m">${sorted.length ? sorted[0].short : "–"} <span style="color:var(--faint)">with your weights</span></div>
+      <div class="w">${COMBINE.map(k => `${k} ${Math.round(state.weights[k])}%`).join(" · ")}</div>
+    </article>`;
+  box.querySelectorAll("button[data-scheme]").forEach(button => {
+    button.onclick = () => {
+      const scheme = DATA.schemes.find(s => s.name === button.dataset.scheme);
+      state.scheme = scheme.name;
+      state.custom = false;
+      state.weights = Object.fromEntries(COMBINE.map(k => [k, Math.round(scheme.weights[k] * 100)]));
+      renderArena(); sliders(); schemeCards();
+    };
+  });
+}
+
+function sections() {
+  const bySection = Object.fromEntries(METRICS.filter(m => m.section).map(m => [m.section, m]));
+  document.getElementById("sections").innerHTML = DATA.sections.map(sec => {
+    const metric = bySection[sec.n];
+    const win = metric ? DATA.winners[metric.key] : null;
+    const stored = sec.stored && sec.stored.model
+      ? `<b>${sec.stored.model}</b> <span style="color:var(--faint)">${sec.stored.family || ""}</span><br>${sec.stored.score === null ? "score not captured" : "score " + sec.stored.score}`
+      : `<span style="color:var(--faint)">no output saved</span>`;
+    const today = sec.n === 17
+      ? `<b>${DATA.overall.short}</b><br>mean ${fmt(DATA.overall.mean, 4)}`
+      : win
+        ? `<b>${win.models.join(" = ")}</b><br>|test − ${win.target}| = ${fmt(win.delta, 4)}`
+        : `<span style="color:var(--faint)">no row survived</span>`;
+    return `<article class="sec">
+      <div class="n">${String(sec.n).padStart(2, "0")}</div>
+      <div><div class="name">${sec.metric}</div><span class="target">target ${metric ? metric.target : "–"}</span>
+        <span class="badge ${sec.flag}">${sec.flag}</span></div>
+      <div><div class="computed">${sec.computed || "runs a class definition, no table of its own"}</div><p>${sec.note}</p></div>
+      <div class="stored">stored in notebook<br>${stored}<br><br>re-run today<br>${today}</div>
+    </article>`;
+  }).join("");
+}
+
+function method() {
+  const meta = [
+    ["Source notebook", "Lono.ipynb"],
+    ["SHA-256", DATA.notebook.sha256],
+    ["Cells", `${DATA.notebook.cells} (${DATA.notebook.code_cells} code, ${DATA.notebook.markdown_cells} markdown)`],
+    ["Data", DATA.run.recipe],
+    ["Split", `${DATA.run.split} · ${DATA.run.train} train / ${DATA.run.test} test`],
+    ["Features", `${DATA.run.features} raw → ${DATA.run.poly_features} after degree-2 polynomial features`],
+    ["Seed", String(DATA.run.seed)],
+    ["Run id", DATA.run_id],
+    ["Generated", DATA.generated_at],
+  ];
+  document.getElementById("provenance").innerHTML = meta
+    .map(([k, v]) => `<div class="kv"><span>${k}</span><b style="font-family:var(--mono);font-size:11px;max-width:60ch;text-align:right;word-break:break-all">${v}</b></div>`).join("");
+
+  const head = `<tr><th>§</th><th>Metric</th><th>Computed</th><th>Target</th><th>Normalised</th><th>Source</th></tr>`;
+  const body = METRICS.map(m => `<tr>
+      <td style="text-align:left;color:var(--faint);font-family:var(--mono)">${m.section ?? "–"}</td>
+      <td><b>${m.label}</b></td>
+      <td style="font-family:var(--mono);font-size:11px">${m.raw}</td>
+      <td>${m.target}</td>
+      <td style="font-family:var(--mono);font-size:11px">${m.norm}</td>
+      <td><span class="src ${m.source}">${m.source}</span></td>
+    </tr>`).join("");
+  const scoreRow = `<tr><td style="text-align:left;color:var(--faint);font-family:var(--mono)">17</td>
+      <td><b>Score</b></td>
+      <td style="font-family:var(--mono);font-size:11px">Σ weight × normalised metric, then mean over the seven schemes</td>
+      <td>–</td><td style="font-family:var(--mono);font-size:11px">highest wins</td>
+      <td><span class="src notebook">notebook</span></td></tr>`;
+  document.getElementById("metric-table").innerHTML = head + body + scoreRow;
+
+  const facts = [
+    ["Models scored", `${DATA.models.length} of ${DATA.models.length + DATA.missing.regression.length + DATA.missing.classification.length}` + (DATA.missing.regression.length || DATA.missing.classification.length ? ` (missing: ${DATA.missing.regression.concat(DATA.missing.classification).join(", ")})` : "")],
+    ["Metrics with a target", `${METRICS.length}`],
+    ["Winner rule", "argmin |test − target|, exactly as every notebook cell does it"],
+    ["Overall (7 schemes)", `${DATA.overall.short} · mean ${fmt(DATA.overall.mean, 4)} · best ${fmt(DATA.overall.best, 4)}`],
+    ["Notebook replay", DATA.replay.overall && DATA.replay.overall.model ? `${DATA.replay.overall.model} · ${fmt(DATA.replay.overall.mean_score, 4)}` : "not stored"],
+  ];
+  document.getElementById("facts").innerHTML = facts
+    .map(([k, v]) => `<div class="kv"><span>${k}</span><b>${v}</b></div>`).join("");
+
+  const replayRows = Object.entries(DATA.replay.best_per_metric || {})
+    .filter(([, best]) => best && best.model)
+    .map(([metric, best]) => `<tr><td style="text-align:left">${metric}</td><td style="text-align:left">${best.model}</td><td>${fmt(best.score, 4)}</td></tr>`)
+    .join("");
+  document.getElementById("replay-table").innerHTML =
+    `<thead><tr><th>Metric</th><th>Stored best</th><th>Score</th></tr></thead><tbody>${replayRows}</tbody>`;
+
+  document.getElementById("quirks").innerHTML = DATA.quirks
+    .map(q => `<li><b>${q.title}</b><span>${q.body}</span></li>`).join("");
+
+  document.getElementById("download").onclick = (event) => {
+    event.preventDefault();
+    const payload = { ...DATA, current_weights: state.weights, current_scheme: state.custom ? "Custom" : state.scheme };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = `lono-arena-${DATA.run_id}.json`;
+    link.click();
+    URL.revokeObjectURL(link.href);
   };
+}
 
-  function currentWeights() {
-    if (!state.custom) {
-      for (var i = 0; i < SCHEMES.length; i += 1) {
-        if (SCHEMES[i].name === state.scheme) return SCHEMES[i].weights;
-      }
-    }
-    return state.weights;
-  }
+function colophon() {
+  const url = "https://github.com/supremeloki/lono_libs";
+  document.getElementById("colophon").innerHTML =
+    `Generated by docs/build_model_dashboard.py from the notebook's own sections. ` +
+    `Every value is computed at build time; the browser only recombines weights. ` +
+    `Three additions on top of the notebook: an interactive radar of the seven combination metrics, ` +
+    `a confusion matrix per classifier, and a JSON export of the exact payload. ` +
+    `Source: <a href="${url}">lono_libs</a>.`;
+}
 
-  function scoreOf(model, weights) {
-    var total = 0;
-    var mass = 0;
-    METRICS.forEach(function (m) {
-      total += (weights[m.key] || 0) * model.norm[m.key];
-      mass += weights[m.key] || 0;
-    });
-    return mass > 0 ? total / mass : 0;
-  }
+function showTab(name) {
+  document.querySelectorAll(".tab").forEach(t => t.classList.toggle("on", t.dataset.tab === name));
+  document.querySelectorAll(".panel").forEach(p => p.classList.toggle("on", p.id === "panel-" + name));
+}
 
-  function activeLabel() {
-    if (state.custom) return "Custom weights";
-    for (var i = 0; i < SCHEMES.length; i += 1) {
-      if (SCHEMES[i].name === state.scheme) return SCHEMES[i].label;
-    }
-    return state.scheme;
-  }
+document.querySelectorAll(".tab").forEach(tab => { tab.onclick = () => showTab(tab.dataset.tab); });
 
-  function ranked() {
-    var weights = currentWeights();
-    var rows = MODELS.map(function (m) {
-      return { model: m, score: scoreOf(m, weights) };
-    });
-    rows.sort(function (a, b) { return b.score - a.score; });
-    return rows;
-  }
-
-  function sortValue(model) {
-    if (state.sort.type === "metric") return model.norm[state.sort.key];
-    return scoreOf(model, currentWeights());
-  }
-
-  function orderedModels() {
-    return MODELS.slice().sort(function (a, b) {
-      var d = sortValue(b) - sortValue(a);
-      return Math.abs(d) > 1e-12 ? d : b.mean - a.mean;
-    });
-  }
-
-  // ---- render ----------------------------------------------------------
-  function el(tag, cls, text) {
-    var node = document.createElement(tag);
-    if (cls) node.className = cls;
-    if (text !== undefined) node.textContent = text;
-    return node;
-  }
-
-  function renderFacts() {
-    var d = DATA.dataset;
-    var facts = document.getElementById("facts");
-    facts.innerHTML = "";
-    var rows = [
-      ["samples", d.samples.toLocaleString()],
-      ["features", String(d.features) + " -> " + String(d.poly_features) + " (poly 2)"],
-      ["split", d.train.toLocaleString() + " train / " + d.test.toLocaleString() + " test"],
-      ["models", String(MODELS.length) + " regressors"],
-      ["metrics", String(METRICS.length) + " notebook metrics"],
-      ["run", DATA.generated_at + " UTC"]
-    ];
-    rows.forEach(function (pair) {
-      var dl = el("div", "fact");
-      dl.appendChild(el("dt", null, pair[0]));
-      dl.appendChild(el("dd", null, pair[1]));
-      facts.appendChild(dl);
-    });
-  }
-
-  function renderRamp() {
-    var ramp = document.getElementById("ramp");
-    ramp.innerHTML = "";
-    for (var step = 0; step <= 5; step += 1) {
-      var i = el("i");
-      i.style.background = toneColor(step / 5);
-      ramp.appendChild(i);
-    }
-  }
-
-  function renderHead() {
-    var tr = document.getElementById("thead");
-    tr.innerHTML = "";
-    var corner = el("th", "corner", "algorithm");
-    tr.appendChild(corner);
-    METRICS.forEach(function (metric) {
-      var th = el("th");
-      var btn = el("button", "colhead");
-      btn.type = "button";
-      if (state.sort.type === "metric" && state.sort.key === metric.key) btn.className += " on";
-      btn.setAttribute("aria-label", "Sort by " + metric.label);
-      btn.appendChild(el("span", "col-label", metric.label));
-      btn.appendChild(el("span", "col-ref", "ref " + fmt(metric.reference)));
-      var tops = bestSet(metric);
-      btn.appendChild(el("span", "col-best", tops[0].short + (tops.length > 1 ? " +" + (tops.length - 1) : "")));
-      btn.addEventListener("click", function () {
-        if (state.sort.type === "metric" && state.sort.key === metric.key) {
-          state.sort = { type: "score" };
-        } else {
-          state.sort = { type: "metric", key: metric.key };
-        }
-        render();
-      });
-      th.appendChild(btn);
-      tr.appendChild(th);
-    });
-    var th2 = el("th", "scorehead");
-    var b2 = el("button", "colhead");
-    b2.type = "button";
-    b2.appendChild(el("span", "col-label", "score"));
-    b2.appendChild(el("span", "col-ref", activeLabel()));
-    b2.disabled = true;
-    b2.style.cursor = "default";
-    th2.appendChild(b2);
-    tr.appendChild(th2);
-  }
-
-  function renderBody() {
-    var body = document.getElementById("tbody");
-    body.innerHTML = "";
-    var rows = orderedModels();
-    var weights = currentWeights();
-    var scored = ranked();
-    var top = scored[0].model.name;
-    var position = {};
-    scored.forEach(function (r, i) { position[r.model.name] = i + 1; });
-
-    rows.forEach(function (model) {
-      var tr = el("tr");
-      var head = el("th", "rowhead");
-      var btn = el("button", "rowbtn");
-      btn.type = "button";
-      if (model.name === state.selected) btn.className += " on";
-      btn.appendChild(el("span", "dot"));
-      btn.appendChild(el("span", "pos", String(position[model.name]).padStart(2, "0")));
-      btn.appendChild(el("span", null, model.short));
-      btn.title = model.name;
-      btn.addEventListener("click", function () {
-        state.selected = model.name;
-        render();
-      });
-      head.appendChild(btn);
-      tr.appendChild(head);
-
-      METRICS.forEach(function (metric) {
-        var td = el("td", "cell");
-        var key = metric.key;
-        var n = model.norm[key];
-        var stat = COLUMN[key][model.name];
-        var cell = el("button", "cellbtn", n.toFixed(2));
-        cell.type = "button";
-        var ti = stat.tone;
-        cell.style.background = toneColor(ti);
-        cell.style.color = toneInk(ti);
-        if (bestSet(metric).some(function (m) { return m.name === model.name; })) cell.className += " best";
-        if (model.name === state.selected) cell.className += " sel";
-        cell.title = metric.label + ": raw " + fmt(model.raw[key]) +
-          ", normalised " + n.toFixed(3) +
-          ", rank " + stat.rank + " of " + MODELS.length;
-        cell.setAttribute("aria-label", cell.title);
-        cell.addEventListener("click", function () {
-          state.selected = model.name;
-          state.sort = { type: "metric", key: key };
-          render();
-        });
-        td.appendChild(cell);
-        tr.appendChild(td);
-      });
-
-      var td2 = el("td", "cell");
-      var sc = el("div", "scorecell", scoreOf(model, weights).toFixed(2));
-      if (model.name === top) sc.className += " best";
-      td2.appendChild(sc);
-      tr.appendChild(td2);
-      body.appendChild(tr);
-    });
-  }
-
-  function renderStrip() {
-    var strip = document.getElementById("strip");
-    strip.innerHTML = "";
-    METRICS.forEach(function (metric) {
-      var tops = bestSet(metric);
-      var best = tops[0];
-      var btn = el("button", "win");
-      btn.type = "button";
-      if (state.sort.type === "metric" && state.sort.key === metric.key) btn.className += " on";
-      btn.appendChild(el("span", null, metric.label + " "));
-      btn.appendChild(el("b", null, best.short + (tops.length > 1 ? " \u00d7" + tops.length : "")));
-      btn.title = "Best " + metric.label + ": " + tops.map(function (m) { return m.name; }).join(", ") +
-        " at " + best.norm[metric.key].toFixed(3);
-      btn.addEventListener("click", function () {
-        state.selected = best.name;
-        state.sort = { type: "metric", key: metric.key };
-        render();
-      });
-      strip.appendChild(btn);
-    });
-  }
-
-  function renderSchemes() {
-    var box = document.getElementById("schemes");
-    box.innerHTML = "";
-    SCHEMES.forEach(function (scheme) {
-      var winner = null;
-      var best = -Infinity;
-      MODELS.forEach(function (m) {
-        var s = scoreOf(m, scheme.weights);
-        if (s > best) { best = s; winner = m; }
-      });
-      var row = el("button", "scheme");
-      row.type = "button";
-      if (!state.custom && state.scheme === scheme.name) row.className += " on";
-      row.appendChild(el("span", "scheme-name", scheme.label));
-      row.appendChild(el("span", "scheme-win", winner.short));
-      row.appendChild(el("span", "scheme-score", best.toFixed(3)));
-      row.title = scheme.label + ": " + winner.name + " at " + best.toFixed(4);
-      row.addEventListener("click", function () {
-        state.scheme = scheme.name;
-        state.custom = false;
-        state.weights = Object.assign({}, scheme.weights);
-        render();
-      });
-      box.appendChild(row);
-    });
-    document.getElementById("scheme-badge").textContent = activeLabel();
-  }
-
-  function percentWeights() {
-    var weights = currentWeights();
-    var mass = 0;
-    var out = {};
-    METRICS.forEach(function (m) { mass += weights[m.key] || 0; });
-    METRICS.forEach(function (m) {
-      out[m.key] = mass > 0 ? ((weights[m.key] || 0) / mass) * 100 : 100 / METRICS.length;
-    });
-    return out;
-  }
-
-  function syncWeights(exceptKey) {
-    var pct = percentWeights();
-    var inputs = document.querySelectorAll("#wrows input[type=range]");
-    var values = document.querySelectorAll("#wrows .wval");
-    METRICS.forEach(function (metric, index) {
-      if (!inputs[index] || !values[index]) return;
-      values[index].textContent = Math.round(pct[metric.key]) + "%";
-      if (metric.key !== exceptKey) inputs[index].value = String(Math.round(pct[metric.key]));
-    });
-  }
-
-  function renderWeights() {
-    var box = document.getElementById("wrows");
-    box.innerHTML = "";
-    var pct = percentWeights();
-    METRICS.forEach(function (metric) {
-      var row = el("div", "wrow");
-      row.appendChild(el("span", "wlabel", metric.label));
-      var input = document.createElement("input");
-      input.type = "range";
-      input.min = "0";
-      input.max = "100";
-      input.step = "1";
-      input.value = String(Math.round(pct[metric.key]));
-      input.setAttribute("aria-label", metric.label + " weight");
-      input.addEventListener("input", function () {
-        var target = Number(input.value);
-        var rest = 100 - target;
-        var others = 0;
-        METRICS.forEach(function (m) { if (m.key !== metric.key) others += pct[m.key]; });
-        var next = {};
-        METRICS.forEach(function (m) {
-          if (m.key === metric.key) {
-            next[m.key] = target;
-          } else if (others > 0) {
-            next[m.key] = (pct[m.key] / others) * rest;
-          } else {
-            next[m.key] = rest / (METRICS.length - 1);
-          }
-        });
-        state.weights = next;
-        state.custom = true;
-        state.scheme = "";
-        syncWeights(metric.key);
-        render({ keepWeights: true });
-      });
-      row.appendChild(input);
-      row.appendChild(el("span", "wval", Math.round(pct[metric.key]) + "%"));
-      box.appendChild(row);
-    });
-  }
-
-  function renderMatrixMeta() {
-    var label = "combined score (" + activeLabel() + ")";
-    if (state.sort.type === "metric") {
-      METRICS.forEach(function (m) { if (m.key === state.sort.key) label = m.label; });
-    }
-    document.getElementById("sort-label").textContent = label;
-    var refs = METRICS.map(function (m) { return fmt(m.reference); });
-    document.getElementById("ref-count").textContent = refs.join(" / ");
-  }
-
-  function renderRanking() {
-    var box = document.getElementById("ranktable");
-    box.innerHTML = "";
-    var rows = ranked();
-    var top = rows[0].score;
-    var best = rows[0].score;
-    rows.forEach(function (row, i) {
-      var btn = el("button", "rrow");
-      btn.type = "button";
-      if (row.model.name === state.selected) btn.className += " on";
-      if (i === 0) btn.className += " top";
-      btn.appendChild(el("span", "rnum", String(i + 1).padStart(2, "0")));
-      var body = el("span", "rbody");
-      var name = el("span", "rname");
-      name.appendChild(el("span", null, row.model.short));
-      name.appendChild(el("small", null, columnsWon(row.model) + "/" + METRICS.length));
-      body.appendChild(name);
-      var bar = el("span", "rbar");
-      var fill = el("i");
-      var width = best > 0 ? Math.max(2, Math.min(100, (row.score / best) * 100)) : 2;
-      fill.style.width = width + "%";
-      bar.appendChild(fill);
-      body.appendChild(bar);
-      btn.appendChild(body);
-      btn.appendChild(el("span", "rscore", row.score.toFixed(3)));
-      btn.title = row.model.name + ": " + row.score.toFixed(4) + " under " + activeLabel() +
-        "; best scheme " + bestSchemeOf(row.model) + "; best in " + columnsWon(row.model) + " of " + METRICS.length + " metrics";
-      btn.addEventListener("click", function () {
-        state.selected = row.model.name;
-        render();
-      });
-      box.appendChild(btn);
-    });
-    document.getElementById("rank-badge").textContent = activeLabel();
-    document.getElementById("rank-sub").textContent =
-      "Combined score under " + activeLabel().toLowerCase() + "; bars are relative to the leader.";
-  }
-
-  function renderDetail() {
-    var box = document.getElementById("detail");
-    var model = BY_NAME[state.selected] || MODELS[0];
-    box.innerHTML = "";
-    var head = el("div", "dhead");
-    var left = el("div");
-    left.appendChild(el("div", "dname", model.name));
-    var meta = el("div", "dmeta", "mean " + model.mean.toFixed(3) + " \u00b7 best " + model.best.toFixed(3));
-    left.appendChild(meta);
-    head.appendChild(left);
-    head.appendChild(el("span", "badge", "#" + MEAN_RANK[model.name] + " by mean"));
-    box.appendChild(head);
-
-    METRICS.forEach(function (metric) {
-      var key = metric.key;
-      var n = model.norm[key];
-      var row = el("div", "drow");
-      row.appendChild(el("span", "dlabel", metric.label));
-      var bar = el("div", "dbar");
-      var fill = el("i");
-      fill.style.width = Math.max(1, Math.min(100, n * 100)) + "%";
-      bar.appendChild(fill);
-      var ref = el("em");
-      ref.style.left = "100%";
-      bar.appendChild(ref);
-      row.appendChild(bar);
-      var value = el("span", "dval");
-      value.appendChild(el("b", null, n.toFixed(2)));
-      value.appendChild(el("em", null, fmt(model.raw[key])));
-      row.appendChild(value);
-      row.title = metric.label + ": raw " + fmt(model.raw[key]) + " -> normalised " + n.toFixed(3) +
-        " against reference " + fmt(metric.reference);
-      box.appendChild(row);
-    });
-
-    var foot = el("div", "dfoot");
-    foot.innerHTML = "rank " + MEAN_RANK[model.name] + " by mean \u00b7 best in " + columnsWon(model) + " of " + METRICS.length + " columns<br>score " + scoreOf(model, currentWeights()).toFixed(4) + " under " + activeLabel().toLowerCase();
-    box.appendChild(foot);
-  }
-
-  function render(options) {
-    var keepWeights = options && options.keepWeights;
-    renderHead();
-    renderBody();
-    renderStrip();
-    renderSchemes();
-    if (!keepWeights) renderWeights();
-    renderMatrixMeta();
-    renderRanking();
-    renderDetail();
-  }
-
-  document.getElementById("reset").addEventListener("click", function () {
-    state.weights = Object.assign({}, balanced);
-    state.custom = false;
-    state.scheme = "Balanced";
-    render();
-  });
-
-  document.getElementById("download").addEventListener("click", function () {
-    var payload = JSON.stringify(DATA, null, 2);
-    var blob = new Blob([payload], { type: "application/json" });
-    var url = URL.createObjectURL(blob);
-    var a = document.createElement("a");
-    a.href = url;
-    a.download = "lono-model-selection.json";
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-  });
-
-  document.getElementById("foot-left").textContent =
-    "MetricsOptimizer \u00b7 " + DATA.library_version + " \u00b7 generated " + DATA.generated_at + " UTC";
-  document.getElementById("foot-right").textContent =
-    "12 regressors \u00b7 7 metrics \u00b7 6 schemes \u00b7 " + DATA.dataset.test + " holdout rows";
-
-  renderFacts();
-  renderRamp();
-  render();
-})();
+chips();
+renderArena();
+sliders();
+schemeCards();
+sections();
+method();
+colophon();
 </script>
 </body>
 </html>

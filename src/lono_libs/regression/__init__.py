@@ -60,6 +60,12 @@ class Correlation(_LegacyMetric):
 
 
 class Kurtosis(_LegacyMetric):
+    """Excess kurtosis of the residuals (the notebook subtracts 3, then targets 3).
+
+    Residuals are even-powered here, so the sign convention that separates
+    section 6 from section 17 for skewness makes no difference to this metric.
+    """
+
     name: str = "Kurtosis"
     is_higher_better: bool = False
     weight: float = 0.0
@@ -133,6 +139,18 @@ class R2Score(_LegacyMetric):
 
 
 class Skewness(_LegacyMetric):
+    """Skewness of the residuals, in the notebook's section-6 sign.
+
+    The notebook defines this quantity twice, with opposite signs:
+
+    * section 6 uses ``skew(y_true - y_pred)`` - the sign this class returns;
+    * section 17 uses ``skew(y_pred - y_true)`` - the sign
+      :func:`lono_libs.registry.skewness_residuals` returns.
+
+    Both are the same number up to sign, and both targets are ``0.0``, so the
+    distance that picks a winner (``|score - 0|``) is identical either way.
+    """
+
     name: str = "Skewness"
     is_higher_better: bool = False
     weight: float = 0.0
