@@ -1,7 +1,9 @@
 /* self-hosted latin subset, downloaded once for the offline wizard
    Inter and JetBrains Mono ship as single variable files (wght 100-900),
-   so one @font-face covers every weight the page asks for. */
-@font-face{font-family:'Instrument Serif';font-style:normal;font-weight:400;font-display:swap;src:url(/static/fonts/instrument-serif.woff2) format('woff2');}
-@font-face{font-family:'Instrument Serif';font-style:italic;font-weight:400;font-display:swap;src:url(/static/fonts/instrument-serif-italic.woff2) format('woff2');}
-@font-face{font-family:'Inter';font-style:normal;font-weight:100 900;font-display:swap;src:url(/static/fonts/inter-var.woff2) format('woff2');}
-@font-face{font-family:'JetBrains Mono';font-style:normal;font-weight:100 800;font-display:swap;src:url(/static/fonts/jetbrainsmono-var.woff2) format('woff2');}
+   so one @font-face covers every weight the page asks for.
+   URLs are relative to this file so the page also works under a sub-path
+   (GitHub Pages serves the arena at /lono_libs/arena/). */
+@font-face{font-family:'Instrument Serif';font-style:normal;font-weight:400;font-display:swap;src:url(./fonts/instrument-serif.woff2) format('woff2');}
+@font-face{font-family:'Instrument Serif';font-style:italic;font-weight:400;font-display:swap;src:url(./fonts/instrument-serif-italic.woff2) format('woff2');}
+@font-face{font-family:'Inter';font-style:normal;font-weight:100 900;font-display:swap;src:url(./fonts/inter-var.woff2) format('woff2');}
+@font-face{font-family:'JetBrains Mono';font-style:normal;font-weight:100 800;font-display:swap;src:url(./fonts/jetbrainsmono-var.woff2) format('woff2');}
