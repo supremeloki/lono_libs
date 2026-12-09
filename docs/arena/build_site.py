@@ -86,14 +86,31 @@ def build(out: Path) -> Path:
         )
 
     # The recipe as a real CSV: same frame the run above was fitted on, so the
-    # in-tab engine can parse it, prepare it and reproduce the columns.
-    engine.synthetic_frame().to_csv(data / "synthetic.csv", index=False)
+    # in-tab engine can parse it, prepare it and reproduce the columns. The
+    # terminator is pinned so Windows and Linux write the same bytes.
+    engine.synthetic_frame().to_csv(data / "synthetic.csv", index=False, lineterminator="\n")
 
     (data / "bundled.json").write_text(
         json.dumps({"static": True, "datasets": datasets}, separators=(",", ":")),
         encoding="utf-8",
     )
     return out
+
+
+def _same_bytes(left: bytes, right: bytes) -> bool:
+    """Equal, allowing CRLF vs LF: git normalises on checkout, Python may not."""
+    if left == right:
+        return True
+    return left.replace(b"\r\n", b"\n") == right.replace(b"\r\n", b"\n")
+
+
+def _first_difference(left: bytes, right: bytes) -> str:
+    left_lines = left.replace(b"\r\n", b"\n").split(b"\n")
+    right_lines = right.replace(b"\r\n", b"\n").split(b"\n")
+    for index, (a, b) in enumerate(zip(left_lines, right_lines)):
+        if a != b:
+            return f"line {index + 1}: {a[:60]!r} != {b[:60]!r}"
+    return f"{len(left_lines)} lines vs {len(right_lines)}"
 
 
 def drift(built: Path, committed: Path) -> List[str]:
@@ -103,8 +120,10 @@ def drift(built: Path, committed: Path) -> List[str]:
     problems = [f"missing from site/: {path}" for path in sorted(fresh - old)]
     problems += [f"not produced by the build: {path}" for path in sorted(old - fresh)]
     for path in sorted(fresh & old):
-        if (built / path).read_bytes() != (committed / path).read_bytes():
-            problems.append(f"differs: {path}")
+        left = (built / path).read_bytes()
+        right = (committed / path).read_bytes()
+        if not _same_bytes(left, right):
+            problems.append(f"differs: {path} ({_first_difference(left, right)})")
     return problems
 
 
