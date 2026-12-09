@@ -49,9 +49,14 @@ def sample():
     labels = rng.integers(0, 2, 400)
     logits = rng.normal(0.0, 1.5, 400)
     return {
-        "y_true": y_true, "y_pred": y_pred,
-        "true_class": true_class, "pred_class": pred_class, "proba": proba,
-        "labels": labels, "logits": logits, "median": threshold,
+        "y_true": y_true,
+        "y_pred": y_pred,
+        "true_class": true_class,
+        "pred_class": pred_class,
+        "proba": proba,
+        "labels": labels,
+        "logits": logits,
+        "median": threshold,
     }
 
 
@@ -82,7 +87,7 @@ def _kappa(true_class, pred_class):
     observed = np.mean(true_class == pred_class)
     expected = 0.0
     for cls in (0, 1):
-        expected += (np.mean(true_class == cls) * np.mean(pred_class == cls))
+        expected += np.mean(true_class == cls) * np.mean(pred_class == cls)
     return (observed - expected) / (1 - expected) if expected != 1 else 0.0
 
 
@@ -111,19 +116,19 @@ def test_the_ten_residual_columns(engine, sample):
     got = engine._residual(y_true, y_pred)
     residual = y_pred - y_true
     centred = residual - residual.mean()
-    second = float(np.mean(centred ** 2))
-    ss_res = float(np.sum(residual ** 2))
+    second = float(np.mean(centred**2))
+    ss_res = float(np.sum(residual**2))
     ss_tot = float(np.sum((y_true - y_true.mean()) ** 2))
     expected = {
         "Correlation": float(np.corrcoef(y_true, y_pred)[0, 1]),
         "MAE": float(np.mean(np.abs(residual))),
-        "MSE": float(np.mean(residual ** 2)),
+        "MSE": float(np.mean(residual**2)),
         "R2": 1.0 - ss_res / ss_tot,
-        "RMSE": math.sqrt(float(np.mean(residual ** 2))),
+        "RMSE": math.sqrt(float(np.mean(residual**2))),
         "MedAE": float(np.median(np.abs(residual))),
         "ExplVar": 1.0 - float(np.var(residual)) / float(np.var(y_true)),
-        "Skewness": float(np.mean(centred ** 3) / second ** 1.5),
-        "Kurtosis": float(np.mean(centred ** 4) / second ** 2 - 3.0),
+        "Skewness": float(np.mean(centred**3) / second**1.5),
+        "Kurtosis": float(np.mean(centred**4) / second**2 - 3.0),
     }
     for key, value in expected.items():
         assert got[key] == pytest.approx(value, rel=1e-9), key
@@ -148,7 +153,11 @@ def test_a_regression_run_scores_the_thresholded_class_binary(engine, sample):
     just not the one the notebook prints. So the two branches are asserted apart.
     """
     got = engine._regression(
-        sample["y_true"], sample["y_pred"], sample["true_class"], sample["pred_class"], sample["median"]
+        sample["y_true"],
+        sample["y_pred"],
+        sample["true_class"],
+        sample["pred_class"],
+        sample["median"],
     )
     expected = _binary(sample["true_class"], sample["pred_class"])
     weighted = _weighted(sample["true_class"], sample["pred_class"])
@@ -157,7 +166,9 @@ def test_a_regression_run_scores_the_thresholded_class_binary(engine, sample):
     assert got["F1"] == pytest.approx(expected["f1"], rel=1e-9)
     # and the two averages really differ on this sample, so the check has teeth
     assert abs(weighted["precision"] - expected["precision"]) > 0.01
-    assert got["Kappa"] == pytest.approx(_kappa(sample["true_class"], sample["pred_class"]), rel=1e-9)
+    assert got["Kappa"] == pytest.approx(
+        _kappa(sample["true_class"], sample["pred_class"]), rel=1e-9
+    )
     assert got["MCC"] == pytest.approx(_mcc(sample["true_class"], sample["pred_class"]), rel=1e-9)
     balanced = 0.5 * (
         np.mean(sample["pred_class"][sample["true_class"] == 0] == 0)
@@ -173,7 +184,9 @@ def test_the_classifier_columns(engine, sample):
     expected = _weighted(sample["labels"], sample["pred_class"])
     for key, name in (("Precision", "precision"), ("Recall", "recall"), ("F1", "f1")):
         assert got[key] == pytest.approx(expected[name], rel=1e-9), key
-    assert got["Accuracy"] == pytest.approx(float(np.mean(sample["labels"] == sample["pred_class"])))
+    assert got["Accuracy"] == pytest.approx(
+        float(np.mean(sample["labels"] == sample["pred_class"]))
+    )
     assert got["CMAcc"] == pytest.approx(float(np.mean(sample["labels"] == sample["pred_class"])))
     assert got["ROC_AUC"] == pytest.approx(_auc(sample["labels"], sample["proba"]), rel=1e-9)
     assert got["Kappa"] == pytest.approx(_kappa(sample["labels"], sample["pred_class"]), rel=1e-9)
@@ -182,7 +195,8 @@ def test_the_classifier_columns(engine, sample):
     fp = int(np.sum((sample["pred_class"] == 1) & (sample["labels"] == 0)))
     assert got["Specificity"] == pytest.approx(tn / (tn + fp), rel=1e-9)
     assert got["cm"] == {
-        "tn": tn, "fp": fp,
+        "tn": tn,
+        "fp": fp,
         "fn": int(np.sum((sample["pred_class"] == 0) & (sample["labels"] == 1))),
         "tp": int(np.sum((sample["pred_class"] == 1) & (sample["labels"] == 1))),
     }
