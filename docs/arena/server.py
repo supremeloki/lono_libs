@@ -72,9 +72,6 @@ def _summary(described: engine.Dataset) -> Dict[str, Any]:
 def _bundled() -> None:
     synthetic = engine.synthetic_frame()
     _register("Notebook synthetic · randn(1000, 5)", synthetic, bundled=True)
-    pima_path = DATA / "diabetes.csv"
-    if pima_path.exists():
-        _register("Pima diabetes (1).csv · 768 × 9", pd.read_csv(pima_path), bundled=True)
 
 
 def _job(job_id: str, dataset_id: str, target: str, limit: int) -> None:

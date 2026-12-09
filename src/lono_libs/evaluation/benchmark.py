@@ -367,6 +367,6 @@ class ModelBenchmark:
                 )
             )
         rows.sort(key=lambda r: r.score, reverse=True)
-        for position, row in enumerate(rows, start=1):
-            row.rank = position
+        for position, entry in enumerate(rows, start=1):
+            entry.rank = position
         return Leaderboard(self.task, rows, self.metrics, elapsed)

@@ -26,14 +26,23 @@ a searchable registry, a model benchmark with a leaderboard, a command line
 interface and a compatibility layer for the original class-based API.
 
 The arena is not a mock-up. `docs/arena/precompute.py` fits 500 regression and
-500 classification configurations on the two bundled tables and writes the
+500 classification configurations on the notebook's own table and writes the
 twenty scores of every slot to `docs/arena/runs/`. The React page reads those
 files: each column re-sorts by `|test − target|`, the synthesis tab ranks all
 1,000 slots, and the catalogue tab states, for all 1,000 named algorithms of the
 source list, which ones are scored in the run, which have code but no slot, and
-why the rest cannot be fitted on one numeric table. On the Pima table 73 names
-are scored, 1 has an implementation but no slot, and 926 say what they would
+why the rest cannot be fitted on one numeric table. On that table 71 names
+are scored, 3 have an implementation but no slot, and 926 say what they would
 need — text, images, edges, a sequence, an environment.
+
+The published page is static, so the pipeline travels with it:
+`ui/src/browser.js` parses the CSV, reproduces the notebook's split, standardise
+and degree-2 expansion, and fits a smaller zoo (eight regressors or six
+classifiers) with the same twenty columns. `ui/src/spec.js` is generated from
+`engine.py`, and `tests/arena/test_spec_parity.py` plus `npm run test:engine`
+fail if the browser drifts from the Python. The thousand-slot zoo still needs
+`python docs/arena/server.py`; the static page says how many models it fits
+rather than pretending it can run all of them.
 
 The core has **no dependency beyond NumPy**. scikit-learn, pandas, scipy and the
 gradient-boosting libraries are optional and only needed for the model zoo.

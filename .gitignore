@@ -54,6 +54,9 @@ lono_results_*/                 # Ignores all directories starting with 'lono_re
 
 # Data files (often large, or sensitive, or should be managed by DVC/Git LFS)
 *.csv
+# The static arena ships the notebook's own table and build_site.py regenerates it,
+# so a host that serves docs/arena/site without running Python still has the CSV.
+!docs/arena/site/data/*.csv
 *.tsv
 *.data
 *.npy
@@ -76,10 +79,8 @@ coverage.xml
 .mypy_cache/
 *.egg-info/
 
-# The arena ships one small public table so a clone can run `python server.py`
-!docs/arena/data/diabetes.csv
-
 # Node tooling for the arena UI (npm install in docs/arena/ui)
 node_modules/
+docs/arena/ui/.test/
 .vercel/
 

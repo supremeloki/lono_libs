@@ -416,7 +416,7 @@ def levenshtein_distance(y_true: Any, y_pred: Any) -> float:
 
 def damerau_levenshtein_distance(y_true: Any, y_pred: Any) -> float:
     a, b = _strings(y_true, y_pred)
-    da = {}
+    da: dict[str, int] = {}
     d = np.zeros((len(a) + 2, len(b) + 2), dtype=int)
     maxdist = len(a) + len(b)
     d[:, 0] = np.arange(len(a) + 2)

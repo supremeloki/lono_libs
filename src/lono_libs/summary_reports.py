@@ -188,7 +188,19 @@ class SummaryReportGenerator:
             _logger.warning("Insufficient data for spider plot generation.")
             return
         fig, ax = plt.subplots(figsize=(10, 10), subplot_kw=dict(polar=True))
-        colors = plt.colormaps["Set2"](np.linspace(0, 1, len(model_labels)))
+        # Set2, spelled out: matplotlib's registry is typed as an array by the
+        # stubs, and this plot should not depend on that.
+        palette = [
+            "#66c2a5",
+            "#fc8d62",
+            "#8da0cb",
+            "#e78ac3",
+            "#a6d854",
+            "#ffd92f",
+            "#e5c494",
+            "#b3b3b3",
+        ]
+        colors = [palette[i % len(palette)] for i in range(len(model_labels))]
         for i, model in enumerate(model_labels):
             scores = model_data[model]
             if len(scores) != len(angles) - 1:
@@ -205,8 +217,8 @@ class SummaryReportGenerator:
                 markersize=6,
             )
             ax.fill(angles, scores_closed, color=colors[i], alpha=0.15)
-        ax.set_theta_offset(np.pi / 2)
-        ax.set_theta_direction(-1)
+        ax.set_theta_offset(np.pi / 2)  # type: ignore[attr-defined]
+        ax.set_theta_direction(-1)  # type: ignore[attr-defined]
         ax.set_yticklabels([])
         ax.set_xticks(angles[:-1])
         ax.set_xticklabels(
@@ -217,7 +229,7 @@ class SummaryReportGenerator:
             "Top Model Performance Across Key Metrics", y=1.1, fontsize=14, fontweight="bold"
         )
         legend_patches = [
-            Patch(facecolor=colors(i), edgecolor="darkslategray", label=model_labels[i])
+            Patch(facecolor=colors[i], edgecolor="darkslategray", label=model_labels[i])
             for i in range(len(model_labels))
         ]
         ax.legend(

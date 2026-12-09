@@ -59,6 +59,7 @@ dev = [
     "matplotlib>=3.4",
     "tabulate>=0.9",
     "ruff>=0.9",
+    "mypy>=1.10",
     "build>=1.0",
 ]
 docs = [
@@ -84,6 +85,9 @@ where = ["src"]
 include = ["lono_libs*"]
 exclude = ["lono_results_*", "tests*", "examples*", "docs*"]
 
+[tool.setuptools.package-data]
+lono_libs = ["py.typed"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
@@ -105,5 +109,7 @@ source = ["src/lono_libs"]
 omit = ["src/lono_libs/metrics/*"]
 
 [tool.mypy]
-python_version = "3.10"
+files = ["src/lono_libs"]
+python_version = "3.12"
+exclude = '(^|/)(build|dist|site|node_modules|\.venv|\.mypy_cache)/'
 ignore_missing_imports = true

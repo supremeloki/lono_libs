@@ -102,7 +102,7 @@ METRICS: List[Dict[str, Any]] = [
         "section": 9,
         "source": "notebook",
         "target": 1.0,
-        "formula": "precision_score(..., average='weighted')",
+        "formula": "precision_score(..., average='weighted') · binary on a thresholded target",
         "applies": "both",
     },
     {
@@ -111,7 +111,7 @@ METRICS: List[Dict[str, Any]] = [
         "section": 10,
         "source": "notebook",
         "target": 1.0,
-        "formula": "recall_score(..., average='weighted')",
+        "formula": "recall_score(..., average='weighted') · binary on a thresholded target",
         "applies": "both",
     },
     {
@@ -120,7 +120,7 @@ METRICS: List[Dict[str, Any]] = [
         "section": 11,
         "source": "notebook",
         "target": 1.0,
-        "formula": "f1_score(..., average='weighted')",
+        "formula": "f1_score(..., average='weighted') · binary on a thresholded target",
         "applies": "both",
     },
     {
@@ -639,8 +639,8 @@ if __name__ == "__main__":
     warnings.filterwarnings("ignore")
     from zoo import build_zoo
 
-    frame = pd.read_csv(r"C:\Users\Notebook\Downloads\diabetes (1).csv")
-    prepared = prepare(frame, "Outcome")
+    frame = synthetic_frame()
+    prepared = prepare(frame, "target")
     print(
         "prepared",
         {
