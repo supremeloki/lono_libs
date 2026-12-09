@@ -8,7 +8,7 @@ public surface is the metric catalog.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Dict, Optional, Sequence, Tuple
+from typing import Any, Dict, Iterable, Optional, Sequence, Tuple
 
 import numpy as np
 
@@ -98,7 +98,7 @@ class ClassCounts:
         return {"tp": tp, "fp": fp, "fn": fn, "tn": tn}
 
 
-def resolve_pos_label(labels: Sequence[Any], pos_label: Any = None) -> Any:
+def resolve_pos_label(labels: Iterable[Any], pos_label: Any = None) -> Any:
     values = list(labels)
     if pos_label is not None:
         return pos_label
@@ -149,17 +149,18 @@ def class_counts(
     else:
         w = weights
     if labels is None:
-        labels = np.union1d(np.unique(yt), np.unique(yp))
-    labels = np.asarray(labels)
-    if labels.size == 0:
+        label_values = np.union1d(np.unique(yt), np.unique(yp))
+    else:
+        label_values = np.asarray(labels)
+    if label_values.size == 0:
         raise ValueError("no labels present")
 
-    tp = np.array([np.sum(w * ((yt == c) & (yp == c))) for c in labels], dtype=float)
-    fp = np.array([np.sum(w * ((yt != c) & (yp == c))) for c in labels], dtype=float)
-    fn = np.array([np.sum(w * ((yt == c) & (yp != c))) for c in labels], dtype=float)
-    tn = np.array([np.sum(w * ((yt != c) & (yp != c))) for c in labels], dtype=float)
-    support = np.array([np.sum(w * (yt == c)) for c in labels], dtype=float)
-    return ClassCounts(labels, tp, fp, fn, tn, support)
+    tp = np.array([np.sum(w * ((yt == c) & (yp == c))) for c in label_values], dtype=float)
+    fp = np.array([np.sum(w * ((yt != c) & (yp == c))) for c in label_values], dtype=float)
+    fn = np.array([np.sum(w * ((yt == c) & (yp != c))) for c in label_values], dtype=float)
+    tn = np.array([np.sum(w * ((yt != c) & (yp != c))) for c in label_values], dtype=float)
+    support = np.array([np.sum(w * (yt == c)) for c in label_values], dtype=float)
+    return ClassCounts(label_values, tp, fp, fn, tn, support)
 
 
 def binary_counts(
@@ -464,7 +465,8 @@ def binary_entropy(p: float) -> float:
 
 
 def trapezoid(y: np.ndarray, x: np.ndarray) -> float:
-    return float(np.trapezoid(y, x)) if hasattr(np, "trapezoid") else float(np.trapz(y, x))
+    trapezoid_fn = getattr(np, "trapezoid", None) or getattr(np, "trapz")
+    return float(trapezoid_fn(y, x))
 
 
 # ---------------------------------------------------------------------------

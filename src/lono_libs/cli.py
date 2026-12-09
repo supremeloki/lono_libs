@@ -100,9 +100,10 @@ def _cmd_demo(args: argparse.Namespace) -> int:
     print(f"LONO {__version__} — {args.task} leaderboard ({args.samples} samples)")
     print()
     print(board.to_markdown())
-    if board.best() is not None:
+    best = board.best()
+    if best is not None:
         print()
-        print(f"best model: {board.best().model} ({board.best().score:.1f}/100)")
+        print(f"best model: {best.model} ({best.score:.1f}/100)")
     if args.json:
         board.to_json(args.json)
         print(f"written: {args.json}")

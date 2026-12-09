@@ -74,7 +74,7 @@ def _bin_indices(values: np.ndarray, n_bins: int, strategy: str = "width"):
     return [chunk for chunk in np.array_split(order, n_bins) if chunk.size]
 
 
-def _calibration(y_true: Any, y_pred: Any, n_bins: int, strategy: str, power: float):
+def _calibration(y_true: Any, y_pred: Any, n_bins: int, strategy: str, power: float | str):
     conf, correct = _confidence(y_true, y_pred)
     total = conf.size
     gaps = []

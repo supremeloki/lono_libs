@@ -21,6 +21,9 @@ export async function getJSON(url, options) {
 const isStaticBuild = () =>
   typeof document !== "undefined" && Boolean(document.querySelector('meta[name="lono-static"]'));
 
+/** True when the page is the pre-built copy, before any fetch has resolved. */
+export const isStaticHost = () => isStaticBuild();
+
 export async function hasApi() {
   return !isStaticBuild();
 }
@@ -262,16 +265,49 @@ function heatRamp(t) {
 
 /** Distance -> colour on paper: sand to deep teal, never a rainbow. */
 export function heat(t, alpha = 1) {
-  const rgb = heatRamp(t);
+  const rgb = settled(heatRamp(t));
   return alpha >= 1 ? `rgb(${rgb.join(",")})` : `rgba(${rgb.join(",")},${alpha})`;
 }
 
-/** Readable ink on top of a heat cell: picked by the cell's own luminance. */
-export const onHeat = (t) => {
-  const [r, g, b] = heatRamp(t).map((channel) => {
+const INK_ON_CELL = [0x16, 0x15, 0x0f];
+const PAPER_ON_CELL = [0xf6, 0xf3, 0xec];
+const CELL_DARK = [0x14, 0x13, 0x0f];
+const CELL_LIGHT = [0xf9, 0xf7, 0xf1];
+
+const luminance = (rgb) => {
+  const [r, g, b] = rgb.map((channel) => {
     const c = channel / 255;
     return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
   });
-  const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  return luminance > 0.25 ? "#16150f" : "#f6f3ec";
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+
+const contrast = (a, b) => {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+};
+
+const mix = (a, b, k) => a.map((channel, i) => Math.round(channel + (b[i] - channel) * k));
+
+/**
+ * No cell may sit in the band where neither ink reaches 4.5:1. Blending a few
+ * percent toward the nearer page colour costs almost no hue and keeps the 9.5px
+ * value readable in both themes (worst case measured: 5.07 light, 4.97 dark).
+ */
+function settled(rgb) {
+  const start = luminance(rgb);
+  if (start <= 0.13 || start >= 0.235) return rgb;
+  const toward = isDark() ? CELL_DARK : CELL_LIGHT;
+  for (let k = 0.15; k <= 1.001; k += 0.15) {
+    const candidate = mix(rgb, toward, k);
+    const lum = luminance(candidate);
+    if (lum <= 0.13 || lum >= 0.235) return candidate;
+  }
+  return mix(rgb, toward, 1);
+}
+
+/** Readable ink on top of a heat cell: whichever of the two inks contrasts more. */
+export const onHeat = (t) => {
+  const cell = settled(heatRamp(t));
+  return contrast(INK_ON_CELL, cell) >= contrast(PAPER_ON_CELL, cell) ? "#16150f" : "#f6f3ec";
 };

@@ -316,10 +316,10 @@ class MetricsOptimizer:
         normalized = self.normalize_metrics(metrics)
         values = [float(normalized[metric]) for metric in self.metrics_list]
         angles = np.linspace(0, 2 * np.pi, len(self.metrics_list), endpoint=False)
-        values = np.concatenate((values, [values[0]]))
+        closed_values = np.concatenate((values, [values[0]]))
         angles = np.concatenate((angles, [angles[0]]))
-        ax.plot(angles, values, "o-", linewidth=2, label=str(metrics.get("Model", "Model")))
-        ax.fill(angles, values, alpha=0.15)
+        ax.plot(angles, closed_values, "o-", linewidth=2, label=str(metrics.get("Model", "Model")))
+        ax.fill(angles, closed_values, alpha=0.15)
         ax.set_xticks(angles[:-1])
         ax.set_xticklabels(self.metrics_list)
         ax.set_ylim(0, 1.05)
