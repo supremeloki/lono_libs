@@ -22,7 +22,7 @@ import json
 import shutil
 import tempfile
 from pathlib import Path
-from typing import List
+from typing import List, Tuple
 
 import catalog as catalog_module
 import engine
@@ -104,6 +104,35 @@ def _same_bytes(left: bytes, right: bytes) -> bool:
     return left.replace(b"\r\n", b"\n") == right.replace(b"\r\n", b"\n")
 
 
+def _same_csv(left: bytes, right: bytes) -> Tuple[bool, str]:
+    """Same table to within 1e-12.
+
+    numpy's normal() draws can differ in the last digit between releases, so a
+    byte comparison would flag the recipe as stale on a machine with a different
+    numpy. The numbers on the page do not move at that scale; a real change does.
+    """
+    import csv
+    import io
+
+    rows_left = list(csv.reader(io.StringIO(left.decode("utf-8"))))
+    rows_right = list(csv.reader(io.StringIO(right.decode("utf-8"))))
+    if len(rows_left) != len(rows_right):
+        return False, f"{len(rows_left)} rows vs {len(rows_right)}"
+    for index, (a, b) in enumerate(zip(rows_left, rows_right)):
+        if len(a) != len(b):
+            return False, f"row {index + 1}: {len(a)} columns vs {len(b)}"
+        for col, (x, y) in enumerate(zip(a, b)):
+            if x == y:
+                continue
+            try:
+                if abs(float(x) - float(y)) <= 1e-12 * max(1.0, abs(float(x))):
+                    continue
+            except ValueError:
+                pass
+            return False, f"row {index + 1} column {col}: {x!r} != {y!r}"
+    return True, ""
+
+
 def _first_difference(left: bytes, right: bytes) -> str:
     left_lines = left.replace(b"\r\n", b"\n").split(b"\n")
     right_lines = right.replace(b"\r\n", b"\n").split(b"\n")
@@ -122,6 +151,11 @@ def drift(built: Path, committed: Path) -> List[str]:
     for path in sorted(fresh & old):
         left = (built / path).read_bytes()
         right = (committed / path).read_bytes()
+        if path.suffix == ".csv":
+            same, detail = _same_csv(left, right)
+            if not same:
+                problems.append(f"differs: {path} ({detail})")
+            continue
         if not _same_bytes(left, right):
             problems.append(f"differs: {path} ({_first_difference(left, right)})")
     return problems
