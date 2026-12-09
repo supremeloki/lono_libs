@@ -73,9 +73,7 @@ def test_the_bundled_list_points_at_the_saved_run(fresh):
 
 
 def test_the_catalogue_copy_agrees_with_the_run(fresh):
-    catalogue = json.loads(
-        (fresh / "data" / "catalog-synthetic.json").read_text(encoding="utf-8")
-    )
+    catalogue = json.loads((fresh / "data" / "catalog-synthetic.json").read_text(encoding="utf-8"))
     saved = json.loads((ARENA / "runs" / "synthetic.json").read_text(encoding="utf-8"))
     scored = sorted({row["catalog"] for row in saved["results"] if not row.get("error")})
     assert catalogue["scored"] == scored
