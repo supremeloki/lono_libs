@@ -8,12 +8,14 @@
   --card: #f9f7f1;
   --ink: #16150f;
   --ink-2: #3b382e;
-  --muted: #7c7768;
+  --muted: #6a6454;
   --line: #d8d2c4;
   --line-2: #bdb6a5;
   --accent: #d6472b;
+  --accent-ink: #b23a20;
   --teal: #1b5b54;
   --gold: #a97b12;
+  --gold-ink: #8a640d;
   --glow: #fbf9f3;
   --glow-end: rgba(251, 249, 243, 0);
   --grid: rgba(22, 21, 15, 0.028);
@@ -54,8 +56,10 @@
   --line: #302c24;
   --line-2: #4a4438;
   --accent: #ff6b4e;
+  --accent-ink: #ff6b4e;
   --teal: #5ec0ae;
   --gold: #d9a73c;
+  --gold-ink: #d9a73c;
   --glow: #1e1a14;
   --glow-end: rgba(30, 26, 20, 0);
   --grid: rgba(242, 238, 228, 0.03);
@@ -173,19 +177,33 @@ svg { display: block; }
   text-transform: lowercase;
 }
 .chip.on { color: var(--ink); border-color: var(--line-2); background: var(--chip-bg); }
-.chip.busy { color: var(--accent); border-color: var(--accent-35); }
+.chip.busy { color: var(--accent-ink); border-color: var(--accent-35); }
 
-.stepper { display: flex; align-items: flex-end; gap: 2px; height: 18px; }
+.stepper { display: flex; align-items: center; gap: 2px; height: 24px; }
+/* The bar is 3px wide by design, but the control is a full 24x24 target:
+   WCAG 2.5.8 measures the button, not the ink inside it. */
 .notch {
-  width: 3px; height: 8px;
+  width: 24px; height: 24px;
+  display: grid;
+  place-items: center;
   padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.notch::after {
+  content: "";
+  display: block;
+  width: 3px; height: 8px;
   background: var(--line);
   transition: height 160ms var(--ease), background 160ms var(--ease), width 160ms var(--ease);
 }
-.notch:hover:not(:disabled) { background: var(--ink-2); height: 14px; }
-.notch.done { background: var(--ink-2); height: 12px; }
-.notch.on { background: var(--accent); height: 18px; width: 4px; }
+.notch:hover:not(:disabled)::after { background: var(--ink-2); height: 14px; }
+.notch.done::after { background: var(--ink-2); height: 12px; }
+.notch.on::after { background: var(--accent); height: 18px; width: 4px; }
 .notch:disabled { opacity: 0.4; cursor: not-allowed; }
+.notch:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; border-radius: 5px; }
+@media (max-width: 1279px) { .stepper { display: none; } }
 
 .step-count {
   display: flex;
@@ -498,7 +516,7 @@ svg { display: block; }
   font-size: 10.5px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--accent);
+  color: var(--accent-ink);
   border: 1px solid var(--accent-40);
   background: var(--accent-06);
   padding: 4px 9px;
@@ -528,7 +546,7 @@ svg { display: block; }
   font-size: 9px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--accent);
+  color: var(--accent-ink);
 }
 .winner h2 {
   font-family: var(--serif);
@@ -595,7 +613,7 @@ svg { display: block; }
 .dist-key span { display: inline-flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: 8.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
 .dist-key i { width: 9px; height: 9px; display: inline-block; }
 .dist-key i.pin { width: 0; height: 0; border-left: 4px solid transparent; border-right: 4px solid transparent; border-bottom: 7px solid var(--ink); }
-.dist-key .clip { margin-left: auto; color: var(--accent); }
+.dist-key .clip { margin-left: auto; color: var(--accent-ink); }
 .chart-empty { padding: 40px 0; text-align: center; font-size: 12px; color: var(--muted); }
 .svg-label { font-family: var(--mono); font-size: 9px; fill: var(--muted); letter-spacing: 0.02em; }
 .svg-label.accent { fill: var(--accent); }
@@ -608,7 +626,7 @@ svg { display: block; }
 .board { margin-top: 24px; border: 1px solid var(--line); background: var(--card); }
 .board-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 15px 18px; border-bottom: 1px solid var(--line); }
 .board-head h3 { font-family: var(--serif); font-size: 24px; font-weight: 400; }
-.board-head .count { font-family: var(--mono); font-size: 10px; color: var(--accent); margin-left: 8px; }
+.board-head .count { font-family: var(--mono); font-size: 10px; color: var(--accent-ink); margin-left: 8px; }
 .seg { display: inline-flex; border: 1px solid var(--line-2); }
 .seg button {
   padding: 6px 11px;
@@ -697,7 +715,7 @@ svg { display: block; }
 .lrow .who em { font-family: var(--mono); font-size: 9.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lrow .num { text-align: right; font-size: 11.5px; color: var(--ink-2); }
 .lrow .num.strong { color: var(--ink); font-weight: 500; }
-.lrow .num.up { color: var(--gold); }
+.lrow .num.up { color: var(--gold-ink); }
 .lrow .num.down { color: var(--teal); }
 .lrow .why { grid-column: 2 / -1; font-size: 10.5px; color: var(--muted); }
 .dist-cell { position: relative; display: flex; align-items: center; justify-content: flex-end; height: 20px; }
@@ -717,7 +735,7 @@ svg { display: block; }
   text-transform: uppercase;
   color: var(--muted);
 }
-.more:hover { color: var(--accent); background: var(--paper-2); }
+.more:hover { color: var(--accent-ink); background: var(--paper-2); }
 
 .board-note { padding: 10px 18px; border-top: 1px solid var(--line); font-size: 11px; color: var(--muted); }
 
@@ -877,7 +895,7 @@ svg { display: block; }
 .bars { width: 100%; height: auto; }
 
 .fails { margin-top: 18px; border: 1px solid var(--line); background: var(--card); padding: 12px 15px; }
-.fails summary { cursor: pointer; font-family: var(--mono); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+.fails summary { cursor: pointer; font-family: var(--mono); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent-ink); }
 .fails ul { margin-top: 10px; display: grid; gap: 8px; }
 .fails li { display: grid; grid-template-columns: minmax(0, 320px) 1fr; gap: 12px; font-size: 11.5px; padding-bottom: 7px; border-bottom: 1px dotted var(--line); }
 .fails code { font-size: 10.5px; color: var(--ink-2); }
@@ -908,7 +926,7 @@ svg { display: block; }
 .cat-row .st i { width: 6px; height: 6px; background: var(--line-2); border-radius: 50%; }
 .cat-row.scored .st { color: var(--teal); }
 .cat-row.scored .st i { background: var(--teal); }
-.cat-row.available .st { color: var(--gold); }
+.cat-row.available .st { color: var(--gold-ink); }
 .cat-row.available .st i { background: var(--gold); }
 .cat-row.blocked { opacity: 0.7; }
 .cat-row.blocked .st { color: var(--muted); }
@@ -958,7 +976,7 @@ svg { display: block; }
 }
 .mrow.na { opacity: 0.42; }
 .mrow .nm { font-size: 11.5px; display: flex; align-items: center; gap: 6px; }
-.mrow .nm .add { font-family: var(--mono); font-size: 7px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); border: 1px solid var(--accent-35); padding: 1px 3px; }
+.mrow .nm .add { font-family: var(--mono); font-size: 7px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent-ink); border: 1px solid var(--accent-35); padding: 1px 3px; }
 .mrow .bar { height: 5px; background: var(--line); }
 .mrow .bar i { display: block; height: 100%; transition: width 600ms var(--ease); }
 .mrow .v { font-size: 10.5px; text-align: right; }
@@ -1120,7 +1138,7 @@ svg { display: block; }
   line-height: 1.25;
 }
 .cc-count { display: flex; align-items: baseline; gap: 5px; }
-.cc-count b { font-family: var(--serif); font-size: 26px; font-weight: 400; line-height: 1; }
+.cc-count b { font-family: var(--serif); font-size: 26px; font-weight: 400; line-height: 1; color: var(--ink); }
 .cc-count small { font-family: var(--mono); font-size: 8px; letter-spacing: 0.09em; text-transform: uppercase; color: var(--muted); }
 .cc-bar { display: flex; height: 4px; background: var(--line); overflow: hidden; }
 .cc-bar i { display: block; flex: 0 0 auto; height: 100%; }
@@ -1162,6 +1180,10 @@ svg { display: block; }
 }
 .cat-group span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cat-group small { flex: 0 0 auto; font-size: 8.5px; letter-spacing: 0.06em; color: var(--muted); text-transform: none; }
+
+/* Rows fitted by this run whose names are not on the thousand-name list: shown,
+   not only described, so nothing scored is missing from the table. */
+.cat-outside { margin-top: 14px; }
 
 /* ------------------------------------------------------------------ staged entrance */
 
@@ -1377,3 +1399,115 @@ svg { display: block; }
   .fit-top { align-items: flex-start; }
   .fit-card { padding: 16px 14px 14px; }
 }
+
+/* ------------------------------------------------------------------ shelf + motion */
+
+.shelf {
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin: 26px 0 30px;
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  background: linear-gradient(180deg, var(--card), color-mix(in oklab, var(--card) 84%, var(--paper-3)));
+  border-radius: 3px;
+  animation: blurIn 520ms var(--ease) both;
+}
+.shelf-stats { display: flex; gap: 30px; flex-wrap: wrap; align-items: baseline; }
+.shelf-stat { display: flex; flex-direction: column; gap: 2px; animation: riseIn 560ms var(--ease) both; }
+.shelf-stat b {
+  font-family: var(--serif);
+  font-size: 30px;
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+.shelf-stat span {
+  font-family: var(--mono);
+  font-size: 9.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.shelf-go { align-self: center; white-space: nowrap; }
+
+@keyframes riseIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes blurIn { from { opacity: 0; filter: blur(6px); } to { opacity: 1; filter: none; } }
+@keyframes popIn { from { opacity: 0; transform: scale(0.94); } to { opacity: 1; transform: none; } }
+@keyframes sheen { from { transform: translateX(-120%); } to { transform: translateX(220%); } }
+@keyframes stripeFlow { from { background-position: 0 0; } to { background-position: 28px 0; } }
+@keyframes glowPulse {
+  0%, 100% { box-shadow: 0 0 0 0 var(--accent-35); }
+  50% { box-shadow: 0 0 0 4px transparent; }
+}
+@keyframes tiltIn { from { opacity: 0; transform: rotate(-0.6deg) translateY(8px); } to { opacity: 1; transform: none; } }
+
+.tab-body { animation: blurIn 320ms var(--ease) both; }
+.cat-card { transition: transform 180ms var(--ease), border-color 180ms var(--ease), background 180ms var(--ease); }
+.cat-card:hover { transform: translateY(-2px); }
+.lrow { transition: background 160ms var(--ease), transform 160ms var(--ease); }
+.lrow:hover { transform: translateX(2px); }
+.job-track i {
+  background-image: linear-gradient(115deg, var(--accent) 20%, color-mix(in oklab, var(--accent) 70%, white) 50%, var(--accent) 80%);
+  background-size: 28px 100%;
+  animation: stripeFlow 700ms linear infinite;
+}
+.tile { animation: tiltIn 480ms var(--ease) both; }
+.pill, .target, .pick { transition: transform 160ms var(--ease), background 160ms var(--ease), border-color 160ms var(--ease); }
+.pill:hover, .target:hover, .pick:hover { transform: translateY(-1px); }
+.btn { position: relative; overflow: hidden; }
+.btn::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 34%;
+  background: linear-gradient(100deg, transparent, color-mix(in oklab, var(--glow) 70%, transparent), transparent);
+  transform: translateX(-120%);
+  pointer-events: none;
+}
+.btn:hover::after { animation: sheen 620ms var(--ease); }
+.boot-bars i { animation-name: bootBar; }
+@media (max-width: 700px) {
+  .shelf { padding: 14px; gap: 10px; }
+  .shelf-stats { gap: 18px; }
+  .shelf-stat b { font-size: 24px; }
+}
+
+/* the landing page names all nineteen categories, it does not just count them */
+.cat-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: -14px 0 30px;
+  padding: 0 2px;
+}
+.cat-strip-label {
+  font-family: var(--mono);
+  font-size: 9.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-right: 6px;
+}
+.cat-chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  padding: 5px 8px;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  background: transparent;
+  color: var(--ink-2);
+  cursor: pointer;
+  animation: popIn 380ms var(--ease) both;
+  transition: background 160ms var(--ease), border-color 160ms var(--ease), transform 160ms var(--ease);
+}
+.cat-chip b { color: var(--accent-ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+.cat-chip:hover { background: var(--card); border-color: var(--line-2); transform: translateY(-1px); }
+.cat-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

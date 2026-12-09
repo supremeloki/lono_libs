@@ -2,10 +2,12 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { createRoot } from "react-dom/client";
 import {
   applyTheme, clamp, closeness, COLOR, distance, fmt, fmtInt, fmtTight, getJSON, heat, pad,
-  getData, paramText, readStoredTheme, scalesFor, schemeScores, seconds,
+  getData, isStaticHost, paramText, readStoredTheme, scalesFor, schemeScores, seconds,
   standings as buildStandings,
 } from "./lib.js";
 import { Bars, CountUp, Distribution, Matrix, ProfileGrid, Radial, Scatter } from "./charts.jsx";
+import { BROWSER_ZOO_SIZE, describe, fitRun, parseCsv, prepare, zooSizeFor } from "./browser.js";
+import { countsOf, isLocalRun, statesFor, unlistedNames } from "./catalog-view.js";
 import { Ico } from "./icons.jsx";
 import "./theme.css";
 
@@ -33,7 +35,7 @@ function Header({ dataset, run, job, step, total, labels, onJump, theme, onTheme
       <div className="brand">
         <span className="brand-mark">L</span>
         <span className="brand-word">LONO</span>
-        <span className="brand-slash">/</span>
+        <span className="brand-slash" aria-hidden="true">/</span>
         <span className="brand-sub">arena</span>
       </div>
 
@@ -184,9 +186,32 @@ function Fitting({ dataset, target, job }) {
 
 /* ------------------------------------------------------------------ 01 intake */
 
-function StepIntake({ bundled, pick, busy, error, readOnly, onOpen, onUpload }) {
+function StepIntake({ bundled, pick, busy, error, readOnly, onOpen, onUpload, onBrowse, catalog }) {
   const [dragging, setDragging] = useState(false);
   const input = useRef(null);
+  const categories = useMemo(() => {
+    const map = new Map();
+    for (const entry of catalog || []) {
+      const row = map.get(entry.category) || { name: entry.category, total: 0, scored: 0 };
+      row.total += 1;
+      if (entry.state === "scored") row.scored += 1;
+      map.set(entry.category, row);
+    }
+    return [...map.values()].sort((a, b) => b.total - a.total);
+  }, [catalog]);
+  // The shelf reads the catalogue rather than trusting a sentence: if the list or
+  // a state changes, the numbers on the landing page change with it.
+  const shelfStats = useMemo(() => {
+    if (!catalog || !catalog.length) {
+      return [["1,000", "named algorithms"], ["19", "categories"], ["20", "metric columns"], ["926", "with a written reason"]];
+    }
+    return [
+      [fmtInt(catalog.length), "named algorithms"],
+      [String(categories.length), "categories"],
+      ["20", "metric columns"],
+      [fmtInt(catalog.filter((entry) => entry.state === "blocked").length), "with a written reason"],
+    ];
+  }, [catalog, categories]);
   const drop = useCallback((event) => {
     event.preventDefault();
     setDragging(false);
@@ -202,24 +227,36 @@ function StepIntake({ bundled, pick, busy, error, readOnly, onOpen, onUpload }) 
       </h1>
       <p className="lede">
         One numeric table and the column to predict. Every score on the twenty steps ahead is
-        fitted here, on this machine, from this file. Nothing is uploaded anywhere.
+        fitted right here, in this tab, from this file. Nothing is uploaded anywhere.
       </p>
 
-      <div className="intake-grid">
-        {readOnly ? (
-          <div className="drop readonly">
-            <span className="drop-icon"><Ico name="info" size={28} /></span>
-            <div>
-              <b>Static copy of the arena</b>
-              <span>
-                These two thousand fits were made on the author&apos;s machine and saved here as
-                data. To drop your own CSV and fit it, run <code>python server.py</code> in
-                <code> docs/arena</code>.
-              </span>
+      <div className="shelf">
+        <div className="shelf-stats">
+          {shelfStats.map(([value, label], index) => (
+            <div key={label} className="shelf-stat" style={{ animationDelay: `${index * 70}ms` }}>
+              <b>{value}</b>
+              <span>{label}</span>
             </div>
-            <span className="drop-foot">read-only · nothing is uploaded</span>
-          </div>
-        ) : (
+          ))}
+        </div>
+        <button type="button" className="btn ghost shelf-go" onClick={onBrowse}>
+          browse the 1,000 <Ico name="right" size={14} />
+        </button>
+      </div>
+
+      {categories.length > 0 && (
+        <div className="cat-strip" aria-label="the nineteen categories">
+          <span className="cat-strip-label">nineteen categories</span>
+          {categories.map((category, index) => (
+            <button key={category.name} type="button" className="cat-chip" onClick={onBrowse}
+              style={{ animationDelay: `${Math.min(index, 18) * 24}ms` }}>
+              <b>{category.total}</b>{category.name}
+            </button>
+          ))}
+        </div>
+      )}
+
+      <div className="intake-grid">
         <div
           className={`drop${dragging ? " hot" : ""}${busy ? " busy" : ""}`}
           onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
@@ -239,26 +276,22 @@ function StepIntake({ bundled, pick, busy, error, readOnly, onOpen, onUpload }) 
           <input ref={input} type="file" accept=".csv,text/csv" hidden
             onChange={(e) => e.target.files[0] && onUpload(e.target.files[0])} />
         </div>
-        )}
 
         <div className="bundled">
-          <span className="micro">or open a table that ships here</span>
-          {(bundled || []).map((item) => {
-            const slug = item.name.toLowerCase().includes("synthetic") ? "synthetic" : "pima";
-            return (
-              <button key={item.id} type="button" className={`pick${pick === slug ? " on" : ""}`}
-                onClick={() => onOpen(item)}>
-                <span className="pick-tag">{slug === "synthetic" ? "notebook recipe" : "csv · pima"}</span>
-                <b>{slug === "synthetic" ? "randn(1000, 5)" : "Pima diabetes"}</b>
-                <span className="pick-meta">
-                  {fmtInt(item.rows)} rows · {Math.max(1, (item.candidates || []).length - 1)} features ·
-                  {" "}target <code>{item.candidates[item.candidates.length - 1]}</code>
-                </span>
-                <span className="pick-go"><Ico name="right" size={15} /></span>
-              </button>
-            );
-          })}
-          {!(bundled || []).length && <span className="micro">loading bundled tables…</span>}
+          <span className="micro">or start from the notebook&apos;s own recipe</span>
+          {(bundled || []).map((item) => (
+            <button key={item.id} type="button" className={`pick${pick === "synthetic" ? " on" : ""}`}
+              onClick={() => onOpen(item)}>
+              <span className="pick-tag">notebook recipe</span>
+              <b>randn(1000, 5)</b>
+              <span className="pick-meta">
+                {fmtInt(item.rows)} rows · {Math.max(1, (item.candidates || []).length - 1)} features ·
+                {" "}target <code>{item.candidates[item.candidates.length - 1]}</code>
+              </span>
+              <span className="pick-go"><Ico name="right" size={15} /></span>
+            </button>
+          ))}
+          {!(bundled || []).length && <span className="micro">loading the recipe…</span>}
         </div>
       </div>
 
@@ -291,6 +324,8 @@ function StepConfirm({ dataset, target, onTarget, prepared, cached, onRun, onCac
   if (!dataset) return <section className="page"><p className="muted">Pick a table first.</p></section>;
   const candidates = dataset.candidates || [];
   const hasCached = cached && cached.results ? cached : null;
+  // In the static build the run is a smaller browser zoo; say how many it will fit.
+  const zooSize = prepared && prepared.task ? zooSizeFor(prepared.task) : BROWSER_ZOO_SIZE;
 
   return (
     <section className="page confirm">
@@ -352,29 +387,29 @@ function StepConfirm({ dataset, target, onTarget, prepared, cached, onRun, onCac
 
       <div className="actionbar">
         <div className="action-text">
-          <b>{hasCached ? "This table already has a finished run" : target ? "Ready to fit 1,000 configurations" : "Pick a target column"}</b>
+          <b>{hasCached ? "This table already has a finished run" : target ? (readOnly ? `Ready to fit ${zooSize} models in this tab` : "Ready to fit 1,000 configurations") : "Pick a target column"}</b>
           <span>
             {hasCached
               ? `${fmtInt(hasCached.results.filter((r) => !r.error).length)} of ${fmtInt(hasCached.results.length)} configurations scored · saved on disk`
-              : "500 regression + 500 classification · twenty metrics each"}
+              : readOnly
+                ? `${zooSize} estimators · twenty metric columns · nothing leaves this tab`
+                : "500 regression + 500 classification · twenty metrics each"}
           </span>
         </div>
         {hasCached ? (
           <div className="actions">
-            {!readOnly && (
-              <button type="button" className="btn ghost" onClick={onRun} disabled={!target || running}>
-                <Ico name="play" size={14} /> re-fit from scratch
-              </button>
-            )}
+            <button type="button" className="btn ghost" onClick={onRun} disabled={!target || running}>
+              <Ico name="play" size={14} />{" "}
+              {readOnly ? `fit ${zooSize} models here` : "re-fit from scratch"}
+            </button>
             <button type="button" className="btn" onClick={onCached}>
               open the saved run <Ico name="right" size={15} />
             </button>
           </div>
-        ) : readOnly ? (
-          <span className="micro">static build · run <code>python server.py</code> to fit a new table</span>
         ) : (
           <button type="button" className="btn big" onClick={onRun} disabled={!target || running}>
-            <Ico name="play" size={15} /> {running ? "fitting…" : "fit 1,000 configurations"}
+            <Ico name="play" size={15} />{" "}
+            {running ? "fitting…" : readOnly ? `fit ${zooSize} models here` : "fit 1,000 configurations"}
           </button>
         )}
       </div>
@@ -715,16 +750,32 @@ function LeadersTab({ run, scoreboard, standings, errors }) {
   );
 }
 
+// A browser run has no catalogue file of its own; `catalog-view.js` derives its
+// states from the shipped list, so the static page never asks for
+// ``./data/catalog-local_*.json`` and never logs a 404.
 function CatalogTab({ run }) {
-  const catalog = useCached(() => getData(`/api/catalog?run=${run.id}`, `./data/catalog-${run.id}.json`), [run.id]);
+  const local = isLocalRun(run.id);
+  const catalog = useCached(
+    () => (local
+      ? getData("/api/catalog", "./data/catalog-synthetic.json")
+      : getData(`/api/catalog?run=${run.id}`, `./data/catalog-${run.id}.json`)),
+    [run.id],
+  );
   const [state, setState] = useState("all");
   const [category, setCategory] = useState("all");
   const [search, setSearch] = useState("");
   const [limit, setLimit] = useState(120);
   const [perCategory, setPerCategory] = useState(8);
 
-  const all = catalog.data ? catalog.data.entries : [];
-  const counts = catalog.data ? catalog.data.counts : { scored: 0, available: 0, blocked: 0 };
+  const all = useMemo(
+    () => statesFor(catalog.data ? catalog.data.entries : [], run, local),
+    [catalog.data, local, run],
+  );
+  const counts = useMemo(() => countsOf(all), [all]);
+  const unlisted = useMemo(
+    () => unlistedNames(all, run, local, catalog.data && catalog.data.unlisted),
+    [all, run, local, catalog.data],
+  );
 
   const categories = useMemo(() => {
     const map = new Map();
@@ -791,7 +842,7 @@ function CatalogTab({ run }) {
         <h3>1,000 algorithms, {categories.length || 19} categories</h3>
         <span className="micro">
           {catalog.data
-            ? `${fmtInt(counts.scored)} of 1,000 in the list scored · ${fmtInt(counts.available)} implemented, no slot · ${fmtInt(counts.blocked)} with a reason${(catalog.data.unlisted || []).length ? ` · plus ${(catalog.data.unlisted || []).length} scored names outside the list` : ""}`
+            ? `${fmtInt(counts.scored)} of 1,000 in the list scored · ${fmtInt(counts.available)} implemented, no slot · ${fmtInt(counts.blocked)} with a reason${unlisted.length ? ` · plus ${unlisted.length} fitted outside the list, shown below` : ""}`
             : "loading the catalogue…"}
         </span>
       </div>
@@ -896,6 +947,24 @@ function CatalogTab({ run }) {
         )}
       </div>
 
+      {unlisted.length > 0 && (
+        <div className="catalog cat-outside">
+          <div className="cat-group">
+            <span>fitted here, not in the thousand-name list</span>
+            <small>{unlisted.length} names · scored, never invented</small>
+          </div>
+          {unlisted.map((name) => (
+            <div className="cat-row scored" key={name}>
+              <span className="n mono">—</span>
+              <span className="nm">{name}</span>
+              <span className="cat">outside the list</span>
+              <span className="st"><i />scored</span>
+              <span className="why empty">-</span>
+            </div>
+          ))}
+        </div>
+      )}
+
       <p className="note">
         <Ico name="info" size={14} />
         All <b>1,000</b> names come from the source list, in <b>{categories.length || 19} categories</b>.
@@ -905,16 +974,18 @@ function CatalogTab({ run }) {
         <b> implemented</b> when the code exists but the slots were full, and <b>blocked</b>{" "}
         otherwise. Blocked is never a zero: {noCode} of the {blockedEntries.length} names have no
         code in this build, and the rest say what they would need — grouped data, text, images, a
-        sequence, an environment, or a package this machine does not have. Three arena families
-        (ExtraTree, LinearSVR, RidgeClassifier) are not on the list at all; they are still fitted
-        and scored.
+        sequence, an environment, or a package this machine does not have.{" "}
+        {unlisted.length
+          ? `${unlisted.length} arena families (${unlisted.join(", ")}) are not on the list at all; they are still fitted and scored, and they sit in their own group above.`
+          : "Every family fitted here carries a name from the list."}
       </p>
     </>
   );
 }
 
-function Final({ run, metrics, standings, trainStandings, scoreboard, errors, onOpen, onRestart }) {
-  const [tab, setTab] = useState("matrix");
+function Final({ run, metrics, standings, trainStandings, scoreboard, errors, onOpen, onRestart, initialTab }) {
+  const [tab, setTab] = useState(initialTab || "matrix");
+  useEffect(() => { if (initialTab) setTab(initialTab); }, [initialTab]);
   const [modelId, setModelId] = useState(scoreboard[0] ? scoreboard[0].id : null);
   const model = run.results.find((r) => r.id === modelId) || scoreboard[0];
 
@@ -1091,23 +1162,26 @@ function closennessSafe(metric, value, scale) {
 
 /* ------------------------------------------------------------------ app */
 
-const CACHED = { synthetic: "target", pima: "Outcome" };
+const CACHED = { synthetic: "target" };
 
 function App() {
   const [step, setStep] = useState(0);
   const [datasets, setDatasets] = useState([]);
-  const [staticHost, setStaticHost] = useState(false);
+  const [catalog, setCatalog] = useState(null);
+  const [staticHost, setStaticHost] = useState(isStaticHost);
   const [dataset, setDataset] = useState(null);
   const [pick, setPick] = useState(null);
   const [target, setTarget] = useState(null);
   const [prepared, setPrepared] = useState(null);
   const [cached, setCached] = useState(null);
   const [run, setRun] = useState(null);
+  const [frame, setFrame] = useState(null);
   const [job, setJob] = useState(null);
   const [drawer, setDrawer] = useState(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [theme, setTheme] = useState(readStoredTheme);
+  const [tabRequest, setTabRequest] = useState(() => new URLSearchParams(window.location.search).get("tab"));
   const [booting, setBooting] = useState(() => new URLSearchParams(window.location.search).has("run"));
 
   useEffect(() => {
@@ -1124,6 +1198,10 @@ function App() {
     getData("/api/bundled", "./data/bundled.json")
       .then((d) => { setDatasets(d.datasets); setStaticHost(Boolean(d.static)); })
       .catch(() => {});
+    // the landing page lists all nineteen categories, not just their count
+    getData("/api/catalog?run=synthetic", "./data/catalog-synthetic.json")
+      .then((d) => setCatalog(d.entries || []))
+      .catch(() => {});
   }, []);
 
   // ?run=synthetic&step=22 opens a saved run at a step, so a link can point at
@@ -1134,15 +1212,19 @@ function App() {
     booted.current = true;
     const query = new URLSearchParams(window.location.search);
     const slug = query.get("run");
-    if (!slug) return;
-    const wanted = Number(query.get("step"));
-    getData(`/api/run/${slug}.json`, `./data/${slug}.json`)
+    if (!slug && !query.get("tab")) return;
+    // No step means the finished analysis: a link to a tab should land on the
+    // summary, not on metric one where no tabs exist.
+    const stepParam = query.get("step");
+    const wanted = stepParam === null ? 22 : Number(stepParam);
+    const wantedSlug = slug || "synthetic";
+    getData(`/api/run/${wantedSlug}.json`, `./data/${wantedSlug}.json`)
       .then((payload) => {
         if (!payload || !payload.results) return;
         setRun(payload);
         setDataset(payload.dataset);
         setTarget(payload.target);
-        setPick(slug);
+        setPick(wantedSlug);
         setStep(Number.isFinite(wanted) ? clamp(wanted, 2, 22) : 22);
       })
       .catch(() => {})
@@ -1151,7 +1233,26 @@ function App() {
 
   useEffect(() => {
     if (!target || !dataset) { setPrepared(null); return undefined; }
-    if (staticHost) { setPrepared(null); return undefined; }
+    if (staticHost) {
+      // No Flask process here: run the notebook's prepare step in the tab.
+      if (!frame) { setPrepared(null); return undefined; }
+      try {
+        const p = prepare(frame, target);
+        setPrepared({
+          task: p.task,
+          features_in: p.featuresIn,
+          features_out: p.featuresOut,
+          poly_degree: p.polyDegree,
+          rows_train: p.rowsTrain,
+          rows_test: p.rowsTest,
+        });
+        setError("");
+      } catch (err) {
+        setPrepared(null);
+        setError(err.message);
+      }
+      return undefined;
+    }
     let alive = true;
     getJSON("/api/preview", {
       method: "POST",
@@ -1179,17 +1280,42 @@ function App() {
       .catch(() => {});
   }, [dataset, target]);
 
-  const openDataset = (item) => {
-    setDataset(item);
-    setPick(item.name.toLowerCase().includes("synthetic") ? "synthetic" : "pima");
-    setTarget((item.candidates || [])[item.candidates.length - 1] || null);
+  const openDataset = async (item) => {
     setError("");
+    setDataset(item);
+    setPick(item.name.toLowerCase().includes("synthetic") ? "synthetic" : null);
+    setTarget((item.candidates || [])[item.candidates.length - 1] || null);
+    if (staticHost) {
+      try {
+        const response = await fetch("./data/synthetic.csv");
+        if (!response.ok) throw new Error("the notebook recipe is not in this build");
+        const parsed = parseCsv(await response.text());
+        setFrame(parsed);
+        const meta = describe(parsed, item.name);
+        setDataset({ ...item, ...meta });
+        setTarget(meta.candidates[meta.candidates.length - 1]);
+      } catch (err) {
+        setError(err.message);
+        setFrame(null);
+      }
+    }
     setStep(1);
   };
 
   const upload = async (file) => {
     setBusy(true); setError("");
     try {
+      if (staticHost) {
+        const text = await file.text();
+        const parsed = parseCsv(text);
+        const meta = describe(parsed, file.name);
+        setFrame(parsed);
+        setDataset(meta);
+        setPick(null);
+        setTarget(meta.candidates[meta.candidates.length - 1] || null);
+        setStep(1);
+        return;
+      }
       const body = new FormData();
       body.append("file", file);
       const json = await getJSON("/api/dataset", { method: "POST", body });
@@ -1200,8 +1326,41 @@ function App() {
     } catch (err) { setError(err.message); } finally { setBusy(false); }
   };
 
+  const browse = async () => {
+    try {
+      const payload = await getData("/api/run/synthetic.json", "./data/synthetic.json");
+      if (payload && payload.results) {
+        setRun(payload);
+        setDataset(payload.dataset);
+        setTarget(payload.target);
+        setPick("synthetic");
+        setTabRequest("catalog");
+        setStep(22);
+      }
+    } catch (err) { setError(err.message); }
+  };
+
   const startJob = async () => {
     setError(""); setBusy(true);
+    if (staticHost) {
+      if (!frame) { setError("Open a table first."); setBusy(false); return; }
+      setJob({ done: 0, total: zooSizeFor(prepared && prepared.task), phase: "fitting" });
+      try {
+        const result = await fitRun({
+          frame,
+          target,
+          name: dataset ? dataset.name : "your table",
+          onProgress: (progress) => setJob(progress),
+        });
+        setRun(result);
+        setJob(null);
+        setStep(2);
+      } catch (err) {
+        setError(err.message);
+        setJob(null);
+      } finally { setBusy(false); }
+      return;
+    }
     try {
       const json = await getJSON("/api/run", {
         method: "POST",
@@ -1284,7 +1443,7 @@ function App() {
           <div className="page-swap" key={stepKey}>
             {step === 0 && (
               <StepIntake bundled={datasets} pick={pick} busy={busy} error={error}
-                readOnly={staticHost} onOpen={openDataset} onUpload={upload} />
+                readOnly={staticHost} onOpen={openDataset} onUpload={upload} onBrowse={browse} catalog={catalog} />
             )}
             {step === 1 && (job ? (
               <Fitting dataset={dataset} target={target} job={job} />
@@ -1302,9 +1461,11 @@ function App() {
               <Final run={run} metrics={metrics} standings={analysis.standings}
                 trainStandings={analysis.trainStandings}
                 scoreboard={analysis.scoreboard} errors={errors}
+                initialTab={tabRequest}
                 onOpen={(row) => setDrawer(row.id)}
                 onRestart={() => {
-                  setRun(null); setDataset(null); setTarget(null); setCached(null); setPick(null); setStep(0);
+                  setRun(null); setDataset(null); setTarget(null); setCached(null);
+                  setPick(null); setFrame(null); setTabRequest(null); setStep(0);
                 }} />
             )}
             {step >= 2 && !run && <section className="page"><p className="muted">Open or fit a run first.</p></section>}

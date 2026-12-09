@@ -30,7 +30,9 @@ class _LegacyMetric:
     weight: float = 0.0
     target_score = None
 
-    def __init__(self, weight: float = None, target_score: float = None, **kwargs) -> None:
+    def __init__(
+        self, weight: float | None = None, target_score: float | None = None, **kwargs
+    ) -> None:
         if weight is not None:
             self.weight = weight
         if target_score is not None:

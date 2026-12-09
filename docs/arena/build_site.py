@@ -1,39 +1,51 @@
 """Assemble a static copy of the arena, for hosts that cannot run Flask.
 
-    python build_site.py          # -> site/
+    python build_site.py              # -> site/
+    python build_site.py --check      # rebuild in a temp dir and fail on drift
+    python build_site.py --out /tmp/x # build somewhere else
 
 The wizard's three read-only endpoints (``/api/bundled``, ``/api/run/<slug>.json``
 and ``/api/catalog``) are written to ``site/data/`` and the React bundle falls
 back to those files when the API is absent (``getData`` in ``ui/src/lib.js``).
-Fitting a new table still needs ``python server.py``.
+Fitting a new table happens in the browser (``ui/src/browser.js``), so the
+static build carries the notebook's recipe as ``data/synthetic.csv`` and the
+page can parse and fit it without a server.
+
+``--check`` is the guard against a stale committed copy: it builds into a
+temporary folder and compares every file byte for byte with ``site/``.
 """
 
 from __future__ import annotations
 
+import argparse
 import json
 import shutil
+import tempfile
 from pathlib import Path
+from typing import List
 
 import catalog as catalog_module
+import engine
 from zoo import catalog_names
 
 ROOT = Path(__file__).resolve().parent
 SITE = ROOT / "site"
 STATIC = ROOT / "static"
 RUNS = ROOT / "runs"
-DATA = SITE / "data"
 
-SLUGS = ("pima", "synthetic")
+SLUGS = ("synthetic",)
 
 
-def main() -> None:
-    if SITE.exists():
-        shutil.rmtree(SITE)
-    (SITE / "static").mkdir(parents=True)
-    (DATA).mkdir(parents=True)
+def build(out: Path) -> Path:
+    """Write the whole static site into ``out``; return it."""
+    if out.exists():
+        shutil.rmtree(out)
+    data = out / "data"
+    (out / "static").mkdir(parents=True)
+    data.mkdir(parents=True)
 
     for asset in STATIC.iterdir():
-        target = SITE / "static" / asset.name
+        target = out / "static" / asset.name
         if asset.is_dir():
             shutil.copytree(asset, target)
         else:
@@ -45,13 +57,13 @@ def main() -> None:
     )
     marker = '<meta name="lono-static" content="1">\n'
     html = html.replace("</head>", marker + "</head>", 1)
-    (SITE / "index.html").write_text(html, encoding="utf-8")
+    (out / "index.html").write_text(html, encoding="utf-8")
 
     datasets = []
     for slug in SLUGS:
         payload = json.loads((RUNS / f"{slug}.json").read_text(encoding="utf-8"))
         datasets.append(payload["dataset"])
-        (DATA / f"{slug}.json").write_text(
+        (data / f"{slug}.json").write_text(
             (RUNS / f"{slug}.json").read_text(encoding="utf-8"), encoding="utf-8"
         )
 
@@ -60,7 +72,7 @@ def main() -> None:
         for family in ("regression", "classification"):
             available.update(catalog_names().get(family, []))
         entries = catalog_module.catalogue_with_states(scored, available)
-        (DATA / f"catalog-{slug}.json").write_text(
+        (data / f"catalog-{slug}.json").write_text(
             json.dumps(
                 {
                     "entries": entries,
@@ -73,13 +85,62 @@ def main() -> None:
             encoding="utf-8",
         )
 
-    (DATA / "bundled.json").write_text(
+    # The recipe as a real CSV: same frame the run above was fitted on, so the
+    # in-tab engine can parse it, prepare it and reproduce the columns.
+    engine.synthetic_frame().to_csv(data / "synthetic.csv", index=False)
+
+    (data / "bundled.json").write_text(
         json.dumps({"static": True, "datasets": datasets}, separators=(",", ":")),
         encoding="utf-8",
     )
-    total = sum(path.stat().st_size for path in SITE.rglob("*") if path.is_file())
-    print(f"built {SITE}  ({total / 1_048_576:.2f} MB)")
+    return out
+
+
+def drift(built: Path, committed: Path) -> List[str]:
+    """Relative paths that differ between a fresh build and the committed copy."""
+    fresh = {path.relative_to(built) for path in built.rglob("*") if path.is_file()}
+    old = {path.relative_to(committed) for path in committed.rglob("*") if path.is_file()}
+    problems = [f"missing from site/: {path}" for path in sorted(fresh - old)]
+    problems += [f"not produced by the build: {path}" for path in sorted(old - fresh)]
+    for path in sorted(fresh & old):
+        if (built / path).read_bytes() != (committed / path).read_bytes():
+            problems.append(f"differs: {path}")
+    return problems
+
+
+def total_bytes(root: Path) -> int:
+    return sum(path.stat().st_size for path in root.rglob("*") if path.is_file())
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Build the static arena.")
+    parser.add_argument("--out", type=Path, default=SITE, help="output folder")
+    parser.add_argument(
+        "--check",
+        action="store_true",
+        help="rebuild in a temp folder and fail if site/ is stale",
+    )
+    args = parser.parse_args()
+
+    if args.check:
+        if not SITE.exists():
+            print("site/ does not exist; run without --check first")
+            return 1
+        with tempfile.TemporaryDirectory() as tmp:
+            fresh = build(Path(tmp) / "site")
+            problems = drift(fresh, SITE)
+        if problems:
+            print("site/ is stale:")
+            for problem in problems[:12]:
+                print(f"  {problem}")
+            return 1
+        print("site/ matches a fresh build")
+        return 0
+
+    built = build(args.out)
+    print(f"built {built}  ({total_bytes(built) / 1_048_576:.2f} MB)")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

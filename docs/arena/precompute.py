@@ -1,6 +1,6 @@
-"""Pre-compute the two bundled runs so the wizard opens without waiting.
+"""Pre-compute the bundled run so the wizard opens without waiting.
 
-python precompute.py            # both datasets, full 1,000 slots
+python precompute.py            # the notebook's recipe, full 1,000 slots
 """
 
 from __future__ import annotations
@@ -66,9 +66,6 @@ def run(dataset_name: str, frame: pd.DataFrame, target: str, slug: str) -> None:
 if __name__ == "__main__":
     import sys
 
-    wanted = set(sys.argv[1:]) or {"synthetic", "pima"}
+    wanted = set(sys.argv[1:]) or {"synthetic"}
     if "synthetic" in wanted:
         run("Notebook synthetic · randn(1000, 5)", engine.synthetic_frame(), "target", "synthetic")
-    if "pima" in wanted:
-        pima = pd.read_csv(ROOT / "data" / "diabetes.csv")
-        run("Pima diabetes (1).csv · 768 × 9", pima, "Outcome", "pima")

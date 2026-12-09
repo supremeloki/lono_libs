@@ -3,7 +3,10 @@
   "private": true,
   "version": "2.1.0",
   "scripts": {
-    "build": "node build.mjs"
+    "build": "node build.mjs",
+    "test": "npm run test:engine && npm run test:catalog",
+    "test:engine": "esbuild test/browser-parity.mjs --bundle --platform=node --format=esm --outfile=.test/browser-parity.mjs --log-level=warning && node .test/browser-parity.mjs",
+    "test:catalog": "esbuild test/catalog-view.mjs --bundle --platform=node --format=esm --outfile=.test/catalog-view.mjs --log-level=warning && node .test/catalog-view.mjs"
   },
   "dependencies": {
     "esbuild": "^0.24.2",
