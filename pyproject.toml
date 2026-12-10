@@ -72,6 +72,12 @@ docs = [
     "furo>=2024.8.6",
     "myst-parser>=2.0",
 ]
+# The two harnesses in docs/arena/e2e drive a real browser, so they live in their
+# own extra: CI installs the package without it and those tests skip, honestly.
+# A local run needs `playwright install chromium` once as well.
+e2e = [
+    "playwright>=1.40",
+]
 all = [
     "lono_libs[models,boosters]",
 ]
