@@ -2488,6 +2488,641 @@ add("goodman_kruskal_lambda", "ratings", _ag_lambda)
 add("goodman_kruskal_tau", "ratings", _ag_tau)
 
 
+# ---------------------------------------------------------------------------
+# Information: entropy, dependence, complexity and divergence
+#
+# The `discrete` fixture is two integer sequences over {0..4}.  Entropies are
+# taken over the empirical symbol distribution.  The divergence metrics read
+# the signal itself as an unnormalised mass function (|x| / sum |x|), which is
+# the convention this family uses, and floor the denominator at 1e-12 so a zero
+# bin gives a finite number rather than an infinity.
+# ---------------------------------------------------------------------------
+I_EPS = 1e-12
+
+
+def _i_tag_alpha(value):
+    tag = str(value).replace(".", "_")
+    return tag[:-2] if tag.endswith("_0") else tag
+
+
+def _i_pair(y_true, y_pred):
+    a = np.asarray(y_true).ravel()
+    b = np.asarray(y_pred).ravel()
+    n = min(a.size, b.size)
+    return a[:n], b[:n]
+
+
+def _i_counts(values):
+    _, counts = np.unique(np.asarray(values).ravel(), return_counts=True)
+    return counts.astype(float)
+
+
+def _i_probs(values):
+    counts = _i_counts(values)
+    return counts / counts.sum()
+
+
+def _i_entropy_bits(p):
+    p = np.asarray(p, dtype=float)
+    p = p[p > 0]
+    return float(-np.sum(p * np.log2(p)))
+
+
+def _i_entropy(values):
+    return _i_entropy_bits(_i_probs(values))
+
+
+def _i_entropy_nats(values):
+    return _i_entropy(values) * math.log(2.0)
+
+
+def _i_states(values):
+    return int(np.unique(np.asarray(values).ravel()).size)
+
+
+def _i_joint_matrix(a, b):
+    _, ia = np.unique(np.asarray(a).ravel(), return_inverse=True)
+    _, ib = np.unique(np.asarray(b).ravel(), return_inverse=True)
+    joint = np.zeros((ia.max() + 1, ib.max() + 1))
+    np.add.at(joint, (ia, ib), 1.0)
+    return joint / joint.sum()
+
+
+def _i_joint_entropy(a, b):
+    return _i_entropy_bits(_i_joint_matrix(a, b).ravel())
+
+
+def _i_mi(a, b):
+    return _i_entropy(a) + _i_entropy(b) - _i_joint_entropy(a, b)
+
+
+def _i_cond(x, y):
+    """H(y | x) - the argument order the library documents for `_conditional`."""
+    return _i_joint_entropy(x, y) - _i_entropy(x)
+
+
+def _i_joint_multi(*arrays):
+    stacked = np.stack([np.asarray(a).ravel() for a in arrays], axis=1)
+    _, counts = np.unique(stacked, axis=0, return_counts=True)
+    counts = counts.astype(float)
+    return _i_entropy_bits(counts / counts.sum())
+
+
+# --- entropy ---------------------------------------------------------------
+add("collision_entropy", "discrete", lambda y, p: -math.log2(float(np.sum(_i_probs(y) ** 2))))
+add("min_entropy", "discrete", lambda y, p: -math.log2(float(_i_probs(y).max())))
+add(
+    "shannon_index",
+    "discrete",
+    lambda y, p: float(2.0 ** _i_entropy(y)),
+)
+
+
+def _i_renyi(values, alpha):
+    p = _i_probs(values)
+    return float(np.log2(np.sum(p**alpha)) / (1.0 - alpha))
+
+
+for _alpha in (0.5, 2, 3, 4):
+    add(
+        f"renyi_entropy_{_i_tag_alpha(_alpha)}",
+        "discrete",
+        lambda y, p, a=_alpha: _i_renyi(y, a),
+    )
+
+
+def _i_tsallis(values, q):
+    p = _i_probs(values)
+    return float((1.0 - np.sum(p**q)) / (q - 1.0))
+
+
+for _q in (0.5, 2, 3):
+    add(
+        f"tsallis_entropy_{_i_tag_alpha(_q)}",
+        "discrete",
+        lambda y, p, q=_q: _i_tsallis(y, q),
+    )
+
+add(
+    "shannon_evenness",
+    "discrete",
+    lambda y, p: _i_entropy(y) / math.log2(max(_i_states(y), 2)),
+)
+add(
+    "pielou_evenness",
+    "discrete",
+    lambda y, p: _i_entropy(y) / math.log2(max(_i_states(y), 2)),
+)
+add(
+    "redundancy",
+    "discrete",
+    lambda y, p: 1.0 - _i_entropy(y) / math.log2(max(_i_states(y), 2)),
+)
+add(
+    "entropy_deficit",
+    "discrete",
+    lambda y, p: math.log2(max(_i_states(y), 1)) - _i_entropy(y),
+)
+add("berger_parker_index", "discrete", lambda y, p: float(_i_probs(y).max()))
+add("simpson_index", "discrete", lambda y, p: float(1.0 - np.sum(_i_probs(y) ** 2)))
+add(
+    "margalef_richness",
+    "discrete",
+    lambda y, p: (_i_states(y) - 1) / math.log(max(np.asarray(y).size, 2)),
+)
+add(
+    "menhinick_richness",
+    "discrete",
+    lambda y, p: _i_states(y) / math.sqrt(max(np.asarray(y).size, 1)),
+)
+
+# --- dependence ------------------------------------------------------------
+add(
+    "entropy_rate",
+    "discrete",
+    lambda y, p: (lambda a: _i_entropy(a) - _i_mi(a[:-1], a[1:]))(_i_pair(y, p)[0]),
+)
+add(
+    "uncertainty_coefficient",
+    "discrete",
+    lambda y, p: (lambda a, b: (_i_entropy(b) - _i_cond(a, b)) / _i_entropy(b))(*_i_pair(y, p)),
+)
+add(
+    "uncertainty_coefficient_symmetric",
+    "discrete",
+    lambda y, p: (lambda a, b: 2.0 * _i_mi(a, b) / (_i_entropy(a) + _i_entropy(b)))(*_i_pair(y, p)),
+)
+
+
+def _i_lambda(y_true, y_pred):
+    a, b = _i_pair(y_true, y_pred)
+    counts = _i_counts(b)
+    base = a.size - counts.max()
+    error = 0.0
+    for value in np.unique(a):
+        sub = b[a == value]
+        error += sub.size - _i_counts(sub).max()
+    return float((base - error) / base) if base else 0.0
+
+
+add("lambda_symmetric_information", "discrete", _i_lambda)
+add(
+    "normalized_mutual_information",
+    "discrete",
+    lambda y, p: (lambda a, b: _i_mi(a, b) / max(_i_entropy(a), _i_entropy(b)))(*_i_pair(y, p)),
+)
+add(
+    "nmi_max",
+    "discrete",
+    lambda y, p: (lambda a, b: _i_mi(a, b) / max(_i_entropy(a), _i_entropy(b)))(*_i_pair(y, p)),
+)
+add(
+    "nmi_arithmetic",
+    "discrete",
+    lambda y, p: (lambda a, b: 2.0 * _i_mi(a, b) / (_i_entropy(a) + _i_entropy(b)))(*_i_pair(y, p)),
+)
+add(
+    "nmi_geometric",
+    "discrete",
+    lambda y, p: (lambda a, b: _i_mi(a, b) / math.sqrt(_i_entropy(a) * _i_entropy(b)))(
+        *_i_pair(y, p)
+    ),
+)
+add(
+    "nmi_min",
+    "discrete",
+    lambda y, p: (lambda a, b: _i_mi(a, b) / min(_i_entropy(a), _i_entropy(b)))(*_i_pair(y, p)),
+)
+
+
+def _i_ami(y_true, y_pred):
+    a, b = _i_pair(y_true, y_pred)
+    mi = _i_mi(a, b)
+    expected = (_i_states(a) - 1) * (_i_states(b) - 1) / (2.0 * a.size * math.log(2.0))
+    return float((mi - expected) / (max(_i_entropy(a), _i_entropy(b)) - expected))
+
+
+add("adjusted_mutual_information", "discrete", _i_ami)
+add("adjusted_mutual_information_nmi", "discrete", _i_ami)
+add(
+    "mutual_information_ratio",
+    "discrete",
+    lambda y, p: (lambda a, b: _i_mi(a, b) / _i_entropy(b))(*_i_pair(y, p)),
+)
+add(
+    "info_variation",
+    "discrete",
+    lambda y, p: max(
+        (lambda a, b: _i_entropy(a) + _i_entropy(b) - 2.0 * _i_mi(a, b))(*_i_pair(y, p)),
+        0.0,
+    ),
+)
+add(
+    "total_correlation",
+    "discrete",
+    lambda y, p: max(
+        (lambda a, b: _i_mi(a, b))(*_i_pair(y, p)),
+        0.0,
+    ),
+)
+
+
+def _i_interaction(y_true, y_pred):
+    a, b = _i_pair(y_true, y_pred)
+    return _i_joint_entropy(a, b) - _i_cond(a, b) - _i_cond(b, a)
+
+
+add("dual_total_correlation", "discrete", lambda y, p: max(_i_interaction(y, p), 0.0))
+add("interaction_information", "discrete", _i_interaction)
+add("co_information", "discrete", _i_interaction)
+add(
+    "redundancy_measure",
+    "discrete",
+    lambda y, p: (lambda a, b: 0.5 * (_i_entropy(a) + _i_entropy(b)) - _i_cond(a, b))(
+        *_i_pair(y, p)
+    ),
+)
+add(
+    "synergy",
+    "discrete",
+    lambda y, p: (lambda a, b: _i_joint_entropy(a, b) - max(_i_entropy(a), _i_entropy(b)))(
+        *_i_pair(y, p)
+    ),
+)
+
+
+def _i_cmi(y_true, y_pred):
+    a, b = _i_pair(y_true, y_pred)
+    return (
+        _i_joint_multi(b[1:], a[:-1])
+        - _i_entropy(a[:-1])
+        - _i_joint_multi(b[1:], a[1:], a[:-1])
+        + _i_joint_multi(a[1:], a[:-1])
+    )
+
+
+def _i_cmi_lag(y_true, y_pred):
+    a, b = _i_pair(y_true, y_pred)
+    return (
+        _i_joint_multi(b[1:], b[:-1])
+        - _i_entropy(b[:-1])
+        - _i_joint_multi(b[1:], a[:-1], b[:-1])
+        + _i_joint_multi(a[:-1], b[:-1])
+    )
+
+
+add("conditional_mutual_information", "discrete", _i_cmi)
+add("conditional_mutual_information_lag1", "discrete", _i_cmi_lag)
+add("transfer_entropy_lag1", "discrete", _i_cmi_lag)
+
+
+def _i_transfer_lag2(y_true, y_pred):
+    a, b = _i_pair(y_true, y_pred)
+    return (
+        _i_joint_multi(b[2:], b[:-2])
+        - _i_entropy(b[:-2])
+        - _i_joint_multi(b[2:], a[:-2], b[:-2])
+        + _i_joint_multi(a[:-2], b[:-2])
+    )
+
+
+add("transfer_entropy_lag2", "discrete", _i_transfer_lag2)
+for _lag in (1, 2, 3):
+    add(
+        f"mutual_information_lag{_lag}",
+        "discrete",
+        lambda y, p, k=_lag: _i_mi(_i_pair(y, p)[1][k:], _i_pair(y, p)[0][:-k]),
+    )
+add(
+    "gaussian_mutual_information",
+    "discrete",
+    lambda y, p: (
+        lambda a, b: (
+            -0.5 * math.log2(1.0 - float(np.corrcoef(a.astype(float), b.astype(float))[0, 1]) ** 2)
+        )
+    )(*_i_pair(y, p)),
+)
+
+
+def _i_rank(values):
+    return stats.rankdata(np.asarray(values).ravel())
+
+
+add(
+    "copula_entropy",
+    "discrete",
+    lambda y, p: (
+        lambda a, b: -0.5 * math.log2(1.0 - float(np.corrcoef(_i_rank(a), _i_rank(b))[0, 1]) ** 2)
+    )(*_i_pair(y, p)),
+)
+
+
+def _i_pmi(y_true, y_pred):
+    a, b = _i_pair(y_true, y_pred)
+    joint = _i_joint_matrix(a, b)
+    outer = np.outer(joint.sum(axis=1), joint.sum(axis=0))
+    mask = joint > 0
+    return np.log2(joint[mask] / outer[mask])
+
+
+add("pointwise_mutual_information_mean", "discrete", lambda y, p: float(np.mean(_i_pmi(y, p))))
+add("pointwise_mutual_information_max", "discrete", lambda y, p: float(np.max(_i_pmi(y, p))))
+add("pointwise_mutual_information_std", "discrete", lambda y, p: float(np.std(_i_pmi(y, p))))
+add(
+    "information_gain_ratio",
+    "discrete",
+    lambda y, p: (
+        lambda a, b: (_i_entropy(b) - (_i_joint_entropy(a, b) - _i_entropy(a))) / _i_entropy(b)
+    )(*_i_pair(y, p)),
+)
+add(
+    "symmetric_uncertainty",
+    "discrete",
+    lambda y, p: (lambda a, b: 2.0 * _i_mi(a, b) / (_i_entropy(a) + _i_entropy(b)))(*_i_pair(y, p)),
+)
+
+
+# --- complexity ------------------------------------------------------------
+def _i_lz(values):
+    a = np.asarray(values).ravel()
+    binary = (a > np.median(a)).astype(int)
+    text = "".join(str(v) for v in binary)
+    if not text:
+        return 0.0
+    i, length, complexity = 0, 1, 1
+    while True:
+        if i + length > len(text):
+            complexity += 1
+            break
+        if text[i : i + length] in text[:i]:
+            length += 1
+        else:
+            complexity += 1
+            i += length
+            length = 1
+        if i >= len(text):
+            break
+    return float(complexity * math.log2(max(len(text), 2)) / max(len(text), 1))
+
+
+add("lempel_ziv_complexity", "discrete", lambda y, p: _i_lz(y))
+
+
+def _i_phi(values, m, r):
+    values = np.asarray(values, dtype=float).ravel()
+    if values.size <= m:
+        return 0.0
+    templates = np.array([values[i : i + m] for i in range(values.size - m + 1)])
+    count = 0
+    for i in range(templates.shape[0]):
+        count += int(np.sum(np.max(np.abs(templates - templates[i]), axis=1) <= r))
+    return float(count / templates.shape[0] ** 2)
+
+
+def _i_sampen(values):
+    values = np.asarray(values, dtype=float).ravel()
+    if values.size < 20:
+        return 0.0
+    r = 0.2 * float(np.std(values))
+    if r <= 0:
+        return 0.0
+    b = _i_phi(values, 2, r)
+    a = _i_phi(values, 3, r)
+    if a <= 0 or b <= 0:
+        return 0.0
+    return float(-math.log(a / b))
+
+
+add("sample_entropy", "discrete", lambda y, p: _i_sampen(y))
+
+
+def _i_apen(values):
+    values = np.asarray(values, dtype=float).ravel()
+    if values.size < 20:
+        return 0.0
+    r = 0.2 * float(np.std(values))
+    if r <= 0:
+        return 0.0
+    return float(_i_phi(values, 2, r) - _i_phi(values, 3, r))
+
+
+add("approximate_entropy", "discrete", lambda y, p: _i_apen(y))
+
+
+def _i_perm(values):
+    values = np.asarray(values, dtype=float).ravel()
+    m = 3
+    if values.size < m + 2:
+        return 0.0
+    patterns = [tuple(np.argsort(values[i : i + m])) for i in range(values.size - m + 1)]
+    counts = np.unique(np.array(patterns), axis=0, return_counts=True)[1].astype(float)
+    p = counts / counts.sum()
+    return float(-np.sum(p * np.log2(p)) / math.log2(math.factorial(m)))
+
+
+add("permutation_entropy", "discrete", lambda y, p: _i_perm(y))
+
+
+def _i_spectral(values):
+    values = np.asarray(values, dtype=float).ravel()
+    if values.size < 4:
+        return 0.0
+    spectrum = np.abs(np.fft.rfft(values - values.mean())) ** 2
+    total = spectrum.sum()
+    if total <= 0:
+        return 0.0
+    p = spectrum / total
+    p = p[p > 0]
+    return float(-np.sum(p * np.log2(p)) / math.log2(p.size))
+
+
+add("spectral_entropy", "discrete", lambda y, p: _i_spectral(y))
+
+
+def _i_svd(values):
+    values = np.asarray(values, dtype=float).ravel()
+    if values.size < 4:
+        return 0.0
+    window = max(2, min(values.size // 2, 20))
+    matrix = np.array([values[i : i + window] for i in range(values.size - window + 1)])
+    energy = np.linalg.svd(matrix, compute_uv=False) ** 2
+    total = energy.sum()
+    if total <= 0:
+        return 0.0
+    p = energy / total
+    p = p[p > 0]
+    return float(-np.sum(p * np.log2(p)) / math.log2(p.size))
+
+
+add("singular_value_entropy", "discrete", lambda y, p: _i_svd(y))
+
+
+def _i_fisher(values):
+    values = np.asarray(values, dtype=float).ravel()
+    if values.size < 3:
+        return 0.0
+    counts, _ = np.histogram(values, bins=min(20, max(3, values.size // 5)))
+    p = counts.astype(float) / counts.sum()
+    return float(np.sum(np.diff(p) ** 2 / np.maximum(p[:-1], I_EPS)))
+
+
+add("fisher_information", "discrete", lambda y, p: _i_fisher(y))
+
+
+# --- divergence ------------------------------------------------------------
+def _i_masses(y_true, y_pred):
+    a, b = _i_pair(y_true, y_pred)
+    p = np.abs(a.astype(float))
+    q = np.abs(b.astype(float))
+    n = min(p.size, q.size)
+    p, q = p[:n] / p[:n].sum(), q[:n] / q[:n].sum()
+    return p, q
+
+
+def _i_kl(p, q):
+    mask = p > 0
+    return float(np.sum(p[mask] * np.log2(p[mask] / np.maximum(q[mask], I_EPS))))
+
+
+add(
+    "cross_entropy",
+    "discrete",
+    lambda y, p: float(
+        -np.sum(_i_masses(y, p)[0] * np.log2(np.maximum(_i_masses(y, p)[1], I_EPS)))
+    ),
+)
+add(
+    "cross_entropy_nats",
+    "discrete",
+    lambda y, p: (
+        float(-np.sum(_i_masses(y, p)[0] * np.log2(np.maximum(_i_masses(y, p)[1], I_EPS))))
+        * math.log(2.0)
+    ),
+)
+add("kl_divergence", "discrete", lambda y, p: _i_kl(*_i_masses(y, p)))
+add("kl_divergence_nats", "discrete", lambda y, p: _i_kl(*_i_masses(y, p)) * math.log(2.0))
+add("reverse_kl_divergence", "discrete", lambda y, p: _i_kl(*_i_masses(y, p)[::-1]))
+add(
+    "symmetric_kl", "discrete", lambda y, p: _i_kl(*_i_masses(y, p)) + _i_kl(*_i_masses(y, p)[::-1])
+)
+add(
+    "jeffreys_divergence",
+    "discrete",
+    lambda y, p: _i_kl(*_i_masses(y, p)) + _i_kl(*_i_masses(y, p)[::-1]),
+)
+
+
+def _i_jsd(y_true, y_pred):
+    p, q = _i_masses(y_true, y_pred)
+    m = 0.5 * (p + q)
+    return float(0.5 * _i_kl(p, m) + 0.5 * _i_kl(q, m))
+
+
+add("jensen_shannon_divergence", "discrete", _i_jsd)
+add("jensen_shannon_divergence_nats", "discrete", lambda y, p: _i_jsd(y, p) * math.log(2.0))
+add("js_capacity", "discrete", lambda y, p: 1.0 - _i_jsd(y, p))
+
+
+def _i_renyi_div(y_true, y_pred, alpha):
+    p, q = _i_masses(y_true, y_pred)
+    value = np.sum(p**alpha * np.maximum(q, I_EPS) ** (1.0 - alpha))
+    return float(np.log2(max(value, I_EPS)) / (alpha - 1.0))
+
+
+for _alpha in (0.5, 2, 3):
+    add(
+        f"renyi_divergence_{_i_tag_alpha(_alpha)}",
+        "discrete",
+        lambda y, p, a=_alpha: _i_renyi_div(y, p, a),
+    )
+
+
+def _i_tsallis_div(y_true, y_pred, q_order):
+    p, q = _i_masses(y_true, y_pred)
+    return float(
+        (np.sum(p**q_order * np.maximum(q, I_EPS) ** (1.0 - q_order)) - 1.0) / (q_order - 1.0)
+    )
+
+
+for _q in (0.5, 2):
+    add(
+        f"tsallis_divergence_{_i_tag_alpha(_q)}",
+        "discrete",
+        lambda y, p, q=_q: _i_tsallis_div(y, p, q),
+    )
+
+
+def _i_alpha_div(y_true, y_pred, alpha=0.5):
+    p, q = _i_masses(y_true, y_pred)
+    value = np.sum(p ** ((1.0 + alpha) / 2.0) * q ** ((1.0 - alpha) / 2.0))
+    return float(4.0 / (1.0 - alpha**2) * (1.0 - value))
+
+
+add("alpha_divergence", "discrete", _i_alpha_div)
+
+
+def _i_beta_div(y_true, y_pred, beta=2.0):
+    p, q = _i_masses(y_true, y_pred)
+    return float((np.sum(p**beta) - np.sum(q**beta)) / beta)
+
+
+add("beta_divergence", "discrete", _i_beta_div)
+add(
+    "chi_square_divergence",
+    "discrete",
+    lambda y, p: float(
+        np.sum(
+            (_i_masses(y, p)[0] - _i_masses(y, p)[1]) ** 2 / np.maximum(_i_masses(y, p)[0], I_EPS)
+        )
+    ),
+)
+add(
+    "f_divergence_chi",
+    "discrete",
+    lambda y, p: float(
+        np.sum(
+            (_i_masses(y, p)[0] - _i_masses(y, p)[1]) ** 2 / np.maximum(_i_masses(y, p)[0], I_EPS)
+        )
+    ),
+)
+add(
+    "info_total_variation",
+    "discrete",
+    lambda y, p: float(0.5 * np.sum(np.abs(_i_masses(y, p)[0] - _i_masses(y, p)[1]))),
+)
+add(
+    "hellinger_information",
+    "discrete",
+    lambda y, p: float(
+        np.sqrt(np.sum((np.sqrt(_i_masses(y, p)[0]) - np.sqrt(_i_masses(y, p)[1])) ** 2))
+        / math.sqrt(2.0)
+    ),
+)
+add(
+    "bhattacharyya_coefficient",
+    "discrete",
+    lambda y, p: float(np.sum(np.sqrt(_i_masses(y, p)[0] * _i_masses(y, p)[1]))),
+)
+add("f_divergence_kl", "discrete", lambda y, p: _i_kl(*_i_masses(y, p)))
+add(
+    "f_divergence_hellinger",
+    "discrete",
+    lambda y, p: float(np.sum((np.sqrt(_i_masses(y, p)[0]) - np.sqrt(_i_masses(y, p)[1])) ** 2)),
+)
+add(
+    "wasserstein_information",
+    "discrete",
+    lambda y, p: float(
+        np.sum(np.abs(np.cumsum(_i_masses(y, p)[0]) - np.cumsum(_i_masses(y, p)[1])))
+    ),
+)
+add(
+    "max_divergence",
+    "discrete",
+    lambda y, p: float(np.max(np.abs(_i_masses(y, p)[0] - _i_masses(y, p)[1]))),
+)
+
+
 REFERENCE_CHECKS = list(CHECKS)
 
 
