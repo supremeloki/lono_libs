@@ -3123,6 +3123,123 @@ add(
 )
 
 
+# ---------------------------------------------------------------------------
+# Classification: per-class counts and the aggregation variants
+#
+# Every one-vs-rest coefficient is rebuilt from a confusion table instead of
+# reusing the library's aggregation helper, so a wrong average changes the
+# number here too.
+# ---------------------------------------------------------------------------
+def _c_table(y_true, y_pred):
+    yt = np.asarray(y_true).ravel()
+    yp = np.asarray(y_pred).ravel()
+    labels = np.union1d(np.unique(yt), np.unique(yp))
+    tp = np.array([np.sum((yt == c) & (yp == c)) for c in labels], dtype=float)
+    fp = np.array([np.sum((yt != c) & (yp == c)) for c in labels], dtype=float)
+    fn = np.array([np.sum((yt == c) & (yp != c)) for c in labels], dtype=float)
+    tn = np.array([np.sum((yt != c) & (yp != c)) for c in labels], dtype=float)
+    support = np.array([np.sum(yt == c) for c in labels], dtype=float)
+    return labels, tp, fp, fn, tn, support
+
+
+def _c_stat(tp, fp, fn, tn, stat):
+    stat = {"false_positive_rate": "fpr", "false_negative_rate": "fnr"}.get(stat, stat)
+    if stat == "precision":
+        return tp / np.maximum(tp + fp, 1e-12)
+    if stat == "recall":
+        return tp / np.maximum(tp + fn, 1e-12)
+    if stat == "specificity":
+        return tn / np.maximum(tn + fp, 1e-12)
+    if stat == "npv":
+        return tn / np.maximum(tn + fn, 1e-12)
+    if stat == "fpr":
+        return fp / np.maximum(fp + tn, 1e-12)
+    if stat == "fnr":
+        return fn / np.maximum(fn + tp, 1e-12)
+    if stat == "f1":
+        return 2 * tp / np.maximum(2 * tp + fp + fn, 1e-12)
+    if stat == "dice":
+        return 2 * tp / np.maximum(2 * tp + fp + fn, 1e-12)
+    raise ValueError(stat)
+
+
+def _c_agg(y_true, y_pred, stat, average):
+    _, tp, fp, fn, tn, support = _c_table(y_true, y_pred)
+    if average == "micro":
+        return float(
+            _c_stat(
+                np.array([tp.sum()]),
+                np.array([fp.sum()]),
+                np.array([fn.sum()]),
+                np.array([tn.sum()]),
+                stat,
+            )[0]
+        )
+    values = _c_stat(tp, fp, fn, tn, stat)
+    if average == "macro":
+        return float(np.mean(values))
+    if average == "weighted":
+        total = float(support.sum())
+        return float(np.sum(values * support) / total) if total > 0 else float(np.mean(values))
+    raise ValueError(average)
+
+
+for _average in ("macro", "micro", "weighted"):
+    add(f"dice_{_average}", "labels", lambda y, p, a=_average: _c_agg(y, p, "dice", a))
+
+
+def _c_fixed(y_true, y_pred, stat, which):
+    _, tp, fp, fn, tn, support = _c_table(y_true, y_pred)
+    values = _c_stat(tp, fp, fn, tn, stat)
+    index = int(np.argmin(support) if which == "minority" else np.argmax(support))
+    return float(values[index])
+
+
+for _stat in ("f1", "precision", "recall"):
+    for _which in ("minority", "majority"):
+        add(
+            f"{_stat}_{_which}_class",
+            "labels",
+            lambda y, p, s=_stat, w=_which: _c_fixed(y, p, s, w),
+        )
+
+for _stat in (
+    "false_negative_rate",
+    "false_positive_rate",
+    "npv",
+    "specificity",
+):
+    _name = _stat
+    for _average in ("micro", "weighted"):
+        add(
+            f"{_name}_{_average}",
+            "labels",
+            lambda y, p, s=_stat, a=_average: _c_agg(y, p, s, a),
+        )
+
+
+def _c_dominance(y_true, y_pred):
+    labels, tp, fp, fn, tn, _ = _c_table(y_true, y_pred)
+    pos = int(np.where(labels == 1)[0][0]) if 1 in labels else len(labels) - 1
+    recall = _c_stat(tp, fp, fn, tn, "recall")[pos]
+    fpr = _c_stat(tp, fp, fn, tn, "fpr")[pos]
+    return float(recall - fpr)
+
+
+add("dominance", "labels", _c_dominance)
+
+
+def _c_index_balanced(y_true, y_pred):
+    _, tp, fp, fn, tn, support = _c_table(y_true, y_pred)
+    present = support > 0
+    recall = _c_stat(tp, fp, fn, tn, "recall")[present]
+    specificity = _c_stat(tp, fp, fn, tn, "specificity")[present]
+    return float(np.mean((1.0 + (recall - specificity)) * recall * specificity))
+
+
+add("index_balanced_accuracy", "labels", _c_index_balanced)
+
+
 REFERENCE_CHECKS = list(CHECKS)
 
 
