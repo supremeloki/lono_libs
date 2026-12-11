@@ -13,7 +13,7 @@ optional ``y_train`` series; when it is omitted the in-sample differences of
 from __future__ import annotations
 
 from statistics import NormalDist
-from typing import Any, Optional
+from typing import Any, Optional, Tuple
 
 import numpy as np
 
@@ -23,7 +23,7 @@ from ..registry import Category
 CAT = Category("regression", kind="continuous")
 
 
-def _pair(y_true: Any, y_pred: Any):
+def _pair(y_true: Any, y_pred: Any) -> Tuple[np.ndarray, np.ndarray]:
     yt, yp = check_pair_float(y_true, y_pred)
     return yt.ravel(), yp.ravel()
 
@@ -478,7 +478,7 @@ def gamma_deviance(y_true: Any, y_pred: Any) -> float:
 # ---------------------------------------------------------------------------
 def _residuals(y_true: Any, y_pred: Any) -> np.ndarray:
     yt, yp = _pair(y_true, y_pred)
-    return yp - yt
+    return np.asarray(yp - yt, dtype=float)
 
 
 def skewness_residuals(y_true: Any, y_pred: Any) -> float:
@@ -706,7 +706,7 @@ for _q in (0.05, 0.1, 0.25, 0.5, 0.75, 0.9, 0.95):
 for _p in (1.5, 3.0, 4.0, 5.0, 6.0, 8.0):
     R(
         f"mean_lp_loss_p{str(_p).replace('.', '_')}",
-        f"mean L{_p} loss",
+        f"L{_p} norm of the residuals: (mean |y - yhat|^p)^(1/p)",
         lambda yt, yp, _p=_p: mean_lp_loss(yt, yp, p=_p),
         higher_is_better=False,
     )

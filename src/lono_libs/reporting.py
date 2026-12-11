@@ -21,7 +21,7 @@ class ReportingGenerator:
             "display.float_format",
             "{:.4f}".format,
         ):
-            return df.to_string(index=False)
+            return str(df.to_string(index=False))
 
     def generate_performance_report_string(self, results_df: pd.DataFrame) -> str:
         if results_df.empty:
@@ -51,7 +51,7 @@ class ReportingGenerator:
         report_buffer.write(self._HEADER_SEP + "\n")
         return report_buffer.getvalue()
 
-    def print_performance_report(self, results_df: pd.DataFrame):
+    def print_performance_report(self, results_df: pd.DataFrame) -> None:
         _logger.info(self.generate_performance_report_string(results_df))
 
     def generate_best_performance_summary_string(
@@ -71,7 +71,9 @@ class ReportingGenerator:
         summary_buffer.write(self._HEADER_SEP + "\n")
         return summary_buffer.getvalue()
 
-    def print_best_performance_summary(self, best_models_by_metric: Dict[str, pd.DataFrame]):
+    def print_best_performance_summary(
+        self, best_models_by_metric: Dict[str, pd.DataFrame]
+    ) -> None:
         _logger.info(self.generate_best_performance_summary_string(best_models_by_metric))
 
     def generate_unified_report_string(
@@ -85,5 +87,5 @@ class ReportingGenerator:
 
     def print_unified_report(
         self, results_df: pd.DataFrame, best_models_by_metric: Dict[str, pd.DataFrame]
-    ):
+    ) -> None:
         _logger.info(self.generate_unified_report_string(results_df, best_models_by_metric))

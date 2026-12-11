@@ -56,7 +56,7 @@ def _disc(values: Any, bins: int = 10) -> np.ndarray:
     if np.allclose(flat, np.round(flat)) and np.unique(flat).size <= max(20, flat.size // 4):
         return np.round(flat).astype(int)
     edges = np.quantile(flat, np.linspace(0.0, 1.0, bins + 1)[1:-1])
-    return np.digitize(flat, edges)
+    return np.asarray(np.digitize(flat, edges), dtype=int)
 
 
 def _pair_disc(y_true: Any, y_pred: Any, bins: int = 10) -> Tuple[np.ndarray, np.ndarray]:
@@ -72,7 +72,7 @@ def _probs(values: Any) -> np.ndarray:
     counts = np.unique(_disc(values), return_counts=True)[1].astype(float)
     if counts.sum() <= 0:
         return np.array([1.0])
-    return counts / counts.sum()
+    return np.asarray(counts / counts.sum(), dtype=float)
 
 
 def _hist_probs(values: Any) -> np.ndarray:
@@ -80,7 +80,7 @@ def _hist_probs(values: Any) -> np.ndarray:
     total = arr.sum()
     if total <= 0:
         return np.ones_like(arr) / max(arr.size, 1)
-    return arr / total
+    return np.asarray(arr / total, dtype=float)
 
 
 def _entropy_base(values: Any, base: float = 2.0) -> float:
@@ -507,7 +507,11 @@ def pointwise_mutual_information_std(y_true: Any, y_pred: Any) -> float:
 
 def information_gain(y_true: Any, y_pred: Any) -> float:
     a, b = _pair_disc(y_true, y_pred)
-    return float(_entropy(b) - _conditional(b, a))
+    # `_conditional(x, y)` is H(x | y) = H(x, y) - H(y).  Reducing the label
+    # entropy by H(label | prediction) is the mutual information; the previous
+    # version subtracted H(prediction | label) instead, which is a different
+    # quantity and made this metric disagree with `mutual_information`.
+    return float(_entropy(b) - (_joint_entropy(a, b) - _entropy(a)))
 
 
 def information_gain_ratio(y_true: Any, y_pred: Any) -> float:

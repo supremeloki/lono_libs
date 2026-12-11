@@ -4,6 +4,71 @@ All notable changes to `lono_libs` are documented here.  The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.2.0] - 2026-12-10
+
+The release that makes the thousand metrics agree on what a bad input is, checks
+515 of them against formulas written from somewhere else, and stops guessing at
+what a metric costs.
+
+### Added
+
+- **`docs/performance.md` and `bench/bench_metrics.py`** - every metric is timed
+  on its own fixture: 120 ms for the whole catalog, 41 µs median, 4798 µs for
+  the slowest (`ts_dtw_distance`). The page names the interpreter, NumPy version
+  and repeat count it was measured with, and `tests/test_performance_doc.py`
+  keeps it covering the catalog.
+- **`.github/workflows/publish.yml`** - on a `v*` tag it builds, refuses a tag
+  that does not match `pyproject.toml`, runs `twine check`, and uploads to PyPI
+  through trusted publishing, so no token is stored in the repository.
+- **`tests/test_properties.py`** - 51 metamorphic checks over the catalog:
+  distance symmetry and the triangle inequality, bounded scores inside [0, 1],
+  invariance to row order, row duplication and label renaming. A single fixture
+  value cannot catch a metric that is symmetric in theory and not in code.
+
+### Changed
+
+- **Input contract for every metric.** A metric compares two things row by row,
+  so both arguments must describe the same observations. Only the families that
+  called `check_pair` enforced that; `agreement`, `clustering`, `information`
+  and two `probability` metrics returned a plausible number when the caller's
+  arrays disagreed in length - 276 of the 1000. The check now runs once per
+  public call, in the registry wrapper, and also rejects empty arrays and NaN or
+  infinity, with a message that names the metric, both shapes and the fix.
+  Behaviour change: code that relied on silent truncation now gets a
+  `ValueError`.
+- `docs/metrics-reference.md` is compared with a fresh `lono docs` generation by
+  the test suite. It had drifted to "LONO 2.0.0 ships 1000 metrics" a release
+  after the version moved on.
+- **`mypy` now refuses an untyped def.** The 50 helpers that still had no
+  signature were annotated (`Iterator[...]`, `Callable[..., float]`,
+  `Tuple[...]`); `disallow_untyped_defs` and `disallow_incomplete_defs` are on,
+  so 971 of 971 functions carry a full signature and CI fails on a new one. The
+  package metadata author is the project identity
+  (`S. Mohammad Masoumi <mk18.dev@gmail.com>`) instead of an address that
+  belonged to nobody in the repository.
+
+### Fixed
+
+- Importing `lono_libs.classification.LogLoss` no longer overwrites the
+  `LogLoss` class on the package, so `from lono_libs.classification import
+  LogLoss` keeps returning the class after the submodule has been loaded.
+- **`information_gain`** subtracted `H(prediction | label)` from the label
+  entropy instead of `H(label | prediction)`, so on the same two vectors it
+  disagreed with `mutual_information` (1.1796 against 1.1739) even though the
+  two are the same quantity for discrete inputs. It now returns the mutual
+  information, and `mean_lp_loss_p*` descriptions state the formula
+  `(mean |y - yhat|^p)^(1/p)` instead of the ambiguous "mean L1.5 loss".
+- **`nll_beta` and `nll_negative_binomial` returned the log likelihood**, not
+  its negative: the mean log density was added to the normalising constant with
+  the wrong sign, so a sharper beta or negative-binomial forecast scored lower.
+  Both now return a positive negative log likelihood, checked against
+  `scipy.stats.beta.logpdf` and `scipy.stats.nbinom.logpmf`.
+- **515 reference values** - `tests/_references.py` reimplements the metrics
+  against NumPy, SciPy and scikit-learn only, and
+  `tests/test_reference_values.py` asserts agreement to 1e-7. Previously 31 of
+  the 1000 metrics had a number to check against; a wrong constant in the other
+  969 passed the suite unnoticed.
+
 ## [2.1.0] - 2026-12-07
 
 Arena release: the notebook's model-selection rule becomes a page you can open,

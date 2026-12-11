@@ -8,7 +8,7 @@ public surface is the metric catalog.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Dict, Iterable, Optional, Sequence, Tuple
+from typing import Any, Dict, Iterable, Optional, Sequence, Tuple, overload
 
 import numpy as np
 
@@ -33,6 +33,90 @@ def check_pair(y_true: Any, y_pred: Any) -> Tuple[np.ndarray, np.ndarray]:
     return a, b
 
 
+#: Kinds whose two arguments are paired arrays of identical shape.
+PAIRED_KINDS = frozenset(
+    {
+        "continuous",
+        "series",
+        "vectors",
+        "discrete",
+        "labels",
+        "multilabel",
+        "scores",
+        "ratings",
+    }
+)
+
+#: Kinds whose second argument describes each row of the first, so the row count
+#: must agree while the column count legitimately differs (labels against a
+#: probability matrix, features against cluster labels).
+ROW_ALIGNED_KINDS = frozenset(
+    {
+        "proba",
+        "features_labels",
+        "clusters",
+        "intervals",
+        "samples",
+        "distribution",
+        "distribution_real",
+        "distribution_positive",
+        "distribution_unit",
+        "distribution_count",
+    }
+)
+
+
+def _require_finite(name: str, arr: np.ndarray, which: str) -> None:
+    if arr.dtype.kind != "f":
+        return
+    if not np.isfinite(arr).all():
+        raise ValueError(
+            f"{name} received NaN or infinity in {which}: {arr.shape} has "
+            f"{int((~np.isfinite(arr)).sum())} non-finite entries. A metric cannot "
+            "compare missing values, so drop or impute them first "
+            "(``numpy.isfinite`` tells you which rows)."
+        )
+
+
+def check_metric_inputs(name: str, kind: str, y_true: Any, y_pred: Any) -> None:
+    """Reject inputs that cannot describe the same observations.
+
+    Every metric compares two things row by row. The families that used
+    :func:`check_pair` enforced that; ``agreement``, ``clustering``,
+    ``information`` and two ``probability`` metrics did not, so a caller who
+    dropped a row from one array got a plausible number instead of an error.
+    This runs once per public call, before the metric sees anything.
+    """
+
+    if kind == "strings":
+        return
+    try:
+        a = np.asarray(y_true)
+        b = np.asarray(y_pred)
+    except Exception:  # noqa: BLE001 - ragged input; the metric reports it better
+        return
+    if a.ndim == 0 or b.ndim == 0:
+        return
+    if a.size == 0 or b.size == 0:
+        raise ValueError(
+            f"{name} needs at least one observation; got shapes {a.shape} and {b.shape}"
+        )
+    if kind in PAIRED_KINDS:
+        if a.shape != b.shape:
+            raise ValueError(
+                f"{name} compares two arrays of the same shape; got {a.shape} and "
+                f"{b.shape}. Both arguments must describe the same observations."
+            )
+    elif a.shape[0] != b.shape[0]:
+        raise ValueError(
+            f"{name} compares rows, so both inputs need the same number of them; "
+            f"got {a.shape[0]} rows in one and {b.shape[0]} in the other "
+            f"({a.shape} vs {b.shape})."
+        )
+    _require_finite(name, a, "the first input")
+    _require_finite(name, b, "the second input")
+
+
 def as_float(x: Any, name: str = "values") -> np.ndarray:
     arr = as_array(x, name)
     try:
@@ -47,6 +131,20 @@ def check_pair_float(y_true: Any, y_pred: Any) -> Tuple[np.ndarray, np.ndarray]:
         return a.astype(float), b.astype(float)
     except (TypeError, ValueError) as exc:
         raise ValueError("y_true and y_pred must be numeric") from exc
+
+
+@overload
+def safe_div(numerator: float, denominator: float, default: float = 0.0) -> float: ...
+
+
+@overload
+def safe_div(
+    numerator: np.ndarray, denominator: np.ndarray, default: float = 0.0
+) -> np.ndarray: ...
+
+
+@overload
+def safe_div(numerator: Any, denominator: Any, default: float = 0.0) -> Any: ...
 
 
 def safe_div(numerator: Any, denominator: Any, default: float = 0.0) -> Any:
@@ -196,26 +294,28 @@ def stat_values(counts: ClassCounts, stat: str, beta: float = 1.0) -> np.ndarray
         stat, beta = "fbeta", 1.0
     tp, fp, fn, tn = counts.tp, counts.fp, counts.fn, counts.tn
     if stat == "precision":
-        return safe_div(tp, tp + fp)
+        return np.asarray(safe_div(tp, tp + fp), dtype=float)
     if stat == "recall":
-        return safe_div(tp, tp + fn)
+        return np.asarray(safe_div(tp, tp + fn), dtype=float)
     if stat == "specificity":
-        return safe_div(tn, tn + fp)
+        return np.asarray(safe_div(tn, tn + fp), dtype=float)
     if stat == "npv":
-        return safe_div(tn, tn + fn)
+        return np.asarray(safe_div(tn, tn + fn), dtype=float)
     if stat == "fpr":
-        return safe_div(fp, fp + tn)
+        return np.asarray(safe_div(fp, fp + tn), dtype=float)
     if stat == "fnr":
-        return safe_div(fn, fn + tp)
+        return np.asarray(safe_div(fn, fn + tp), dtype=float)
     if stat == "jaccard":
-        return safe_div(tp, tp + fp + fn)
+        return np.asarray(safe_div(tp, tp + fp + fn), dtype=float)
     if stat == "dice":
-        return safe_div(2 * tp, 2 * tp + fp + fn)
+        return np.asarray(safe_div(2 * tp, 2 * tp + fp + fn), dtype=float)
     if stat == "fbeta":
         precision = safe_div(tp, tp + fp)
         recall = safe_div(tp, tp + fn)
         b2 = beta * beta
-        return safe_div((1 + b2) * precision * recall, b2 * precision + recall)
+        return np.asarray(
+            safe_div((1 + b2) * precision * recall, b2 * precision + recall), dtype=float
+        )
     raise ValueError(f"unknown statistic {stat!r}")
 
 
