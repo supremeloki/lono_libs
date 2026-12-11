@@ -192,13 +192,31 @@ function StepIntake({ bundled, pick, busy, error, readOnly, onOpen, onUpload, on
   const categories = useMemo(() => {
     const map = new Map();
     for (const entry of catalog || []) {
-      const row = map.get(entry.category) || { name: entry.category, total: 0, scored: 0 };
-      row.total += 1;
-      if (entry.state === "scored") row.scored += 1;
-      map.set(entry.category, row);
+      if (!map.has(entry.category)) {
+        map.set(entry.category, {
+          name: entry.category,
+          id: `cat-block-${map.size}`,
+          entries: [],
+        });
+      }
+      map.get(entry.category).entries.push(entry);
     }
-    return [...map.values()].sort((a, b) => b.total - a.total);
+    // The list's own order, not size order: the shelf, the chips and the block
+    // below all read the catalogue in the order it was written.
+    return [...map.values()].map((row) => {
+      const count = (state) => row.entries.filter((entry) => entry.state === state).length;
+      return {
+        ...row,
+        total: row.entries.length,
+        scored: count("scored"),
+        available: count("available"),
+        blocked: count("blocked"),
+      };
+    });
   }, [catalog]);
+  const implemented = categories.reduce((sum, row) => sum + row.scored + row.available, 0);
+  const scoredNames = categories.reduce((sum, row) => sum + row.scored, 0);
+  const blockedNames = categories.reduce((sum, row) => sum + row.blocked, 0);
   // The shelf reads the catalogue rather than trusting a sentence: if the list or
   // a state changes, the numbers on the landing page change with it.
   const shelfStats = useMemo(() => {
@@ -248,7 +266,14 @@ function StepIntake({ bundled, pick, busy, error, readOnly, onOpen, onUpload, on
         <div className="cat-strip" aria-label="the nineteen categories">
           <span className="cat-strip-label">nineteen categories</span>
           {categories.map((category, index) => (
-            <button key={category.name} type="button" className="cat-chip" onClick={onBrowse}
+            <button key={category.name} type="button" className="cat-chip"
+              onClick={() => {
+                const node = document.getElementById(category.id);
+                if (node) {
+                  node.scrollIntoView({ behavior: "smooth", block: "center" });
+                  node.focus({ preventScroll: true });
+                }
+              }}
               style={{ animationDelay: `${Math.min(index, 18) * 24}ms` }}>
               <b>{category.total}</b>{category.name}
             </button>
@@ -300,8 +325,11 @@ function StepIntake({ bundled, pick, busy, error, readOnly, onOpen, onUpload, on
       <div className="protocol">
         <div>
           <span className="micro">01 / fit</span>
-          <b>1,000 configurations</b>
-          <em>500 regression · 500 classification, expanded from real estimators</em>
+          <b>1,000 slots, 2 families</b>
+          <em>
+            500 regression · 500 classification, drawn from the {implemented} of {catalog ? fmtInt(catalog.length) : "1,000"}{" "}
+            names that fit one table
+          </em>
         </div>
         <div>
           <span className="micro">02 / score</span>
@@ -314,6 +342,53 @@ function StepIntake({ bundled, pick, busy, error, readOnly, onOpen, onUpload, on
           <em>|test − target| — the notebook's rule, never the highest number</em>
         </div>
       </div>
+
+      {categories.length > 0 && (
+        <section className="catalog-inline" aria-labelledby="catalogue-heading">
+          <div className="panel-head">
+            <h3 id="catalogue-heading">
+              {fmtInt(catalog ? catalog.length : 1000)} named algorithms, {categories.length} categories
+            </h3>
+            <span className="micro">
+              {fmtInt(implemented)} fit one numeric table · {fmtInt(scoredNames)} scored in the saved run ·{" "}
+              {fmtInt(blockedNames)} carry a written reason
+            </span>
+          </div>
+          <p className="catalog-lede">
+            The whole list, on this page, in all {categories.length} categories — nothing behind a tab.
+            Every name is a published method. The dot says whether this build can fit it on one numeric
+            table; the count beside each category says how many can and how many say what they would need
+            instead. Hover a name for its reason.
+          </p>
+          <div className="cat-blocks">
+            {categories.map((category) => (
+              <div className="cat-block" id={category.id} key={category.name} tabIndex={-1}>
+                <div className="cat-block-head">
+                  <span className="cb-name">{category.name}</span>
+                  <span className="cb-meta">
+                    {fmtInt(category.total)} names · {fmtInt(category.scored)} scored
+                    {category.available ? ` · ${fmtInt(category.available)} implemented` : ""}
+                    {category.blocked ? ` · ${fmtInt(category.blocked)} with a reason` : ""}
+                  </span>
+                </div>
+                <ul className="cat-names">
+                  {category.entries.map((entry) => (
+                    <li
+                      key={entry.n}
+                      className={`cat-name ${entry.state}`}
+                      aria-label={`${entry.name}, ${entry.state}${entry.reason ? `: ${entry.reason}` : ""}`}
+                      title={entry.reason ? `${entry.name}: ${entry.reason}` : `${entry.name}: ${entry.state}`}
+                    >
+                      <i aria-hidden="true" />
+                      {entry.name}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
     </section>
   );
 }
