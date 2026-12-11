@@ -7,7 +7,7 @@ All notable changes to `lono_libs` are documented here.  The format follows
 ## [2.2.0] - 2026-12-10
 
 The release that makes the thousand metrics agree on what a bad input is, checks
-615 of them against formulas written from somewhere else, and stops guessing at
+699 of them against formulas written from somewhere else, and stops guessing at
 what a metric costs.
 
 ### Added
@@ -20,7 +20,7 @@ what a metric costs.
 - **`.github/workflows/publish.yml`** - on a `v*` tag it builds, refuses a tag
   that does not match `pyproject.toml`, runs `twine check`, and uploads to PyPI
   through trusted publishing, so no token is stored in the repository.
-- **`tests/test_properties.py`** - 110 metamorphic checks over the catalog:
+- **`tests/test_properties.py`** - 113 metamorphic checks over the catalog:
   distance symmetry and the triangle inequality, bounded scores inside [0, 1],
   invariance to row order, row duplication, label renaming and rater order, and
   perfect agreement scoring exactly one. A single fixture value cannot catch a
@@ -50,6 +50,10 @@ what a metric costs.
 
 ### Fixed
 
+- **`uncertainty_coefficient` conditioned on the wrong variable.** The formula is
+  `(H(Y) - H(Y | X)) / H(Y)`, but the code called `_conditional(b, a)`, which is
+  `H(X | Y)`, and read 0.5144 where the mutual information over `H(Y)` is
+  0.5119. The regression test now asserts that identity directly.
 - Importing `lono_libs.classification.LogLoss` no longer overwrites the
   `LogLoss` class on the package, so `from lono_libs.classification import
   LogLoss` keeps returning the class after the submodule has been loaded.
@@ -83,13 +87,15 @@ what a metric costs.
   the wrong sign, so a sharper beta or negative-binomial forecast scored lower.
   Both now return a positive negative log likelihood, checked against
   `scipy.stats.beta.logpdf` and `scipy.stats.nbinom.logpmf`.
-- **615 reference values** - `tests/_references.py` reimplements the metrics
+- **699 reference values** - `tests/_references.py` reimplements the metrics
   against NumPy, SciPy and scikit-learn only, and
   `tests/test_reference_values.py` asserts agreement to 1e-7. Previously 31 of
   the 1000 metrics had a number to check against; a wrong constant in the other
   969 passed the suite unnoticed. The newest tranche covers all 100 agreement
   coefficients - kappa, ICC, Cronbach, split-half, Krippendorff - which is where
-  most of the errors above lived.
+  most of the errors above lived. The next tranche takes `information` from 16
+  to 100 of 100, which is where `uncertainty_coefficient` turned out to subtract
+  H(X | Y) from H(Y) instead of H(Y | X).
 
 ## [2.1.0] - 2026-12-07
 
