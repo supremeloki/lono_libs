@@ -7,7 +7,7 @@ All notable changes to `lono_libs` are documented here.  The format follows
 ## [2.2.0] - 2026-12-10
 
 The release that makes the thousand metrics agree on what a bad input is, checks
-737 of them against formulas written from somewhere else, and stops guessing at
+752 of them against formulas written from somewhere else, and stops guessing at
 what a metric costs.
 
 ### Added
@@ -50,6 +50,19 @@ what a metric costs.
 
 ### Fixed
 
+- **Twelve set coefficients returned zero for every input.** `_sets` turned the
+  *values* of the two vectors into Python sets, so `[0, 1, 1, 0]` became `{0, 1}`
+  on both sides and Jaccard, Dice, Overlap, Cosine, Tversky, Kulczynski,
+  Mountford, Russell-Rao, Baroni-Urbani-Buser, Braun-Blanquet, Sokal-Sneath and
+  Driver-Kroeber all compared `{0, 1}` with `{0, 1}`. A label pair is two subsets
+  of the sample index; the 2x2 table now has a real `d` and every one of them
+  returns its published value.
+- **`russell_rao`, `sokal_sneath`, `driver_kroeber` and `baroni_urbani_buser`
+  used formulas that were not the coefficients they are named after.** Russell-Rao
+  divided by the union instead of `n`, Sokal-Sneath repeated Jaccard, Driver-Kroeber
+  repeated Ochiai, and Baroni-Urbani-Buser multiplied the two set sizes where the
+  definition has `sqrt(a*d)`. All four now follow the 2x2 definitions
+  (Driver-Kroeber is Kulczynski II, which the literature states outright).
 - **`jarque_bera_statistic` mixed two moment conventions.** It used the
   bias-corrected skewness next to the uncorrected excess kurtosis, which put
   the statistic 0.14% away from `scipy.stats.jarque_bera` on the same
@@ -91,7 +104,7 @@ what a metric costs.
   the wrong sign, so a sharper beta or negative-binomial forecast scored lower.
   Both now return a positive negative log likelihood, checked against
   `scipy.stats.beta.logpdf` and `scipy.stats.nbinom.logpmf`.
-- **737 reference values** - `tests/_references.py` reimplements the metrics
+- **752 reference values** - `tests/_references.py` reimplements the metrics
   against NumPy, SciPy and scikit-learn only, and
   `tests/test_reference_values.py` asserts agreement to 1e-7. Previously 31 of
   the 1000 metrics had a number to check against; a wrong constant in the other
