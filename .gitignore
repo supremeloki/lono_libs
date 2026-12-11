@@ -84,3 +84,8 @@ node_modules/
 docs/arena/ui/.test/
 .vercel/
 
+# Generated documentation output and the registry export that the CI rebuilds
+docs/_build/
+docs/_autosummary/
+docs/dashboard-data.json
+

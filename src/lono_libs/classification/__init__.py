@@ -8,6 +8,10 @@ suite so they cannot drift apart silently.
 
 from __future__ import annotations
 
+import sys as _sys
+from types import ModuleType as _ModuleType
+from typing import Any, Iterator, Tuple
+
 import numpy as np
 
 __all__ = [
@@ -41,7 +45,10 @@ class _LegacyMetric:
     target_score = None
 
     def __init__(
-        self, weight: float | None = None, target_score: float | None = None, **kwargs
+        self,
+        weight: float | None = None,
+        target_score: float | None = None,
+        **kwargs: Any,
     ) -> None:
         if weight is not None:
             self.weight = weight
@@ -51,7 +58,9 @@ class _LegacyMetric:
             setattr(self, key, value)
 
 
-def _per_class_counts(y_true: np.ndarray, y_pred: np.ndarray):
+def _per_class_counts(
+    y_true: np.ndarray, y_pred: np.ndarray
+) -> Iterator[Tuple[Any, float, float, float, float]]:
     classes = np.union1d(np.unique(y_true), np.unique(y_pred))
     for label in classes:
         tp = float(np.sum((y_true == label) & (y_pred == label)))
@@ -175,7 +184,7 @@ class F1Score(_LegacyMetric):
         y_true: np.ndarray,
         y_pred: np.ndarray,
         average: str = "weighted",
-        pos_label=1,
+        pos_label: Any = 1,
     ) -> float:
         y_true, y_pred = np.asarray(y_true), np.asarray(y_pred)
         if y_true.size == 0:
@@ -287,7 +296,11 @@ class Precision(_LegacyMetric):
     target_score = 1.0
 
     def calculate(
-        self, y_true: np.ndarray, y_pred: np.ndarray, average: str = "weighted", pos_label=1
+        self,
+        y_true: np.ndarray,
+        y_pred: np.ndarray,
+        average: str = "weighted",
+        pos_label: Any = 1,
     ) -> float:
         y_true, y_pred = np.asarray(y_true), np.asarray(y_pred)
         if y_true.size == 0:
@@ -314,7 +327,11 @@ class Recall(_LegacyMetric):
     target_score = 1.0
 
     def calculate(
-        self, y_true: np.ndarray, y_pred: np.ndarray, average: str = "weighted", pos_label=1
+        self,
+        y_true: np.ndarray,
+        y_pred: np.ndarray,
+        average: str = "weighted",
+        pos_label: Any = 1,
     ) -> float:
         y_true, y_pred = np.asarray(y_true), np.asarray(y_pred)
         if y_true.size == 0:
@@ -384,3 +401,20 @@ class ROCAUC(_LegacyMetric):
         return float(
             (ranks[y_true == 1].sum() - positives * (positives + 1) / 2.0) / (positives * negatives)
         )
+
+
+# ---------------------------------------------------------------------------
+# The 1.x import path `lono_libs.classification.LogLoss` is a module, while
+# `from lono_libs.classification import LogLoss` is the class. Importing the
+# module makes Python bind the module onto this package and shadow the class,
+# after which the second form silently returns a module. Refusing that one
+# assignment keeps both 1.x import styles alive at the same time.
+# ---------------------------------------------------------------------------
+class _LegacyPackage(_sys.modules[__name__].__class__):  # type: ignore[misc]
+    def __setattr__(self, name: str, value: object) -> None:
+        if name == "LogLoss" and isinstance(value, _ModuleType) and "LogLoss" in self.__dict__:
+            return
+        super().__setattr__(name, value)
+
+
+_sys.modules[__name__].__class__ = _LegacyPackage

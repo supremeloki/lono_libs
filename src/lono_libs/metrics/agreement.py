@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import math
 from itertools import combinations
-from typing import Any, Callable, Optional
+from typing import Any, Callable, List, Optional, Tuple
 
 import numpy as np
 
@@ -37,7 +37,7 @@ def _matrix(y_true: Any, y_pred: Any) -> np.ndarray:
     return np.column_stack([a.ravel(), b.ravel()]).astype(float)
 
 
-def _columns(mat: np.ndarray):
+def _columns(mat: np.ndarray) -> List[np.ndarray]:
     return [mat[:, i] for i in range(mat.shape[1])]
 
 
@@ -46,7 +46,7 @@ def _pairwise(mat: np.ndarray, fn: Callable[[np.ndarray, np.ndarray], float]) ->
     return float(np.mean(values)) if values else 0.0
 
 
-def _confusion(a: np.ndarray, b: np.ndarray):
+def _confusion(a: np.ndarray, b: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
     labels = np.union1d(np.unique(a), np.unique(b))
     index = {value: i for i, value in enumerate(labels)}
     matrix = np.zeros((labels.size, labels.size))
@@ -95,7 +95,7 @@ def _multi_kappa(mat: np.ndarray, kind: str = "nominal", power: float = 2.0) -> 
     return _pairwise(mat, lambda x, y: _kappa(x, y, kind, power))
 
 
-def _fleiss_counts(mat: np.ndarray):
+def _fleiss_counts(mat: np.ndarray) -> np.ndarray:
     n, m = mat.shape
     labels = np.unique(mat)
     counts = np.zeros((n, labels.size))
@@ -211,7 +211,9 @@ def krippendorff_alpha(mat: np.ndarray, distance: str = "nominal") -> float:
     return float(1.0 - safe_div(observed, expected))
 
 
-def _anova(mat: np.ndarray):
+def _anova(
+    mat: np.ndarray,
+) -> Tuple[int, int, float, float, float, float, float, float, float]:
     n, k = mat.shape
     grand = mat.mean()
     row_means = mat.mean(axis=1)
@@ -264,7 +266,7 @@ def _cronbach(mat: np.ndarray, standardized: bool = False) -> float:
     return float(safe_div(k / (k - 1) * (1.0 - np.sum(item_variance) / total_variance), 0.0))
 
 
-def _bland_altman(mat: np.ndarray):
+def _bland_altman(mat: np.ndarray) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
     a, b = mat[:, 0], mat[:, 1]
     diff = a - b
     return a, b, diff
@@ -351,7 +353,7 @@ def _lambda(mat: np.ndarray) -> float:
     labels, counts = np.unique(b, return_counts=True)
     base_error = float(a.size - counts.max())
 
-    def modal(values):
+    def modal(values: Any) -> Any:
         vals, freq = np.unique(values, return_counts=True)
         return vals[int(np.argmax(freq))]
 
@@ -405,11 +407,11 @@ def _slope(x: np.ndarray, y: np.ndarray) -> float:
     return float(safe_div(np.sum((x - xm) * (y - ym)), denom))
 
 
-def _pair_kappas(mat: np.ndarray) -> list:
+def _pair_kappas(mat: np.ndarray) -> List[float]:
     return [_kappa(mat[:, i], mat[:, j]) for i, j in combinations(range(mat.shape[1]), 2)]
 
 
-def _extreme_kappa(mat: np.ndarray, fn) -> float:
+def _extreme_kappa(mat: np.ndarray, fn: Callable[[List[float]], float]) -> float:
     values = _pair_kappas(mat)
     return float(fn(values)) if values else 0.0
 
@@ -419,7 +421,7 @@ def _std_kappa(mat: np.ndarray) -> float:
     return float(np.std(values, ddof=1)) if len(values) > 1 else 0.0
 
 
-def _mean_pairwise(mat: np.ndarray, fn) -> float:
+def _mean_pairwise(mat: np.ndarray, fn: Callable[[np.ndarray, np.ndarray], float]) -> float:
     values = [fn(mat[:, i], mat[:, j]) for i, j in combinations(range(mat.shape[1]), 2)]
     return float(np.mean(values)) if values else 0.0
 
@@ -437,7 +439,7 @@ def _prevalence_index(mat: np.ndarray) -> float:
     return float(abs(np.mean(a > threshold) - np.mean(b > threshold)))
 
 
-def _drop_item(mat: np.ndarray, fn) -> float:
+def _drop_item(mat: np.ndarray, fn: Callable[[List[float]], float]) -> float:
     k = mat.shape[1]
     if k < 3:
         return _cronbach(mat)
@@ -445,7 +447,7 @@ def _drop_item(mat: np.ndarray, fn) -> float:
     return float(fn(values))
 
 
-def _split_scores(mat: np.ndarray, kind: str):
+def _split_scores(mat: np.ndarray, kind: str) -> Tuple[np.ndarray, np.ndarray]:
     k = mat.shape[1]
     if kind == "odd_even":
         first = mat[:, 0::2].sum(axis=1)

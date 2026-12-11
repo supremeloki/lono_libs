@@ -33,11 +33,17 @@ class Evaluator:
         y_pred_test: np.ndarray,
         y_pred_proba_train: Optional[np.ndarray] = None,
         y_pred_proba_test: Optional[np.ndarray] = None,
+        y_true_train: Optional[np.ndarray] = None,
     ) -> List[Dict[str, Any]]:
         results = []
+        # The training prediction has one row per *training* observation, which
+        # is not the test set's length. Scoring it against ``y_true`` (the test
+        # labels) broadcast the two arrays together and every model failed to
+        # produce a training score whenever the split was uneven.
+        train_truth = y_true if y_true_train is None else y_true_train
         for metric_name, metric_obj in self._metrics.items():
             try:
-                train_score = self._score(metric_obj, y_true, y_pred_train, y_pred_proba_train)
+                train_score = self._score(metric_obj, train_truth, y_pred_train, y_pred_proba_train)
                 test_score = self._score(metric_obj, y_true, y_pred_test, y_pred_proba_test)
                 results.append(
                     {
@@ -113,6 +119,7 @@ class Evaluator:
                 y_pred_test,
                 y_pred_proba_train,
                 y_pred_proba_test,
+                y_true_train=data_entry.get("y_true_train"),
             )
             all_results_list.extend(model_metrics_results)
         if not all_results_list:

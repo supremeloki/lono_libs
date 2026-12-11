@@ -11,7 +11,7 @@ indicator matrix.  ``average`` follows the familiar
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Callable
 
 import numpy as np
 
@@ -32,7 +32,9 @@ CAT = Category("classification", kind="labels")
 # ---------------------------------------------------------------------------
 # Kernels
 # ---------------------------------------------------------------------------
-def _make_stat(stat: str, average: str, beta: float = 1.0, complement: bool = False):
+def _make_stat(
+    stat: str, average: str, beta: float = 1.0, complement: bool = False
+) -> Callable[..., float]:
     internal = "fbeta" if stat == "f1" else stat
 
     def metric(y_true: Any, y_pred: Any, sample_weight: Any = None, pos_label: Any = None) -> float:
@@ -239,7 +241,7 @@ def class_imbalance_ratio(y_true: Any, y_pred: Any) -> float:
     return float(present.max() / present.min())
 
 
-def _fixed(stat: str, which: str):
+def _fixed(stat: str, which: str) -> Callable[..., float]:
     def metric(y_true: Any, y_pred: Any, sample_weight: Any = None) -> float:
         counts = class_counts(y_true, y_pred, sample_weight=sample_weight)
         if counts.labels.size == 0 or not np.any(counts.support > 0):
@@ -251,7 +253,7 @@ def _fixed(stat: str, which: str):
     return metric
 
 
-def _class_zero(stat: str):
+def _class_zero(stat: str) -> Callable[..., float]:
     def metric(y_true: Any, y_pred: Any, sample_weight: Any = None) -> float:
         counts = class_counts(y_true, y_pred, sample_weight=sample_weight)
         if counts.labels.size == 0:
@@ -261,7 +263,7 @@ def _class_zero(stat: str):
     return metric
 
 
-def _multilabel(stat: str, average: str):
+def _multilabel(stat: str, average: str) -> Callable[..., float]:
     def metric(y_true: Any, y_pred: Any, sample_weight: Any = None) -> float:
         if np.asarray(y_true).ndim != 2:
             raise ValueError("multilabel metric requires a 2-D indicator matrix")

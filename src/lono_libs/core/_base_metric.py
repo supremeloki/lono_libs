@@ -1,5 +1,5 @@
 from abc import ABC, abstractmethod
-from typing import Optional
+from typing import Any, Dict, Optional
 
 import numpy as np
 
@@ -19,5 +19,5 @@ class IMetric(ABC):
         pass
 
     @abstractmethod
-    def get_params(self) -> dict:
+    def get_params(self) -> Dict[str, Any]:
         pass

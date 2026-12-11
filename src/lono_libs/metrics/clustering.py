@@ -78,7 +78,9 @@ def _comb2(n: float) -> float:
     return float(n * (n - 1.0) / 2.0)
 
 
-def _pair_counts(a: np.ndarray, b: np.ndarray):
+def _pair_counts(
+    a: np.ndarray, b: np.ndarray
+) -> Tuple[float, float, float, float, float, float, float]:
     table = _contingency(a, b)
     n = float(a.size)
     total_pairs = _comb2(n)
@@ -201,7 +203,7 @@ def _silhouette(X: np.ndarray, labels: np.ndarray, metric: str = "euclidean") ->
     return float(np.mean(scores))
 
 
-def _centroids(X: np.ndarray, labels: np.ndarray):
+def _centroids(X: np.ndarray, labels: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
     unique = np.unique(labels)
     return np.array([X[labels == label].mean(axis=0) for label in unique]), unique
 
@@ -322,7 +324,7 @@ def _xie_beni(X: np.ndarray, labels: np.ndarray) -> float:
     return float(safe_div(within, X.shape[0] * np.min(dist)))
 
 
-def _radii(X: np.ndarray, labels: np.ndarray):
+def _radii(X: np.ndarray, labels: np.ndarray) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
     centroids, unique = _centroids(X, labels)
     radii = []
     for index, label in enumerate(unique):
@@ -936,7 +938,7 @@ def _pair_dice(a: np.ndarray, b: np.ndarray) -> float:
     return float(safe_div(2.0 * tp, 2.0 * tp + fp + fn))
 
 
-def _matched_prf(a: np.ndarray, b: np.ndarray):
+def _matched_prf(a: np.ndarray, b: np.ndarray) -> Tuple[float, float, float]:
     mapping = _greedy_mapping(a, b)
     predicted = np.unique(a)[mapping[np.searchsorted(np.unique(b), b)]]
     tp = float(np.sum(predicted == a))

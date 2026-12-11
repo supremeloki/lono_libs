@@ -40,86 +40,9 @@ Base Metric Interface
    :undoc-members:
    :show-inheritance:
 
-Classification Metrics
-----------------------
-.. automodule:: lono_libs.classification.Accuracy
-   :members:
-   :undoc-members:
-   :show-inheritance:
-
-.. automodule:: lono_libs.classification.BalancedAccuracy
-   :members:
-   :undoc-members:
-   :show-inheritance:
-
-.. automodule:: lono_libs.classification.CohensKappa
-   :members:
-   :undoc-members:
-   :show-inheritance:
-
-.. automodule:: lono_libs.classification.ConfusionMatrix
-   :members:
-   :undoc-members:
-   :show-inheritance:
-
-.. automodule:: lono_libs.classification.F1Score
-   :members:
-   :undoc-members:
-   :show-inheritance:
-
-.. automodule:: lono_libs.classification.LogLoss
-   :members:
-   :undoc-members:
-   :show-inheritance:
-
-.. automodule:: lono_libs.classification.MatthewsCorrelationCoefficient
-   :members:
-   :undoc-members:
-   :show-inheritance:
-
-.. automodule:: lono_libs.classification.Precision
-   :members:
-   :undoc-members:
-   :show-inheritance:
-
-.. automodule:: lono_libs.classification.Recall
-   :members:
-   :undoc-members:
-   :show-inheritance:
-
-.. automodule:: lono_libs.classification.ROCAUC
-   :members:
-   :undoc-members:
-   :show-inheritance:
-
-Regression Metrics
-------------------
-.. automodule:: lono_libs.regression.Correlation
-   :members:
-   :undoc-members:
-   :show-inheritance:
-
-.. automodule:: lono_libs.regression.Kurtosis
-   :members:
-   :undoc-members:
-   :show-inheritance:
-
-.. automodule:: lono_libs.regression.MAE
-   :members:
-   :undoc-members:
-   :show-inheritance:
-
-.. automodule:: lono_libs.regression.MSE
-   :members:
-   :undoc-members:
-   :show-inheritance:
-
-.. automodule:: lono_libs.regression.R2Score
-   :members:
-   :undoc-members:
-   :show-inheritance:
-
-.. automodule:: lono_libs.regression.Skewness
-   :members:
-   :undoc-members:
-   :show-inheritance:
+Classification and regression classes
+-------------------------------------
+The ten classification metrics and six regression metrics are documented with
+their registry contract - name, input kind, direction and formula - in
+:doc:metrics.  Their module pages are generated from the autosummary there,
+so repeating them here would create two anchors for the same class.

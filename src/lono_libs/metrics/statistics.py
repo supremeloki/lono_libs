@@ -13,7 +13,7 @@ sample for descriptive statistics.
 from __future__ import annotations
 
 import math
-from typing import Any
+from typing import Any, Tuple
 
 import numpy as np
 
@@ -23,7 +23,7 @@ from ..registry import Category
 CAT = Category("statistics", kind="vectors")
 
 
-def _pair(y_true: Any, y_pred: Any):
+def _pair(y_true: Any, y_pred: Any) -> Tuple[np.ndarray, np.ndarray]:
     a, b = check_pair_float(y_true, y_pred)
     return a.ravel(), b.ravel()
 
@@ -43,7 +43,7 @@ def _trimmed(values: np.ndarray, percent: float) -> np.ndarray:
 
 def _winsorized(values: np.ndarray, percent: float) -> np.ndarray:
     low, high = np.percentile(values, [percent, 100 - percent])
-    return np.clip(values, low, high)
+    return np.asarray(np.clip(values, low, high), dtype=float)
 
 
 # ---------------------------------------------------------------------------
@@ -274,7 +274,7 @@ def spearman_correlation(y_true: Any, y_pred: Any) -> float:
     return pearson(rankdata(a), rankdata(b))
 
 
-def _concordance(a: np.ndarray, b: np.ndarray):
+def _concordance(a: np.ndarray, b: np.ndarray) -> Tuple[float, float, float, float]:
     c = d = ties_a = ties_b = 0.0
     for i in range(a.size - 1):
         da = a[i + 1 :] - a[i]
@@ -331,7 +331,7 @@ def somers_d_xy(y_true: Any, y_pred: Any) -> float:
 
 
 def _binary_split(values: np.ndarray) -> np.ndarray:
-    return (values > np.median(values)).astype(int)
+    return np.asarray(values > np.median(values), dtype=int)
 
 
 def yule_q(y_true: Any, y_pred: Any) -> float:
@@ -362,7 +362,7 @@ def phi_coefficient(y_true: Any, y_pred: Any) -> float:
     return pearson(_binary_split(a), _binary_split(b))
 
 
-def _chi_square_table(x: np.ndarray, y: np.ndarray):
+def _chi_square_table(x: np.ndarray, y: np.ndarray) -> Tuple[float, int, int, float]:
     rows = np.unique(x)
     cols = np.unique(y)
     table = np.zeros((rows.size, cols.size))
@@ -430,7 +430,7 @@ def biserial_correlation(y_true: Any, y_pred: Any) -> float:
 def _residualize(values: np.ndarray, control: np.ndarray) -> np.ndarray:
     X = np.column_stack([np.ones_like(control), control])
     beta, *_ = np.linalg.lstsq(X, values, rcond=None)
-    return values - X @ beta
+    return np.asarray(values - X @ beta, dtype=float)
 
 
 def partial_correlation(y_true: Any, y_pred: Any) -> float:
@@ -570,7 +570,7 @@ def cliffs_delta(y_true: Any, y_pred: Any) -> float:
     return float((greater - less) / (a.size * b.size))
 
 
-def _anova(a: np.ndarray, b: np.ndarray):
+def _anova(a: np.ndarray, b: np.ndarray) -> Tuple[float, float, float, int, float]:
     grand = np.concatenate([a, b]).mean()
     ss_between = a.size * (a.mean() - grand) ** 2 + b.size * (b.mean() - grand) ** 2
     ss_within = np.sum((a - a.mean()) ** 2) + np.sum((b - b.mean()) ** 2)

@@ -6,6 +6,8 @@ Kept for backward compatibility; the registry versions live in
 
 from __future__ import annotations
 
+from typing import Any, Tuple
+
 import numpy as np
 
 __all__ = [
@@ -18,7 +20,7 @@ __all__ = [
 ]
 
 
-def _as_pair(y_true: np.ndarray, y_pred: np.ndarray):
+def _as_pair(y_true: np.ndarray, y_pred: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
     return np.asarray(y_true, dtype=float).ravel(), np.asarray(y_pred, dtype=float).ravel()
 
 
@@ -31,7 +33,10 @@ class _LegacyMetric:
     target_score = None
 
     def __init__(
-        self, weight: float | None = None, target_score: float | None = None, **kwargs
+        self,
+        weight: float | None = None,
+        target_score: float | None = None,
+        **kwargs: Any,
     ) -> None:
         if weight is not None:
             self.weight = weight

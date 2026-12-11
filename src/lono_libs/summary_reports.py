@@ -32,7 +32,7 @@ class SummaryReportGenerator:
             "display.float_format",
             "{:.4f}".format,
         ):
-            return df.to_string(index=False)
+            return str(df.to_string(index=False))
 
     def _generate_weighted_ranking_string(self) -> str:
         if (
@@ -136,6 +136,10 @@ class SummaryReportGenerator:
     def _prepare_spider_plot_data(
         self,
     ) -> tuple[List[str], List[str], Dict[str, List[float]], List[float]]:
+        if self._full_results_df.empty or "metric_name" not in self._full_results_df.columns:
+            return [], [], {}, []
+        if "Testing Score" not in self._full_results_df.columns:
+            return [], [], {}, []
         unique_metrics = self._full_results_df["metric_name"].unique().tolist()
         if (
             "weighted_score" in self._full_results_df.columns
@@ -182,7 +186,7 @@ class SummaryReportGenerator:
         angles += angles[:1]  # Close the loop
         return top_model_names, unique_metrics, model_normalized_scores, angles
 
-    def create_spider_plot(self, plot_filename: str = "top_models_spider_plot.png"):
+    def create_spider_plot(self, plot_filename: str = "top_models_spider_plot.png") -> None:
         model_labels, metric_labels, model_data, angles = self._prepare_spider_plot_data()
         if not model_labels or not metric_labels:
             _logger.warning("Insufficient data for spider plot generation.")
@@ -254,6 +258,6 @@ class SummaryReportGenerator:
         report_buffer.write(self._generate_best_per_metric_summary_string())
         return report_buffer.getvalue()
 
-    def print_summary_report(self):
+    def print_summary_report(self) -> None:
         _logger.info(self.generate_summary_report_string())
         self.create_spider_plot()

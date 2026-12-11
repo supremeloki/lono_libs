@@ -4,6 +4,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.abspath(".."))
+sys.path.insert(0, os.path.abspath("../src"))  # autodoc needs the package, not just the repo
 
 project = "lono_libs"
 copyright = "2025-2026, Kooroush Masoumi"

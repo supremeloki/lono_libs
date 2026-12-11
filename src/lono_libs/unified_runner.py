@@ -145,6 +145,7 @@ class UnifiedRunner:
                         "model_name": name,
                         "model_type": "Classification",
                         "y_true": y_test_class_codes.values,
+                        "y_true_train": y_train_class_codes.values,
                         "y_pred_train": y_pred_train,
                         "y_pred_test": y_pred_test,
                         "y_pred_proba_train": y_pred_proba_train,
@@ -166,6 +167,7 @@ class UnifiedRunner:
                         "model_name": name,
                         "model_type": "Regression",
                         "y_true": y_test_reg.values,
+                        "y_true_train": y_train_reg.values,
                         "y_pred_train": y_pred_train,
                         "y_pred_test": y_pred_test,
                         "y_pred_proba_train": None,  # Regression models don't typically have probas
@@ -197,7 +199,7 @@ class UnifiedRunner:
 
     def generate_reports_and_visualizations(
         self, full_results_df: pd.DataFrame, best_models_by_metric: Dict[str, pd.DataFrame]
-    ):
+    ) -> None:
         if full_results_df.empty:
             if self._enable_logging:
                 _logger.info("No results to display. Skipping all reports and visualizations.")

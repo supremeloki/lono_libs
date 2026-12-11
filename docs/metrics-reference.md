@@ -1,6 +1,6 @@
 # Metric reference
 
-LONO 2.0.0 ships **1000** metrics.
+LONO 2.2.0 ships **1000** metrics.
 
 ## Classification (100)
 
@@ -147,12 +147,12 @@ LONO 2.0.0 ships **1000** metrics.
 | `mean_absolute_error_relative_to_mean` | continuous | lower | MAE / mean |y| |
 | `mean_absolute_log_error` | continuous | lower | mean |log(yhat) - log(y)| |
 | `mean_bias_error` | continuous | lower | mean(yhat - y) |
-| `mean_lp_loss_p1_5` | continuous | lower | mean L1.5 loss |
-| `mean_lp_loss_p3_0` | continuous | lower | mean L3.0 loss |
-| `mean_lp_loss_p4_0` | continuous | lower | mean L4.0 loss |
-| `mean_lp_loss_p5_0` | continuous | lower | mean L5.0 loss |
-| `mean_lp_loss_p6_0` | continuous | lower | mean L6.0 loss |
-| `mean_lp_loss_p8_0` | continuous | lower | mean L8.0 loss |
+| `mean_lp_loss_p1_5` | continuous | lower | L1.5 norm of the residuals: (mean |y - yhat|^p)^(1/p) |
+| `mean_lp_loss_p3_0` | continuous | lower | L3.0 norm of the residuals: (mean |y - yhat|^p)^(1/p) |
+| `mean_lp_loss_p4_0` | continuous | lower | L4.0 norm of the residuals: (mean |y - yhat|^p)^(1/p) |
+| `mean_lp_loss_p5_0` | continuous | lower | L5.0 norm of the residuals: (mean |y - yhat|^p)^(1/p) |
+| `mean_lp_loss_p6_0` | continuous | lower | L6.0 norm of the residuals: (mean |y - yhat|^p)^(1/p) |
+| `mean_lp_loss_p8_0` | continuous | lower | L8.0 norm of the residuals: (mean |y - yhat|^p)^(1/p) |
 | `mean_relative_error` | continuous | lower | mean (yhat - y) / y |
 | `mean_squared_error_relative_to_variance` | continuous | lower | MSE / Var(y) |
 | `median_absolute_deviation` | continuous | higher | median |y - median(y)| |

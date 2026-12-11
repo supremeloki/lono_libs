@@ -110,10 +110,8 @@ jobs:
           python -c "import json; p=json.load(open('docs/dashboard-data.json', encoding='utf-8')); t=p['totals']; assert t['metrics']==1000 and t['families']==10 and t['catalog_complete']; assert all(f['count']==100 for f in p['families']); assert len(p['metrics'])==t['metrics']"
       - name: Build the model-selection dashboard
         run: python docs/build_model_dashboard.py
-      # Existing API autodoc emits duplicate-object/import warnings; keep the build executable
-      # while those pre-existing documentation warnings are tracked separately.
       - name: Build Sphinx documentation
-        run: sphinx-build -b html docs docs/_build/html
+        run: sphinx-build -b html -W --keep-going docs docs/_build/html
       - name: Check dashboard JavaScript syntax
         run: |
           python -c "from pathlib import Path; html=Path('docs/explorer.html').read_text(encoding='utf-8'); start=html.index('<script>') + len('<script>'); end=html.index('</script>', start); Path('/tmp/lono-explorer.js').write_text(html[start:end], encoding='utf-8')"

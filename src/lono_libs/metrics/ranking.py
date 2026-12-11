@@ -40,7 +40,7 @@ def _rel(y_true: Any, y_pred: Any) -> np.ndarray:
     return ranking_relevance(y_true, y_pred)
 
 
-def _at(fn: Callable[[np.ndarray, int], float], k: int):
+def _at(fn: Callable[[np.ndarray, int], float], k: int) -> Callable[[Any, Any], float]:
     def metric(y_true: Any, y_pred: Any) -> float:
         return float(fn(_rel(y_true, y_pred), k))
 
@@ -62,7 +62,9 @@ def _percent_k(rel: np.ndarray, percent: float) -> int:
     return max(1, int(round(rel.size * percent / 100.0)))
 
 
-def _percent_metric(fn: Callable[[np.ndarray, int], float], percent: float):
+def _percent_metric(
+    fn: Callable[[np.ndarray, int], float], percent: float
+) -> Callable[[Any, Any], float]:
     def metric(y_true: Any, y_pred: Any) -> float:
         rel = _rel(y_true, y_pred)
         return float(fn(rel, _percent_k(rel, percent)))

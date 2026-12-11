@@ -4,14 +4,14 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "lono_libs"
-version = "2.1.0"
+version = "2.2.0"
 description = "One thousand metrics across ten families, plus a model benchmark that ranks estimators."
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
 license-files = ["LICENSE"]
 authors = [
-    { name = "Kooroush Masoumi", email = "mo.s.masoumi@gmail.com" },
+    { name = "S. Mohammad Masoumi", email = "mk18.dev@gmail.com" },
 ]
 keywords = [
     "machine-learning",
@@ -117,10 +117,21 @@ ignore = ["E501"]
 
 [tool.coverage.run]
 source = ["src/lono_libs"]
-omit = ["src/lono_libs/metrics/*"]
+# The metric bodies were excluded here, which hid the largest module from the
+# number CI printed. They are measured now; the gate below is set to a level the
+# suite actually reaches.
+branch = true
+
+[tool.coverage.report]
+fail_under = 80
+show_missing = true
+skip_covered = false
 
 [tool.mypy]
 files = ["src/lono_libs"]
 python_version = "3.12"
 exclude = '(^|/)(build|dist|site|node_modules|\.venv|\.mypy_cache)/'
 ignore_missing_imports = true
+# Strict mode: every helper is typed, a new untyped def or an `Any` leak fails
+# CI. The 25 findings this surfaced were real typing holes, not noise.
+strict = true
