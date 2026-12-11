@@ -221,8 +221,10 @@ class SummaryReportGenerator:
                 markersize=6,
             )
             ax.fill(angles, scores_closed, color=colors[i], alpha=0.15)
-        ax.set_theta_offset(np.pi / 2)  # type: ignore[attr-defined]
-        ax.set_theta_direction(-1)  # type: ignore[attr-defined]
+        # Polar-only methods: kept behind getattr so the module types as Axes
+        # whether or not matplotlib is installed in the type-check environment.
+        getattr(ax, "set_theta_offset")(np.pi / 2)
+        getattr(ax, "set_theta_direction")(-1)
         ax.set_yticklabels([])
         ax.set_xticks(angles[:-1])
         ax.set_xticklabels(
