@@ -3440,6 +3440,56 @@ def _reg_shapiro_francia(y_true, y_pred):
 add("shapiro_francia_statistic", "continuous", _reg_shapiro_francia)
 
 
+# ---------------------------------------------------------------------------
+# Distance: the binary set coefficients on two label vectors
+#
+# A label pair is two subsets of the sample index, so the 2x2 table is
+# a = both, b = truth only, c = prediction only, d = neither, n = a + b + c + d.
+# The reference builds that table from the two vectors; it never imports the
+# library's own `_sets`.
+# ---------------------------------------------------------------------------
+def _set_cells(y_true, y_pred):
+    truth = np.asarray(y_true).ravel() != 0
+    pred = np.asarray(y_pred).ravel() != 0
+    return (
+        int(np.sum(truth & pred)),
+        int(np.sum(truth & ~pred)),
+        int(np.sum(~truth & pred)),
+        int(np.sum(~truth & ~pred)),
+    )
+
+
+def _set_dist(y_true, y_pred, similarity):
+    a, b, c, d = _set_cells(y_true, y_pred)
+    return float(1.0 - similarity(a, b, c, d))
+
+
+_SET_SIMS = {
+    "jaccard_set_distance": lambda a, b, c, d: a / (a + b + c),
+    "tanimoto_set_distance": lambda a, b, c, d: a / (a + b + c),
+    "dice_set_distance": lambda a, b, c, d: 2 * a / (2 * a + b + c),
+    "sorensen_set_distance": lambda a, b, c, d: 2 * a / (2 * a + b + c),
+    "overlap_set_distance": lambda a, b, c, d: a / min(a + b, a + c),
+    "cosine_set_distance": lambda a, b, c, d: a / math.sqrt((a + b) * (a + c)),
+    "ochiai_set_distance": lambda a, b, c, d: a / math.sqrt((a + b) * (a + c)),
+    "tversky_set_distance": lambda a, b, c, d: a / (a + b + c),
+    "kulczynski_set_distance": lambda a, b, c, d: 0.5 * (a / (a + b) + a / (a + c)),
+    "driver_kroeber_set_distance": lambda a, b, c, d: 0.5 * (a / (a + b) + a / (a + c)),
+    "mountford_set_distance": lambda a, b, c, d: (
+        2 * a / (2 * (a + b) * (a + c) - (2 * a + b + c) * a)
+    ),
+    "russell_rao_set_distance": lambda a, b, c, d: a / (a + b + c + d),
+    "baroni_urbani_buser_set_distance": lambda a, b, c, d: (
+        (math.sqrt(a * d) + a) / (math.sqrt(a * d) + a + b + c)
+    ),
+    "braun_blanquet_set_distance": lambda a, b, c, d: a / max(a + b, a + c),
+    "sokal_sneath_set_distance": lambda a, b, c, d: a / (a + 2 * (b + c)),
+}
+
+for _set_name, _set_sim in _SET_SIMS.items():
+    add(_set_name, "labels", lambda y, p, s=_set_sim: _set_dist(y, p, s))
+
+
 REFERENCE_CHECKS = list(CHECKS)
 
 

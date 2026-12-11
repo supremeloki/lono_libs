@@ -684,23 +684,38 @@ def soundex_distance(y_true: Any, y_pred: Any) -> float:
 # ---------------------------------------------------------------------------
 # Set distances
 # ---------------------------------------------------------------------------
-def _sets(y_true: Any, y_pred: Any) -> Tuple[Set[Any], Set[Any]]:
+def _sets(y_true: Any, y_pred: Any) -> Tuple[Set[int], Set[int], int]:
+    """The two positive-index sets and the size of the universe they live in.
+
+    A label pair is a pair of *subsets of the sample index*, not a pair of
+    scalar values.  The previous version built ``set(values)``, so ``[0, 1, 1,
+    0]`` became ``{0, 1}`` on both sides and every coefficient in this section
+    compared ``{0, 1}`` with ``{0, 1}``: all of them returned zero for every
+    input.  The universe is the sample length, which is what gives ``d`` (joint
+    absences) a meaning.
+    """
     a, b = check_pair(y_true, y_pred)
-    return set(np.asarray(a).ravel().tolist()), set(np.asarray(b).ravel().tolist())
+    va = np.asarray(a).ravel()
+    vb = np.asarray(b).ravel()
+    A = set(np.flatnonzero(va != 0).tolist())
+    B = set(np.flatnonzero(vb != 0).tolist())
+    return A, B, int(va.size)
 
 
 def jaccard_set_distance(y_true: Any, y_pred: Any) -> float:
-    A, B = _sets(y_true, y_pred)
-    if not A and not B:
+    A, B, _ = _sets(y_true, y_pred)
+    a, b, c = len(A & B), len(A - B), len(B - A)
+    if a + b + c == 0:
         return 0.0
-    return float(1.0 - len(A & B) / len(A | B))
+    return float(1.0 - a / (a + b + c))
 
 
 def dice_set_distance(y_true: Any, y_pred: Any) -> float:
-    A, B = _sets(y_true, y_pred)
-    if not A and not B:
+    A, B, _ = _sets(y_true, y_pred)
+    a, b, c = len(A & B), len(A - B), len(B - A)
+    if a + b + c == 0:
         return 0.0
-    return float(1.0 - 2.0 * len(A & B) / (len(A) + len(B)))
+    return float(1.0 - 2.0 * a / (2.0 * a + b + c))
 
 
 def sorensen_set_distance(y_true: Any, y_pred: Any) -> float:
@@ -708,14 +723,16 @@ def sorensen_set_distance(y_true: Any, y_pred: Any) -> float:
 
 
 def overlap_set_distance(y_true: Any, y_pred: Any) -> float:
-    A, B = _sets(y_true, y_pred)
-    if not A and not B:
+    A, B, _ = _sets(y_true, y_pred)
+    a = len(A & B)
+    denominator = min(len(A), len(B))
+    if denominator == 0:
         return 0.0
-    return float(1.0 - len(A & B) / min(len(A), len(B)))
+    return float(1.0 - a / denominator)
 
 
 def cosine_set_distance(y_true: Any, y_pred: Any) -> float:
-    A, B = _sets(y_true, y_pred)
+    A, B, _ = _sets(y_true, y_pred)
     if not A or not B:
         return 1.0
     return float(1.0 - len(A & B) / math.sqrt(len(A) * len(B)))
@@ -730,69 +747,71 @@ def ochiai_set_distance(y_true: Any, y_pred: Any) -> float:
 
 
 def tversky_set_distance(y_true: Any, y_pred: Any, alpha: float = 1.0, beta: float = 1.0) -> float:
-    A, B = _sets(y_true, y_pred)
+    A, B, _ = _sets(y_true, y_pred)
     intersection = len(A & B)
     denominator = intersection + alpha * len(A - B) + beta * len(B - A)
     return float(1.0 - safe_div(intersection, denominator))
 
 
 def kulczynski_set_distance(y_true: Any, y_pred: Any) -> float:
-    A, B = _sets(y_true, y_pred)
+    """Kulczynski II: ``0.5 (a/(a+b) + a/(a+c))``; Driver & Kroeber is the same."""
+    A, B, _ = _sets(y_true, y_pred)
+    a = len(A & B)
     if not A or not B:
         return 1.0
-    return float(1.0 - 0.5 * (len(A & B) / len(A) + len(A & B) / len(B)))
+    return float(1.0 - 0.5 * (a / len(A) + a / len(B)))
 
 
 def mountford_set_distance(y_true: Any, y_pred: Any) -> float:
-    A, B = _sets(y_true, y_pred)
-    intersection = len(A & B)
-    denominator = len(A) * len(B)
-    if denominator == 0:
+    """``2a / (2(a+b)(a+c) - (2a+b+c)a)``, from the 2x2 table form."""
+    A, B, _ = _sets(y_true, y_pred)
+    a, b, c = len(A & B), len(A - B), len(B - A)
+    denominator = 2.0 * (a + b) * (a + c) - (2 * a + b + c) * a
+    if denominator <= 0:
         return 0.0
-    return float(
-        1.0 - safe_div(intersection, 0.5 * denominator + 0.5 * intersection + intersection)
-    )
+    return float(1.0 - 2.0 * a / denominator)
 
 
 def russell_rao_set_distance(y_true: Any, y_pred: Any) -> float:
-    A, B = _sets(y_true, y_pred)
-    universe = len(A | B)
-    if universe == 0:
+    """``a / n``: the universe is the sample length, not the union of the two sets."""
+    A, B, n = _sets(y_true, y_pred)
+    if n == 0:
         return 0.0
-    return float(1.0 - len(A & B) / universe)
+    return float(1.0 - len(A & B) / n)
 
 
 def driver_kroeber_set_distance(y_true: Any, y_pred: Any) -> float:
-    A, B = _sets(y_true, y_pred)
-    if not A or not B:
-        return 1.0
-    return float(1.0 - len(A & B) / math.sqrt(len(A) * len(B)))
+    """Driver & Kroeber (1932) is Kulczynski II; the two names are one coefficient."""
+    return kulczynski_set_distance(y_true, y_pred)
 
 
 def baroni_urbani_buser_set_distance(y_true: Any, y_pred: Any) -> float:
-    A, B = _sets(y_true, y_pred)
-    intersection = len(A & B)
-    denominator = len(A) * len(B)
-    if denominator == 0:
+    """``(sqrt(ad) + a) / (sqrt(ad) + a + b + c)``."""
+    A, B, n = _sets(y_true, y_pred)
+    a, b, c = len(A & B), len(A - B), len(B - A)
+    if a + b + c == 0:
         return 0.0
-    return float(1.0 - safe_div(intersection, denominator + intersection))
+    d = max(n - a - b - c, 0)
+    thread = math.sqrt(a * d)
+    return float(1.0 - (thread + a) / (thread + a + b + c))
 
 
 def braun_blanquet_set_distance(y_true: Any, y_pred: Any) -> float:
-    A, B = _sets(y_true, y_pred)
-    universe = len(A | B)
-    if universe == 0:
+    A, B, _ = _sets(y_true, y_pred)
+    a = len(A & B)
+    denominator = max(len(A), len(B))
+    if denominator == 0:
         return 0.0
-    return float(1.0 - len(A & B) / max(len(A), len(B)))
+    return float(1.0 - a / denominator)
 
 
 def sokal_sneath_set_distance(y_true: Any, y_pred: Any) -> float:
-    A, B = _sets(y_true, y_pred)
-    intersection = len(A & B)
-    union = len(A | B)
-    if union == 0:
-        return 0.0
-    return float(1.0 - safe_div(intersection, union))
+    """Sokal-Sneath II: ``a / (a + 2(b + c))``."""
+    A, B, _ = _sets(y_true, y_pred)
+    a, b, c = len(A & B), len(A - B), len(B - A)
+    if not A or not B:
+        return 1.0
+    return float(1.0 - a / (a + 2.0 * (b + c)))
 
 
 # ---------------------------------------------------------------------------
