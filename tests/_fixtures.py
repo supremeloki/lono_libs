@@ -65,6 +65,13 @@ def fixture(kind: str) -> Tuple[Any, Any]:
         return truth, prediction
     if kind == "ratings":
         return rng.integers(0, 5, size=(50, 4)), rng.integers(0, 5, size=(50, 4))
+    if kind == "binary_ratings":
+        # Kuder-Richardson coefficients are defined for dichotomous items only.
+        truth = rng.integers(0, 2, size=(50, 4))
+        prediction = truth.copy()
+        flip = rng.random(truth.shape) < 0.2
+        prediction[flip] = 1 - prediction[flip]
+        return truth, prediction
     if kind == "features_labels":
         centers = np.array([[0.0, 0.0, 0.0], [6.0, 1.0, -1.0], [-4.0, 5.0, 2.0]])
         labels = rng.integers(0, 3, 60)

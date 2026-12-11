@@ -1,6 +1,6 @@
 """Numerical agreement with independent reference implementations.
 
-``tests/_references.py`` holds 515 formulas written directly against NumPy,
+``tests/_references.py`` holds 615 formulas written directly against NumPy,
 SciPy and scikit-learn.  This module runs every one of them on the fixture for
 its declared input kind and compares the result with the library to 1e-7
 relative tolerance.  Before this file existed only 31 of the 1000 metrics had a
@@ -18,7 +18,7 @@ import lono_libs
 from ._fixtures import fixture
 from ._references import REFERENCE_CHECKS, reference_names
 
-MIN_REFERENCED = 500
+MIN_REFERENCED = 600
 
 _CACHE: dict[str, tuple] = {}
 

@@ -184,3 +184,131 @@ def test_a_classification_score_is_invariant_to_label_names(name: str) -> None:
     assert float(metric(truth + 100, prediction + 100)) == pytest.approx(
         baseline, rel=1e-9, abs=1e-12
     )
+
+
+# ---------------------------------------------------------------------------
+# Agreement: the family where a coefficient can be exactly wrong and still look
+# plausible.  Several of these properties failed before the audit: Krippendorff
+# returned 0 for perfect agreement, AC2 returned -0.66, Cronbach was hard-wired
+# to 0, and Randolph ignored two of four raters.
+# ---------------------------------------------------------------------------
+def _perfect_ratings() -> np.ndarray:
+    values = np.array([0, 1, 2, 3, 4] * 8)
+    return np.tile(values[:, None], (1, 4))
+
+
+def _perfect_binary() -> np.ndarray:
+    return np.tile(np.array([0, 1] * 20)[:, None], (1, 4))
+
+
+PERFECT_AGREEMENT = [
+    "cohen_kappa_raters",
+    "weighted_kappa_linear",
+    "weighted_kappa_quadratic",
+    "weighted_kappa_ratio",
+    "kappa_weight_p3",
+    "kappa_weight_p4",
+    "kappa_weight_p5",
+    "kappa_weight_p6",
+    "pabak",
+    "scotts_pi",
+    "fleiss_kappa",
+    "randolph_kappa",
+    "brennan_prediger",
+    "conger_kappa",
+    "gwet_ac1",
+    "gwet_ac2",
+    "observed_agreement",
+    "percent_agreement",
+    "icc_1_1",
+    "icc_1_k",
+    "icc_2_1",
+    "icc_2_k",
+    "icc_3_1",
+    "icc_3_k",
+    "icc_absolute_agreement",
+    "icc_consistency",
+    "krippendorff_alpha_nominal",
+    "krippendorff_alpha_ordinal",
+    "krippendorff_alpha_interval",
+    "krippendorff_alpha_ratio",
+    "krippendorff_alpha_binary",
+    "cronbach_alpha",
+    "cronbach_alpha_standardized",
+    "guttman_split_half",
+    "spearman_brown",
+    "split_half_odd_even",
+    "split_half_first_last",
+    "reliability_index",
+    "mcdonald_omega",
+    "rho_agreement",
+]
+
+
+@pytest.mark.parametrize("name", PERFECT_AGREEMENT)
+def test_perfect_agreement_scores_exactly_one(name: str) -> None:
+    ratings = _perfect_ratings()
+    assert float(lono_libs.get_metric(name)(ratings, ratings)) == pytest.approx(1.0, abs=1e-9)
+
+
+@pytest.mark.parametrize("name", ["kr20", "kr21"])
+def test_perfect_agreement_on_binary_items_scores_exactly_one(name: str) -> None:
+    ratings = _perfect_binary()
+    assert float(lono_libs.get_metric(name)(ratings, ratings)) == pytest.approx(1.0, abs=1e-9)
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "conger_kappa",
+        "scotts_pi",
+        "fleiss_kappa",
+        "randolph_kappa",
+        "brennan_prediger",
+        "gwet_ac1",
+        "gwet_ac2",
+        "observed_agreement",
+        "krippendorff_alpha_nominal",
+        "icc_2_1",
+        "cronbach_alpha",
+        "mcdonald_omega",
+    ],
+)
+def test_an_agreement_coefficient_ignores_rater_order(name: str) -> None:
+    ratings = np.random.default_rng(11).integers(0, 5, size=(40, 4))
+    metric = lono_libs.get_metric(name)
+    baseline = float(metric(ratings, ratings))
+    order = [2, 0, 3, 1]
+    assert float(metric(ratings[:, order], ratings[:, order])) == pytest.approx(
+        baseline, rel=1e-9, abs=1e-12
+    )
+
+
+@pytest.mark.parametrize(
+    "name",
+    ["cohen_kappa_raters", "weighted_kappa_linear", "weighted_kappa_quadratic"],
+)
+def test_a_kappa_stays_inside_its_range(name: str) -> None:
+    ratings = np.random.default_rng(12).integers(0, 5, size=(40, 4))
+    assert -1.0 - 1e-9 <= float(lono_libs.get_metric(name)(ratings, ratings)) <= 1.0 + 1e-9
+
+
+def test_cronbach_alpha_is_one_for_four_identical_items() -> None:
+    item = np.random.default_rng(13).normal(size=60)
+    ratings = np.tile(item[:, None], (1, 4))
+    assert float(lono_libs.get_metric("cronbach_alpha")(ratings, ratings)) == pytest.approx(
+        1.0, abs=1e-9
+    )
+
+
+def test_a_reliability_coefficient_cannot_be_zero_for_correlated_items() -> None:
+    # The old alpha divided by zero and returned 0.0 for every input, which made
+    # the SEM, the error variance and both separation indices meaningless.
+    rng = np.random.default_rng(14)
+    common = rng.normal(size=80)
+    ratings = common[:, None] + rng.normal(scale=0.5, size=(80, 4))
+    alpha = float(lono_libs.get_metric("cronbach_alpha")(ratings, ratings))
+    assert 0.5 < alpha <= 1.0 + 1e-12
+    error = float(lono_libs.get_metric("error_variance")(ratings, ratings))
+    total = float(lono_libs.get_metric("total_score_variance")(ratings, ratings))
+    assert 0.0 < error < total
