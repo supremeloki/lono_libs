@@ -282,7 +282,11 @@ def entropy_rate(y_true: Any, y_pred: Any) -> float:
 def uncertainty_coefficient(y_true: Any, y_pred: Any) -> float:
     a, b = _pair_disc(y_true, y_pred)
     hb = _entropy(b)
-    return float(safe_div(hb - _conditional(b, a), hb))
+    # The catalog says (H(Y) - H(Y | X)) / H(Y).  `_conditional(x, y)` is
+    # H(y | x), so the conditioning variable has to be the first argument;
+    # passing (b, a) subtracts H(X | Y) instead and reads 0.5144 where the
+    # formula gives 0.5119.
+    return float(safe_div(hb - _conditional(a, b), hb))
 
 
 def uncertainty_coefficient_symmetric(y_true: Any, y_pred: Any) -> float:

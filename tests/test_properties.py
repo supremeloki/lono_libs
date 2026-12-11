@@ -312,3 +312,37 @@ def test_a_reliability_coefficient_cannot_be_zero_for_correlated_items() -> None
     error = float(lono_libs.get_metric("error_variance")(ratings, ratings))
     total = float(lono_libs.get_metric("total_score_variance")(ratings, ratings))
     assert 0.0 < error < total
+
+
+# ---------------------------------------------------------------------------
+# Information: cross-checks between coefficients that must be the same number.
+# `uncertainty_coefficient` read 0.5144 instead of MI / H(Y) = 0.5119 because it
+# subtracted H(X | Y) instead of H(Y | X); the identity below is what exposed it.
+# ---------------------------------------------------------------------------
+def _two_symbols():
+    rng = np.random.default_rng(15)
+    a = rng.integers(0, 5, size=120)
+    b = a.copy()
+    changed = rng.choice(120, 30, replace=False)
+    b[changed] = rng.integers(0, 5, size=30)
+    return a, b
+
+
+def test_uncertainty_coefficient_is_mutual_information_over_label_entropy() -> None:
+    a, b = _two_symbols()
+    mi = float(lono_libs.get_metric("mutual_information")(a, b))
+    hb = float(lono_libs.get_metric("shannon_entropy")(b, b))
+    got = float(lono_libs.get_metric("uncertainty_coefficient")(a, b))
+    assert got == pytest.approx(mi / hb, rel=1e-12, abs=1e-12)
+
+
+def test_a_divergence_from_a_distribution_to_itself_is_zero() -> None:
+    a, _ = _two_symbols()
+    for name in ("kl_divergence", "jensen_shannon_divergence", "info_total_variation"):
+        assert float(lono_libs.get_metric(name)(a, a)) == pytest.approx(0.0, abs=1e-12)
+
+
+def test_entropy_ignores_the_names_of_the_symbols() -> None:
+    a, _ = _two_symbols()
+    metric = lono_libs.get_metric("shannon_entropy")
+    assert float(metric(a, a)) == pytest.approx(float(metric(a * 7 + 3, a)), rel=1e-12, abs=1e-12)
