@@ -3240,6 +3240,206 @@ def _c_index_balanced(y_true, y_pred):
 add("index_balanced_accuracy", "labels", _c_index_balanced)
 
 
+# ---------------------------------------------------------------------------
+# Ranking and regression: curves, partial areas and residual summaries
+# ---------------------------------------------------------------------------
+def _rk_rel(y_true, y_pred):
+    yt = np.asarray(y_true).ravel()
+    return (yt == (1 if 1 in np.unique(yt) else np.unique(yt)[-1])).astype(float)
+
+
+def _rk_curves(y_true, y_pred):
+    rel = _rk_rel(y_true, y_pred)
+    ys = np.asarray(y_pred, dtype=float).ravel()
+    order = np.argsort(-ys, kind="mergesort")
+    rel = rel[order]
+    tp = np.cumsum(rel)
+    fp = np.cumsum(1.0 - rel)
+    tpr = np.r_[0.0, tp / max(rel.sum(), 1.0)]
+    fpr = np.r_[0.0, fp / max((1.0 - rel).sum(), 1.0)]
+    precision = np.r_[1.0, tp / np.maximum(tp + fp, 1e-12)]
+    recall = np.r_[0.0, tp / max(tp[-1] if tp.size else 0.0, 1.0)]
+    return tpr, fpr, precision, recall
+
+
+def _rk_partial(y_true, y_pred, max_fpr):
+    tpr, fpr, _, _ = _rk_curves(y_true, y_pred)
+    keep = fpr <= max_fpr
+    if keep.sum() < 2:
+        return 0.0
+    return float(np.trapezoid(tpr[keep], fpr[keep]) / max_fpr)
+
+
+add("partial_auc_fpr_10", "scores", lambda y, p: _rk_partial(y, p, 0.10))
+add("partial_auc_fpr_20", "scores", lambda y, p: _rk_partial(y, p, 0.20))
+add(
+    "pr_auc",
+    "scores",
+    lambda y, p: float(np.trapezoid(_rk_curves(y, p)[2], _rk_curves(y, p)[3])),
+)
+
+
+def _rk_auc(y_true, y_pred):
+    rel = _rk_rel(y_true, y_pred)
+    ys = np.asarray(y_pred, dtype=float).ravel()
+    ranks = stats.rankdata(ys)
+    n_pos = rel.sum()
+    n_neg = rel.size - n_pos
+    return float((ranks[rel == 1].sum() - n_pos * (n_pos + 1) / 2.0) / (n_pos * n_neg))
+
+
+add("gini_coefficient", "scores", lambda y, p: 2.0 * _rk_auc(y, p) - 1.0)
+add(
+    "ks_statistic",
+    "scores",
+    lambda y, p: float(np.max(np.abs(_rk_curves(y, p)[0] - _rk_curves(y, p)[1]))),
+)
+
+
+def _reg_pair(y_true, y_pred):
+    yt = np.asarray(y_true, dtype=float).ravel()
+    yp = np.asarray(y_pred, dtype=float).ravel()
+    n = min(yt.size, yp.size)
+    return yt[:n], yp[:n]
+
+
+def _reg_residuals(y_true, y_pred):
+    yt, yp = _reg_pair(y_true, y_pred)
+    return yp - yt
+
+
+add("variance_of_residuals", "continuous", lambda y, p: float(np.var(_reg_residuals(y, p))))
+add(
+    "std_of_residuals",
+    "continuous",
+    lambda y, p: float(np.sqrt(np.var(_reg_residuals(y, p)))),
+)
+add(
+    "median_bias_error",
+    "continuous",
+    lambda y, p: float(np.median(_reg_residuals(y, p))),
+)
+add(
+    "median_ape",
+    "continuous",
+    lambda y, p: float(
+        np.median(np.abs(_reg_residuals(y, p)) / np.maximum(np.abs(_reg_pair(y, p)[0]), 1e-8))
+    ),
+)
+add(
+    "median_absolute_error_relative_to_median",
+    "continuous",
+    lambda y, p: float(
+        np.median(np.abs(_reg_pair(y, p)[0] - _reg_pair(y, p)[1]))
+        / np.median(np.abs(_reg_pair(y, p)[0]))
+    ),
+)
+add(
+    "median_ae_over_iqr",
+    "continuous",
+    lambda y, p: float(
+        np.median(np.abs(_reg_pair(y, p)[0] - _reg_pair(y, p)[1]))
+        / np.subtract(*np.percentile(_reg_pair(y, p)[0], [75, 25]))
+    ),
+)
+add(
+    "normalized_rmse_range",
+    "continuous",
+    lambda y, p: float(
+        np.sqrt(np.mean(_reg_residuals(y, p) ** 2))
+        / (np.max(_reg_pair(y, p)[0]) - np.min(_reg_pair(y, p)[0]))
+    ),
+)
+add(
+    "rmse_over_iqr",
+    "continuous",
+    lambda y, p: float(
+        np.sqrt(np.mean(_reg_residuals(y, p) ** 2))
+        / np.subtract(*np.percentile(_reg_pair(y, p)[0], [75, 25]))
+    ),
+)
+
+
+def _reg_magnitude(y_true):
+    return np.abs(np.asarray(y_true, dtype=float).ravel()) + 1e-12
+
+
+add(
+    "rmse_weighted_by_actual",
+    "continuous",
+    lambda y, p: float(
+        np.sqrt(np.sum(_reg_magnitude(y) * _reg_residuals(y, p) ** 2) / np.sum(_reg_magnitude(y)))
+    ),
+)
+
+
+def _reg_r2_weighted(y_true, y_pred):
+    yt, yp = _reg_pair(y_true, y_pred)
+    w = _reg_magnitude(yt)
+    mean = np.sum(w * yt) / np.sum(w)
+    total = np.sum(w * (yt - mean) ** 2)
+    if total <= 0:
+        return 1.0 if np.allclose(yt, yp) else 0.0
+    return float(1.0 - np.sum(w * (yt - yp) ** 2) / total)
+
+
+add("r2_weighted_by_actual", "continuous", _reg_r2_weighted)
+
+
+def _reg_smooth_l1(y_true, y_pred, beta=1.0):
+    diff = np.abs(_reg_residuals(y_true, y_pred))
+    return float(np.mean(np.where(diff <= beta, 0.5 * diff**2, beta * (diff - 0.5 * beta))))
+
+
+add("smooth_l1_loss", "continuous", _reg_smooth_l1)
+
+
+def _reg_tweedie(y_true, y_pred, power=0.5):
+    yt, yp = _reg_pair(y_true, y_pred)
+    if np.any(yp <= 0) or np.any(yt < 0):
+        return float("nan")
+    term = (
+        yt ** (2 - power) / ((1 - power) * (2 - power))
+        - yt * yp ** (1 - power) / (1 - power)
+        + yp ** (2 - power) / (2 - power)
+    )
+    return float(2.0 * np.mean(term))
+
+
+add("tweedie_deviance_p0_5", "continuous", _reg_tweedie)
+
+
+def _reg_jarque_bera(y_true, y_pred):
+    values = _reg_residuals(y_true, y_pred)
+    n = values.size
+    centered = values - values.mean()
+    m2 = np.mean(centered**2)
+    if m2 <= 0:
+        return 0.0
+    skew = np.mean(centered**3) / m2**1.5
+    kurt = np.mean(centered**4) / m2**2 - 3.0
+    return float(n / 6.0 * (skew**2 + kurt**2 / 4.0))
+
+
+add("jarque_bera_statistic", "continuous", _reg_jarque_bera)
+
+
+def _reg_shapiro_francia(y_true, y_pred):
+    values = np.sort(_reg_residuals(y_true, y_pred))
+    n = values.size
+    if n < 3:
+        return 0.0
+    positions = [(i - 0.375) / (n + 0.25) for i in range(1, n + 1)]
+    expected = np.array([stats.norm.ppf(p) for p in positions])
+    denominator = float(np.sum((values - values.mean()) ** 2))
+    if denominator <= 0:
+        return 1.0
+    return float(np.sum(expected * values) ** 2 / (denominator * np.sum(expected**2)))
+
+
+add("shapiro_francia_statistic", "continuous", _reg_shapiro_francia)
+
+
 REFERENCE_CHECKS = list(CHECKS)
 
 
