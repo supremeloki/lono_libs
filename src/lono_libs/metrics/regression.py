@@ -515,8 +515,16 @@ def excess_kurtosis_residuals(y_true: Any, y_pred: Any) -> float:
 def jarque_bera_statistic(y_true: Any, y_pred: Any) -> float:
     values = _residuals(y_true, y_pred)
     n = values.size
-    s = skewness_residuals(y_true, y_pred)
-    k = excess_kurtosis_residuals(y_true, y_pred)
+    centered = values - values.mean()
+    m2 = np.mean(centered**2)
+    if m2 <= 0:
+        return 0.0
+    # The test statistic is defined on the method-of-moments skewness and
+    # excess kurtosis.  It used to take the bias-corrected skewness from
+    # `skewness_residuals` and the uncorrected kurtosis, which mixes two
+    # conventions and put the statistic 0.14% away from scipy's.
+    s = float(np.mean(centered**3) / m2**1.5)
+    k = float(np.mean(centered**4) / m2**2 - 3.0)
     return float(n / 6.0 * (s**2 + k**2 / 4.0))
 
 

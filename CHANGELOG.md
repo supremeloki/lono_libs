@@ -7,7 +7,7 @@ All notable changes to `lono_libs` are documented here.  The format follows
 ## [2.2.0] - 2026-12-10
 
 The release that makes the thousand metrics agree on what a bad input is, checks
-718 of them against formulas written from somewhere else, and stops guessing at
+737 of them against formulas written from somewhere else, and stops guessing at
 what a metric costs.
 
 ### Added
@@ -50,6 +50,10 @@ what a metric costs.
 
 ### Fixed
 
+- **`jarque_bera_statistic` mixed two moment conventions.** It used the
+  bias-corrected skewness next to the uncorrected excess kurtosis, which put
+  the statistic 0.14% away from `scipy.stats.jarque_bera` on the same
+  residuals. Both moments now use the method-of-moments form the test defines.
 - **`uncertainty_coefficient` conditioned on the wrong variable.** The formula is
   `(H(Y) - H(Y | X)) / H(Y)`, but the code called `_conditional(b, a)`, which is
   `H(X | Y)`, and read 0.5144 where the mutual information over `H(Y)` is
@@ -87,7 +91,7 @@ what a metric costs.
   the wrong sign, so a sharper beta or negative-binomial forecast scored lower.
   Both now return a positive negative log likelihood, checked against
   `scipy.stats.beta.logpdf` and `scipy.stats.nbinom.logpmf`.
-- **718 reference values** - `tests/_references.py` reimplements the metrics
+- **737 reference values** - `tests/_references.py` reimplements the metrics
   against NumPy, SciPy and scikit-learn only, and
   `tests/test_reference_values.py` asserts agreement to 1e-7. Previously 31 of
   the 1000 metrics had a number to check against; a wrong constant in the other
@@ -97,6 +101,8 @@ what a metric costs.
   to 100 of 100, which is where `uncertainty_coefficient` turned out to subtract
   H(X | Y) from H(Y) instead of H(Y | X), and takes `classification` to 100 of
   100 by rebuilding every micro/macro/weighted average from a confusion table.
+  The regression family follows, and `jarque_bera_statistic` turned out to mix
+  a bias-corrected skewness with an uncorrected kurtosis.
 
 ## [2.1.0] - 2026-12-07
 
