@@ -7,7 +7,7 @@ All notable changes to `lono_libs` are documented here.  The format follows
 ## [2.2.0] - 2026-12-10
 
 The release that makes the thousand metrics agree on what a bad input is, checks
-699 of them against formulas written from somewhere else, and stops guessing at
+718 of them against formulas written from somewhere else, and stops guessing at
 what a metric costs.
 
 ### Added
@@ -87,7 +87,7 @@ what a metric costs.
   the wrong sign, so a sharper beta or negative-binomial forecast scored lower.
   Both now return a positive negative log likelihood, checked against
   `scipy.stats.beta.logpdf` and `scipy.stats.nbinom.logpmf`.
-- **699 reference values** - `tests/_references.py` reimplements the metrics
+- **718 reference values** - `tests/_references.py` reimplements the metrics
   against NumPy, SciPy and scikit-learn only, and
   `tests/test_reference_values.py` asserts agreement to 1e-7. Previously 31 of
   the 1000 metrics had a number to check against; a wrong constant in the other
@@ -95,7 +95,8 @@ what a metric costs.
   coefficients - kappa, ICC, Cronbach, split-half, Krippendorff - which is where
   most of the errors above lived. The next tranche takes `information` from 16
   to 100 of 100, which is where `uncertainty_coefficient` turned out to subtract
-  H(X | Y) from H(Y) instead of H(Y | X).
+  H(X | Y) from H(Y) instead of H(Y | X), and takes `classification` to 100 of
+  100 by rebuilding every micro/macro/weighted average from a confusion table.
 
 ## [2.1.0] - 2026-12-07
 
