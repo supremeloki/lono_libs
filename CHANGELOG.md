@@ -7,7 +7,7 @@ All notable changes to `lono_libs` are documented here.  The format follows
 ## [2.2.0] - 2026-12-10
 
 The release that makes the thousand metrics agree on what a bad input is, checks
-515 of them against formulas written from somewhere else, and stops guessing at
+615 of them against formulas written from somewhere else, and stops guessing at
 what a metric costs.
 
 ### Added
@@ -20,10 +20,11 @@ what a metric costs.
 - **`.github/workflows/publish.yml`** - on a `v*` tag it builds, refuses a tag
   that does not match `pyproject.toml`, runs `twine check`, and uploads to PyPI
   through trusted publishing, so no token is stored in the repository.
-- **`tests/test_properties.py`** - 51 metamorphic checks over the catalog:
+- **`tests/test_properties.py`** - 110 metamorphic checks over the catalog:
   distance symmetry and the triangle inequality, bounded scores inside [0, 1],
-  invariance to row order, row duplication and label renaming. A single fixture
-  value cannot catch a metric that is symmetric in theory and not in code.
+  invariance to row order, row duplication, label renaming and rater order, and
+  perfect agreement scoring exactly one. A single fixture value cannot catch a
+  metric that is symmetric in theory and not in code.
 
 ### Changed
 
@@ -58,16 +59,37 @@ what a metric costs.
   two are the same quantity for discrete inputs. It now returns the mutual
   information, and `mean_lp_loss_p*` descriptions state the formula
   `(mean |y - yhat|^p)^(1/p)` instead of the ambiguous "mean L1.5 loss".
+- **`cronbach_alpha` returned 0 for every input.** The call passed `0.0` as
+  `safe_div`'s *denominator*, so the ratio was always `0/0`; the SEM, the error
+  variance, the reliability index and all four separation indices inherited the
+  zero.
+- **Krippendorff's alpha dropped every agreeing pair.** The coincidence matrix
+  skipped `i == j`, so raters who gave the same rating contributed nothing and
+  perfect agreement scored 0. The matrix is now the textbook `n_c n_k / (m - 1)`
+  with the diagonal included.
+- **Gwet's AC2 used disagreement weights as agreement.** Perfect agreement
+  scored -0.66. It now averages `1 - w` over rater pairs, which reduces to
+  linearly weighted kappa.
+- **Conger, Gwet AC1 and Randolph/Brennan used the wrong rater set.** Conger and
+  AC1 averaged the pairwise coefficients instead of pooling the marginals, and
+  Randolph read only the first two columns of a wider matrix, so a four-rater
+  matrix disagreed with `pabak` on the same observed agreement.
+- **KR-20 and KR-21 mixed variance conventions**, scoring 1.008 for a perfectly
+  reliable four-item test, and they ran on 0-4 ratings where `p(1 - p)` is not a
+  Bernoulli variance. They now use population variances and declare the new
+  `binary_ratings` input kind.
 - **`nll_beta` and `nll_negative_binomial` returned the log likelihood**, not
   its negative: the mean log density was added to the normalising constant with
   the wrong sign, so a sharper beta or negative-binomial forecast scored lower.
   Both now return a positive negative log likelihood, checked against
   `scipy.stats.beta.logpdf` and `scipy.stats.nbinom.logpmf`.
-- **515 reference values** - `tests/_references.py` reimplements the metrics
+- **615 reference values** - `tests/_references.py` reimplements the metrics
   against NumPy, SciPy and scikit-learn only, and
   `tests/test_reference_values.py` asserts agreement to 1e-7. Previously 31 of
   the 1000 metrics had a number to check against; a wrong constant in the other
-  969 passed the suite unnoticed.
+  969 passed the suite unnoticed. The newest tranche covers all 100 agreement
+  coefficients - kappa, ICC, Cronbach, split-half, Krippendorff - which is where
+  most of the errors above lived.
 
 ## [2.1.0] - 2026-12-07
 

@@ -13,6 +13,7 @@ example ``brier_score`` sums over classes before averaging over samples.
 from __future__ import annotations
 
 import math
+from itertools import combinations
 
 import numpy as np
 from scipy import stats
@@ -1802,6 +1803,689 @@ def _p_crps_empirical(y_true, y_pred):
 add("crps_normal", "distribution_real", _p_crps_normal)
 add("crps_laplace", "distribution_real", _p_crps_laplace)
 add("crps_empirical", "samples", _p_crps_empirical)
+
+
+# ---------------------------------------------------------------------------
+# Agreement: kappa, ICC, reliability and the split-half family
+# ---------------------------------------------------------------------------
+def _ag(y_true, y_pred):
+    a = np.asarray(y_true)
+    b = np.asarray(y_pred)
+    if a.ndim == 2:
+        return a.astype(float)
+    if b.ndim == 2:
+        return b.astype(float)
+    return np.column_stack([a, b]).astype(float)
+
+
+def _ag_po(mat):
+    """Average exact agreement over every pair of raters."""
+    m = mat.shape[1]
+    if m < 2:
+        return 0.0
+    pairs = m * (m - 1) / 2.0
+    row = []
+    for values in mat:
+        _, counts = np.unique(values, return_counts=True)
+        row.append(float(np.sum(counts * (counts - 1) / 2.0)) / pairs)
+    return float(np.mean(row))
+
+
+def _ag_pi(mat):
+    _, counts = np.unique(mat, return_counts=True)
+    return counts / float(mat.size)
+
+
+def _ag_crosstab(a, b):
+    labels = np.union1d(np.unique(a), np.unique(b))
+    index = {value: i for i, value in enumerate(labels)}
+    table = np.zeros((labels.size, labels.size))
+    np.add.at(table, ([index[x] for x in a.ravel()], [index[y] for y in b.ravel()]), 1.0)
+    return table
+
+
+def _ag_weights(k, kind, power=2.0):
+    if kind == "nominal":
+        return 1.0 - np.eye(k)
+    ranks = np.arange(k, dtype=float)
+    diff = np.abs(ranks[:, None] - ranks[None, :])
+    if kind == "linear":
+        return diff / max(k - 1, 1)
+    if kind == "power":
+        return (diff / max(k - 1, 1)) ** power
+    rank = ranks + 1.0
+    return ((rank[:, None] - rank[None, :]) / (rank[:, None] + rank[None, :])) ** 2
+
+
+def _ag_kappa(mat, kind="nominal", power=2.0):
+    a, b = mat[:, 0], mat[:, 1]
+    table = _ag_crosstab(a, b)
+    k = table.shape[0]
+    if k <= 1:
+        return 1.0
+    n = table.sum()
+    observed = table / n
+    expected = np.outer(observed.sum(axis=1), observed.sum(axis=0))
+    weights = _ag_weights(k, kind, power)
+    denominator = float(np.sum(weights * expected))
+    if denominator <= 0:
+        return 1.0 if np.allclose(observed, expected) else 0.0
+    return float(1.0 - np.sum(weights * observed) / denominator)
+
+
+def _ag_paired(fn):
+    def metric(y_true, y_pred):
+        mat = _ag(y_true, y_pred)
+        pairs = list(combinations(range(mat.shape[1]), 2))
+        if not pairs:
+            return 0.0
+        return float(np.mean([fn(mat[:, [i, j]]) for i, j in pairs]))
+
+    return metric
+
+
+def _ag_icc(mat, model="2", unit="single"):
+    n, k = mat.shape
+    grand = float(mat.mean())
+    row = mat.mean(axis=1)
+    col = mat.mean(axis=0)
+    ss_rows = k * float(np.sum((row - grand) ** 2))
+    ss_cols = n * float(np.sum((col - grand) ** 2))
+    ss_total = float(np.sum((mat - grand) ** 2))
+    ss_error = max(ss_total - ss_rows - ss_cols, 0.0)
+    ms_rows = ss_rows / (n - 1) if n > 1 else 0.0
+    ms_cols = ss_cols / (k - 1) if k > 1 else 0.0
+    ms_error = ss_error / ((n - 1) * (k - 1)) if n > 1 and k > 1 else 0.0
+    if k < 2:
+        return 0.0
+    if model == "1":
+        if unit == "average":
+            return (ms_rows - ms_error) / ms_rows if ms_rows > 0 else 0.0
+        denom = ms_rows + (k - 1) * ms_error
+        return (ms_rows - ms_error) / denom if denom > 0 else 0.0
+    if model == "3":
+        denom = ms_rows + (k - 1) * ms_error
+        if unit == "average":
+            return (ms_rows - ms_error) / ms_rows if ms_rows > 0 else 0.0
+        return (ms_rows - ms_error) / denom if denom > 0 else 0.0
+    if unit == "single":
+        denom = ms_rows + (k - 1) * ms_error + k * (ms_cols - ms_error) / n
+    else:
+        denom = ms_rows + (ms_cols - ms_error) / n
+    return (ms_rows - ms_error) / denom if denom > 0 else 0.0
+
+
+def _ag_alpha(mat, standardized=False):
+    n, k = mat.shape
+    if k < 2:
+        return 0.0
+    item = np.var(mat, axis=0, ddof=1)
+    total = np.var(mat.sum(axis=1), ddof=1)
+    if standardized:
+        r = [np.corrcoef(mat[:, i], mat[:, j])[0, 1] for i, j in combinations(range(k), 2)]
+        mean_r = float(np.mean(r)) if r else 0.0
+        return k * mean_r / (1.0 + (k - 1) * mean_r) if 1 + (k - 1) * mean_r else 0.0
+    return k / (k - 1) * (1.0 - float(np.sum(item)) / total) if total else 0.0
+
+
+def _ag_split(mat, kind):
+    k = mat.shape[1]
+    if kind == "odd_even":
+        return mat[:, 0::2].sum(axis=1), mat[:, 1::2].sum(axis=1)
+    half = max(k // 2, 1)
+    return mat[:, :half].sum(axis=1), mat[:, half:].sum(axis=1)
+
+
+def _ag_split_r(mat, kind):
+    first, second = _ag_split(mat, kind)
+    return float(np.corrcoef(first, second)[0, 1])
+
+
+def _ag_sb(mat, kind="halves"):
+    r = _ag_split_r(mat, kind)
+    return 2.0 * r / (1.0 + r) if 1.0 + r else 0.0
+
+
+def _ag_krippendorff(mat, distance="nominal"):
+    values = np.asarray(mat, dtype=float)
+    labels = np.unique(values)
+    k = labels.size
+    if k <= 1:
+        return 1.0
+    index = {value: i for i, value in enumerate(labels)}
+    coincidence = np.zeros((k, k))
+    for row in values:
+        counts = np.zeros(k)
+        for value in row:
+            counts[index[value]] += 1.0
+        m = counts.sum()
+        if m < 2:
+            continue
+        coincidence += (np.outer(counts, counts) - np.diag(counts)) / (m - 1.0)
+    total = coincidence.sum()
+    if total <= 0:
+        return 0.0
+    ranks = np.arange(k, dtype=float)
+    if distance in ("nominal", "nominal_binary"):
+        delta = 1.0 - np.eye(k)
+    elif distance == "ordinal":
+        delta = np.abs(ranks[:, None] - ranks[None, :]) ** 2
+    elif distance == "ordinal_absolute":
+        delta = np.abs(ranks[:, None] - ranks[None, :])
+    elif distance == "interval":
+        delta = (labels[:, None] - labels[None, :]) ** 2
+    elif distance == "interval_absolute":
+        delta = np.abs(labels[:, None] - labels[None, :])
+    elif distance == "ratio":
+        denom = labels[:, None] + labels[None, :]
+        delta = ((labels[:, None] - labels[None, :]) / np.where(denom == 0, 1, denom)) ** 2
+    else:
+        denom = labels[:, None] + labels[None, :]
+        delta = np.abs((labels[:, None] - labels[None, :]) / np.where(denom == 0, 1, denom))
+    observed = float(np.sum(coincidence * delta) / total)
+    marginals = coincidence.sum(axis=1)
+    expected = float(np.sum(np.outer(marginals, marginals) * delta) / (total * (total - 1.0)))
+    return 1.0 - observed / expected if expected else 1.0
+
+
+def _ag_sem(mat):
+    total = float(np.std(mat.sum(axis=1), ddof=1))
+    return total * np.sqrt(max(1.0 - _ag_alpha(mat), 0.0))
+
+
+def _ag_var_total(mat):
+    return float(np.var(mat.sum(axis=1), ddof=1))
+
+
+def _ag_var_error(mat):
+    return _ag_var_total(mat) * max(1.0 - _ag_alpha(mat), 0.0)
+
+
+def _ag_separation(mat, persons=True):
+    error = np.sqrt(max(_ag_var_error(mat), 0.0))
+    if persons:
+        true = np.sqrt(max(_ag_var_total(mat) - _ag_var_error(mat), 0.0))
+    else:
+        true = np.sqrt(max(float(np.var(mat.mean(axis=0), ddof=1)) * mat.shape[0], 0.0))
+    return true / error if error else 0.0
+
+
+def _ag_bland(mat):
+    diff = mat[:, 0] - mat[:, 1]
+    z = 1.959963984540054
+    avg = (mat[:, 0] + mat[:, 1]) / 2.0
+    return diff, z * float(np.std(diff, ddof=1)), avg
+
+
+for _kind, _power in (("linear", 2.0), ("power", 2.0), ("ratio", 2.0)):
+    _name = {
+        "linear": "weighted_kappa_linear",
+        "ratio": "weighted_kappa_ratio",
+    }.get(_kind, "weighted_kappa_quadratic")
+    add(_name, "ratings", lambda y, p, k=_kind: _ag_kappa(_ag(y, p), k))
+for _power in (3.0, 4.0, 5.0, 6.0):
+    add(
+        f"kappa_weight_p{int(_power)}",
+        "ratings",
+        lambda y, p, w=_power: _ag_kappa(_ag(y, p), "power", w),
+    )
+
+add("cohen_kappa_raters", "ratings", lambda y, p: _ag_kappa(_ag(y, p)))
+add("pabak", "ratings", lambda y, p: 2.0 * _ag_po(_ag(y, p)) - 1.0)
+add("observed_agreement", "ratings", lambda y, p: _ag_po(_ag(y, p)))
+add("percent_agreement", "ratings", lambda y, p: _ag_po(_ag(y, p)))
+
+
+def _ag_conger(y_true, y_pred):
+    mat = _ag(y_true, y_pred)
+    p = _ag_pi(mat)
+    po = _ag_po(mat)
+    pe = float(np.sum(p**2))
+    return (po - pe) / (1.0 - pe) if 1.0 - pe else 1.0
+
+
+add("conger_kappa", "ratings", _ag_conger)
+add("scotts_pi", "ratings", _ag_conger)
+
+
+def _ag_fleiss(y_true, y_pred):
+    mat = _ag(y_true, y_pred)
+    n, m = mat.shape
+    labels = np.unique(mat)
+    counts = np.zeros((n, labels.size))
+    for column, value in enumerate(labels):
+        counts[:, column] = np.sum(mat == value, axis=1)
+    per_row = (np.sum(counts**2, axis=1) - m) / (m * (m - 1.0))
+    po = float(np.mean(per_row))
+    p = counts.sum(axis=0) / (n * m)
+    pe = float(np.sum(p**2))
+    return (po - pe) / (1.0 - pe) if 1.0 - pe else 1.0
+
+
+add("fleiss_kappa", "ratings", _ag_fleiss)
+
+
+def _ag_free_marginal(y_true, y_pred):
+    mat = _ag(y_true, y_pred)
+    k = max(np.unique(mat).size, 2)
+    po = _ag_po(mat)
+    return (po - 1.0 / k) / (1.0 - 1.0 / k)
+
+
+add("randolph_kappa", "ratings", _ag_free_marginal)
+add("brennan_prediger", "ratings", _ag_free_marginal)
+
+
+def _ag_ac1(y_true, y_pred):
+    mat = _ag(y_true, y_pred)
+    labels = np.unique(mat)
+    q = max(labels.size, 2)
+    p = _ag_pi(mat)
+    po = _ag_po(mat)
+    pe = float(np.sum(p * (1.0 - p)) / (q - 1))
+    return (po - pe) / (1.0 - pe) if 1.0 - pe else 1.0
+
+
+def _ag_ac2(y_true, y_pred):
+    mat = _ag(y_true, y_pred)
+    labels = np.unique(mat)
+    weights = _ag_weights(labels.size, "linear")
+    pairs = list(combinations(range(mat.shape[1]), 2))
+    observed = []
+    for i, j in pairs:
+        rows = [
+            weights[
+                int(np.searchsorted(labels, mat[row, i])), int(np.searchsorted(labels, mat[row, j]))
+            ]
+            for row in range(mat.shape[0])
+        ]
+        observed.append(1.0 - float(np.mean(rows)))
+    po = float(np.mean(observed))
+    p = _ag_pi(mat)
+    pe = float(np.sum((1.0 - weights) * np.outer(p, p)))
+    return (po - pe) / (1.0 - pe) if 1.0 - pe else 1.0
+
+
+add("gwet_ac1", "ratings", _ag_ac1)
+add("gwet_ac2", "ratings", _ag_ac2)
+add("expected_agreement", "ratings", lambda y, p: float(np.sum(_ag_pi(_ag(y, p)) ** 2)))
+
+
+def _ag_set_mat(kind, mat):
+    a, b = mat[:, 0], mat[:, 1]
+    threshold = np.median(np.concatenate([a, b]))
+    x, y = a > threshold, b > threshold
+    inter = float(np.sum(x & y))
+    if kind == "jaccard":
+        union = float(np.sum(x | y))
+        return inter / union if union else 0.0
+    total = float(np.sum(x) + np.sum(y))
+    return 2.0 * inter / total if total else 0.0
+
+
+def _ag_set(kind):
+    return lambda y, p: _ag_set_mat(kind, _ag(y, p))
+
+
+add("jaccard_agreement", "ratings", _ag_set("jaccard"))
+add("dice_agreement", "ratings", _ag_set("dice"))
+add("mean_pairwise_jaccard", "ratings", _ag_paired(lambda m: _ag_set_mat("jaccard", m)))
+add("mean_pairwise_dice", "ratings", _ag_paired(lambda m: _ag_set_mat("dice", m)))
+add("mean_pairwise_percent_agreement", "ratings", _ag_paired(lambda m: _ag_po(m)))
+add("mean_pairwise_kappa", "ratings", _ag_paired(lambda m: _ag_kappa(m)))
+
+
+def _ag_extreme_kappa(fn):
+    def metric(y_true, y_pred):
+        mat = _ag(y_true, y_pred)
+        values = [_ag_kappa(mat[:, [i, j]]) for i, j in combinations(range(mat.shape[1]), 2)]
+        return float(fn(values)) if values else 0.0
+
+    return metric
+
+
+add("max_pairwise_kappa", "ratings", _ag_extreme_kappa(max))
+add("min_pairwise_kappa", "ratings", _ag_extreme_kappa(min))
+add("mean_pairwise_icc", "ratings", _ag_paired(lambda m: _ag_icc(m, "2", "single")))
+
+for _distance in (
+    "nominal",
+    "ordinal",
+    "interval",
+    "ratio",
+    "ordinal_absolute",
+    "interval_absolute",
+    "ratio_absolute",
+    "nominal_binary",
+):
+    _suffix = "binary" if _distance == "nominal_binary" else _distance
+    add(
+        f"krippendorff_alpha_{_suffix}",
+        "ratings",
+        lambda y, p, d=_distance: _ag_krippendorff(_ag(y, p), d),
+    )
+
+add("icc_1_1", "ratings", lambda y, p: _ag_icc(_ag(y, p), "1", "single"))
+add("icc_1_k", "ratings", lambda y, p: _ag_icc(_ag(y, p), "1", "average"))
+add("icc_2_1", "ratings", lambda y, p: _ag_icc(_ag(y, p), "2", "single"))
+add("icc_2_k", "ratings", lambda y, p: _ag_icc(_ag(y, p), "2", "average"))
+add("icc_3_1", "ratings", lambda y, p: _ag_icc(_ag(y, p), "3", "single"))
+add("icc_3_k", "ratings", lambda y, p: _ag_icc(_ag(y, p), "3", "average"))
+add("icc_absolute_agreement", "ratings", lambda y, p: _ag_icc(_ag(y, p), "2", "single"))
+add("icc_consistency", "ratings", lambda y, p: _ag_icc(_ag(y, p), "3", "single"))
+add("icc_2_k_absolute", "ratings", lambda y, p: _ag_icc(_ag(y, p), "2", "average"))
+add("icc_3_k_consistency", "ratings", lambda y, p: _ag_icc(_ag(y, p), "3", "average"))
+add(
+    "rho_agreement",
+    "ratings",
+    lambda y, p: float(
+        np.corrcoef(stats.rankdata(_ag(y, p)[:, 0]), stats.rankdata(_ag(y, p)[:, 1]))[0, 1]
+    ),
+)
+
+add("bland_altman_bias", "ratings", lambda y, p: float(np.mean(_ag_bland(_ag(y, p))[0])))
+add("bland_altman_sd", "ratings", lambda y, p: float(np.std(_ag_bland(_ag(y, p))[0], ddof=1)))
+add(
+    "bland_altman_lower_loa",
+    "ratings",
+    lambda y, p: float(np.mean(_ag_bland(_ag(y, p))[0]) - _ag_bland(_ag(y, p))[1]),
+)
+add(
+    "bland_altman_upper_loa",
+    "ratings",
+    lambda y, p: float(np.mean(_ag_bland(_ag(y, p))[0]) + _ag_bland(_ag(y, p))[1]),
+)
+add(
+    "bland_altman_within_loa",
+    "ratings",
+    lambda y, p: float(
+        np.mean(
+            np.abs(_ag_bland(_ag(y, p))[0] - np.mean(_ag_bland(_ag(y, p))[0]))
+            <= _ag_bland(_ag(y, p))[1]
+        )
+    ),
+)
+
+
+def _ag_proportional_bias(y_true, y_pred):
+    diff, _, avg = _ag_bland(_ag(y_true, y_pred))
+    return float(np.polyfit(avg, diff, 1)[0])
+
+
+add("bland_altman_proportional_bias", "ratings", _ag_proportional_bias)
+
+
+def _ag_specific(value):
+    def metric(y_true, y_pred):
+        mat = _ag(y_true, y_pred)
+        a, b = mat[:, 0], mat[:, 1]
+        both = float(np.mean((a == value) & (b == value)))
+        either = float(np.mean(a == value) + np.mean(b == value))
+        return 2.0 * both / either if either else 0.0
+
+    return metric
+
+
+add("positive_agreement", "ratings", _ag_specific(1))
+add("negative_agreement", "ratings", _ag_specific(0))
+add(
+    "balanced_agreement",
+    "ratings",
+    lambda y, p: (_ag_specific(1)(y, p) + _ag_specific(0)(y, p)) / 2.0,
+)
+add(
+    "prevalence_index",
+    "ratings",
+    lambda y, p: float(
+        abs(
+            np.mean(_ag(y, p)[:, 0] > np.median(_ag(y, p).ravel()))
+            - np.mean(_ag(y, p)[:, 1] > np.median(_ag(y, p).ravel()))
+        )
+    ),
+)
+add(
+    "bias_index",
+    "ratings",
+    lambda y, p: float(abs(np.mean(_ag(y, p)[:, 0]) - np.mean(_ag(y, p)[:, 1]))),
+)
+
+add("cronbach_alpha", "ratings", lambda y, p: _ag_alpha(_ag(y, p)))
+add("cronbach_alpha_standardized", "ratings", lambda y, p: _ag_alpha(_ag(y, p), True))
+add("coefficient_of_internal_consistency", "ratings", lambda y, p: _ag_alpha(_ag(y, p)))
+
+
+def _ag_drop(fn):
+    def metric(y_true, y_pred):
+        mat = _ag(y_true, y_pred)
+        k = mat.shape[1]
+        if k < 3:
+            return _ag_alpha(mat)
+        return float(fn([_ag_alpha(np.delete(mat, i, axis=1)) for i in range(k)]))
+
+    return metric
+
+
+add("cronbach_alpha_drop_item_min", "ratings", _ag_drop(min))
+add("cronbach_alpha_drop_item_max", "ratings", _ag_drop(max))
+add("cronbach_alpha_drop_item_mean", "ratings", _ag_drop(np.mean))
+
+add("spearman_brown", "ratings", lambda y, p: _ag_sb(_ag(y, p), "halves"))
+add(
+    "guttman_split_half",
+    "ratings",
+    lambda y, p: (
+        lambda m: (
+            2.0
+            * (
+                1.0
+                - (
+                    float(np.var(_ag_split(m, "odd_even")[0], ddof=1))
+                    + float(np.var(_ag_split(m, "odd_even")[1], ddof=1))
+                )
+                / float(np.var(m.sum(axis=1), ddof=1))
+            )
+        )
+    )(_ag(y, p)),
+)
+
+
+def _ag_kr20(y_true, y_pred):
+    mat = _ag(y_true, y_pred)
+    k = mat.shape[1]
+    p = mat.mean(axis=0)
+    # KR-20 mixes a population item variance p(1 - p) with the total score
+    # variance, so the total uses ddof=0 as well.
+    total = float(np.var(mat.sum(axis=1)))
+    return k / (k - 1) * (1.0 - float(np.sum(p * (1.0 - p))) / total) if k > 1 and total else 0.0
+
+
+def _ag_kr21(y_true, y_pred):
+    mat = _ag(y_true, y_pred)
+    k = mat.shape[1]
+    total = float(np.var(mat.sum(axis=1)))
+    mean = float(mat.sum(axis=1).mean())
+    if k < 2 or not total:
+        return 0.0
+    return k / (k - 1) * (1.0 - mean * (k - mean) / (k * total))
+
+
+add("kr20", "binary_ratings", _ag_kr20)
+add("kr21", "binary_ratings", _ag_kr21)
+
+
+def _ag_omega(y_true, y_pred):
+    mat = _ag(y_true, y_pred)
+    centered = mat - mat.mean(axis=0)
+    std = centered.std(axis=0, ddof=1)
+    std[std == 0] = 1.0
+    correlation = np.corrcoef(centered / std, rowvar=False)
+    correlation = np.nan_to_num(correlation)
+    values, vectors = np.linalg.eigh(correlation)
+    order = np.argsort(values)[::-1]
+    values, vectors = values[order], vectors[:, order]
+    loadings = np.sqrt(np.clip(values[0], 0, None)) * vectors[:, 0]
+    common = float(np.sum(loadings) ** 2)
+    unique = float(np.sum(1.0 - loadings**2))
+    return common / (common + unique) if common + unique else 0.0
+
+
+add("mcdonald_omega", "ratings", _ag_omega)
+
+
+def _ag_mean_r(mat):
+    k = mat.shape[1]
+    return float(
+        np.mean([np.corrcoef(mat[:, i], mat[:, j])[0, 1] for i, j in combinations(range(k), 2)])
+    )
+
+
+add("average_inter_item_correlation", "ratings", lambda y, p: _ag_mean_r(_ag(y, p)))
+
+
+def _ag_item_total(rest):
+    def metric(y_true, y_pred):
+        mat = _ag(y_true, y_pred)
+        total = mat.sum(axis=1)
+        return float(
+            np.mean(
+                [
+                    np.corrcoef(mat[:, i], total - mat[:, i] if rest else total)[0, 1]
+                    for i in range(mat.shape[1])
+                ]
+            )
+        )
+
+    return metric
+
+
+add("mean_item_total_correlation", "ratings", _ag_item_total(False))
+add("mean_item_rest_correlation", "ratings", _ag_item_total(True))
+add("standard_error_of_measurement", "ratings", lambda y, p: _ag_sem(_ag(y, p)))
+add(
+    "relative_standard_error_of_measurement",
+    "ratings",
+    lambda y, p: float(np.sqrt(max(1.0 - _ag_alpha(_ag(y, p)), 0.0))),
+)
+add(
+    "minimal_detectable_change_95",
+    "ratings",
+    lambda y, p: 1.959963984540054 * np.sqrt(2.0) * _ag_sem(_ag(y, p)),
+)
+add("test_retest_correlation", "ratings", lambda y, p: _ag_split_r(_ag(y, p), "halves"))
+add("parallel_forms_correlation", "ratings", lambda y, p: _ag_split_r(_ag(y, p), "odd_even"))
+add("coefficient_of_stability", "ratings", lambda y, p: _ag_split_r(_ag(y, p), "halves"))
+add("coefficient_of_equivalence", "ratings", lambda y, p: _ag_split_r(_ag(y, p), "odd_even"))
+add("split_half_odd_even", "ratings", lambda y, p: _ag_sb(_ag(y, p), "odd_even"))
+add("split_half_first_last", "ratings", lambda y, p: _ag_sb(_ag(y, p), "halves"))
+add("mean_item_variance", "ratings", lambda y, p: float(np.mean(np.var(_ag(y, p), axis=0, ddof=1))))
+add("total_score_variance", "ratings", lambda y, p: _ag_var_total(_ag(y, p)))
+add("person_variance", "ratings", lambda y, p: float(np.var(_ag(y, p).mean(axis=1), ddof=1)))
+add("error_variance", "ratings", lambda y, p: _ag_var_error(_ag(y, p)))
+add(
+    "signal_to_noise_ratio",
+    "ratings",
+    lambda y, p: (lambda total, error: max(total - error, 0.0) / error if error else 0.0)(
+        _ag_var_total(_ag(y, p)), _ag_var_error(_ag(y, p))
+    ),
+)
+add("reliability_index", "ratings", lambda y, p: float(np.sqrt(max(_ag_alpha(_ag(y, p)), 0.0))))
+add("person_separation_index", "ratings", lambda y, p: _ag_separation(_ag(y, p), True))
+add(
+    "person_separation_reliability",
+    "ratings",
+    lambda y, p: (lambda g: g * g / (1.0 + g * g))(_ag_separation(_ag(y, p), True)),
+)
+add("item_separation_index", "ratings", lambda y, p: _ag_separation(_ag(y, p), False))
+add(
+    "item_separation_reliability",
+    "ratings",
+    lambda y, p: (lambda g: g * g / (1.0 + g * g))(_ag_separation(_ag(y, p), False)),
+)
+
+
+def _ag_kendall_w(corrected):
+    def metric(y_true, y_pred):
+        mat = _ag(y_true, y_pred)
+        n, m = mat.shape
+        ranks = np.column_stack([stats.rankdata(mat[:, j]) for j in range(m)])
+        totals = ranks.sum(axis=1)
+        s = float(np.sum((totals - totals.mean()) ** 2))
+        ties = 0.0
+        if corrected:
+            for j in range(m):
+                _, counts = np.unique(mat[:, j], return_counts=True)
+                ties += float(np.sum(counts**3 - counts))
+        denominator = m**2 * (n**3 - n) - m * ties
+        return 12.0 * s / denominator if denominator else 0.0
+
+    return metric
+
+
+add("kendall_w", "ratings", _ag_kendall_w(False))
+add("kendall_w_corrected", "ratings", _ag_kendall_w(True))
+
+
+def _ag_rwg(mat, item=0):
+    values = mat[:, item]
+    expected = (max(np.unique(mat).size, 2) ** 2 - 1) / 12.0
+    return 1.0 - float(np.var(values, ddof=1)) / expected if expected else 0.0
+
+
+add("rwg", "ratings", lambda y, p: _ag_rwg(_ag(y, p)))
+add(
+    "rwg_j",
+    "ratings",
+    lambda y, p: float(np.mean([_ag_rwg(_ag(y, p), i) for i in range(_ag(y, p).shape[1])])),
+)
+add(
+    "awg",
+    "ratings",
+    lambda y, p: float(np.mean([_ag_rwg(_ag(y, p), i) for i in range(_ag(y, p).shape[1])])),
+)
+add(
+    "adm",
+    "ratings",
+    lambda y, p: float(np.mean(np.abs(_ag(y, p) - _ag(y, p).mean(axis=1, keepdims=True)))),
+)
+
+
+def _ag_lambda(y_true, y_pred):
+    mat = _ag(y_true, y_pred)
+    a, b = mat[:, 0], mat[:, 1]
+    _, counts = np.unique(b, return_counts=True)
+    base = float(a.size - counts.max())
+    modal = np.array([np.bincount(b[a == value].astype(int)).argmax() for value in np.unique(a)])
+    error = float(
+        sum(
+            np.sum(a == value) - np.sum(b[a == value] == modal[i])
+            for i, value in enumerate(np.unique(a))
+        )
+    )
+    return (base - error) / base if base else 0.0
+
+
+def _ag_tau(y_true, y_pred):
+    mat = _ag(y_true, y_pred)
+    a, b = mat[:, 0], mat[:, 1]
+    _, counts = np.unique(b, return_counts=True)
+    base = 1.0 - float(np.sum((counts / b.size) ** 2))
+    conditional = 0.0
+    for value in np.unique(a):
+        sub = b[a == value]
+        _, sub_counts = np.unique(sub, return_counts=True)
+        conditional += (sub.size / b.size) * (1.0 - float(np.sum((sub_counts / sub.size) ** 2)))
+    return (base - conditional) / base if base else 0.0
+
+
+def _ag_std_pairwise(y_true, y_pred):
+    mat = _ag(y_true, y_pred)
+    values = [_ag_kappa(mat[:, [i, j]]) for i, j in combinations(range(mat.shape[1]), 2)]
+    return float(np.std(values, ddof=1)) if len(values) > 1 else 0.0
+
+
+add("std_pairwise_kappa", "ratings", _ag_std_pairwise)
+add("goodman_kruskal_lambda", "ratings", _ag_lambda)
+add("goodman_kruskal_tau", "ratings", _ag_tau)
 
 
 REFERENCE_CHECKS = list(CHECKS)

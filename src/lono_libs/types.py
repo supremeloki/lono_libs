@@ -38,6 +38,7 @@ INPUT_KINDS: Tuple[str, ...] = (
     "strings",  # y_true, y_pred: two strings
     "discrete",  # two sequences of discrete symbols
     "ratings",  # two raters (1-D) or a (n_subjects, n_raters) matrix
+    "binary_ratings",  # the same matrix, but every rating is 0 or 1 (KR-20/21)
     "features_labels",  # y_true: feature matrix, y_pred: cluster labels
     "clusters",  # y_true, y_pred: two cluster-label vectors
     "distribution",  # y_true: values, y_pred: (n, k) distribution parameters
