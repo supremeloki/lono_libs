@@ -6,13 +6,20 @@ kappa, Gwet AC1/AC2, Scott's pi, PABAK, Krippendorff alpha and ICC.
 split-half coefficients, standard error of measurement and separation indices.
 
 Inputs are either two 1-D rating vectors or one (subjects, raters) matrix.
+
+A few coefficients are statements about exactly two raters - Jaccard and Dice
+agreement on a median split, positive/negative agreement, the prevalence and
+bias indices.  Given a wider matrix they read the first two columns; the
+multi-rater versions of the same idea are the `mean_pairwise_*` metrics.  The
+coefficients that generalise - Conger, Gwet, Fleiss, Randolph, PABAK, ICC,
+Krippendorff - pool every rater.
 """
 
 from __future__ import annotations
 
 import math
 from itertools import combinations
-from typing import Any, Callable, List, Optional, Tuple
+from typing import Any, Callable, List, Tuple
 
 import numpy as np
 
@@ -117,44 +124,58 @@ def fleiss_kappa(mat: np.ndarray) -> float:
 
 
 def _free_marginal(mat: np.ndarray) -> float:
-    a, b = mat[:, 0], mat[:, 1]
-    observed = float(np.mean(a == b))
+    # Randolph and Brennan-Prediger both build on the agreement over *every*
+    # pair of raters, not the first two columns.  Reading only column 0 and 1
+    # made a four-rater matrix disagree with `pabak`, which measures the same
+    # observed agreement.
+    observed = _observe(mat)
     labels = np.unique(mat)
     k = max(labels.size, 2)
     return float((observed - 1.0 / k) / (1.0 - 1.0 / k))
 
 
-def _conger(mat: np.ndarray, other: Optional[np.ndarray] = None) -> float:
-    if other is not None:
-        return _conger(np.column_stack([mat, other]))
-    if mat.shape[1] > 2:
-        return _pairwise(mat, _conger)
-    a, b = mat[:, 0], mat[:, 1]
-    labels = np.union1d(np.unique(a), np.unique(b))
-    observed = float(np.mean(a == b))
-    p = np.zeros(labels.size)
-    for i, value in enumerate(labels):
-        p[i] = (np.mean(a == value) + np.mean(b == value)) / 2.0
+def _conger(mat: np.ndarray) -> float:
+    # Conger's kappa pools the marginals over all raters.  Averaging the
+    # pairwise values instead weights every rater pair equally and uses a
+    # different chance correction, so the two disagree once m > 2.
+    labels = np.unique(mat)
+    observed = _observe(mat)
+    p = np.array([np.mean(mat == value) for value in labels])
     expected = float(np.sum(p**2))
     return float(safe_div(observed - expected, 1.0 - expected))
 
 
 def _gwet(mat: np.ndarray, weighted: bool = False) -> float:
-    if mat.shape[1] > 2:
-        return _pairwise(mat, lambda x, y: _gwet(np.column_stack([x, y]), weighted))
-    a, b = mat[:, 0], mat[:, 1]
-    labels = np.union1d(np.unique(a), np.unique(b))
+    # Gwet's coefficients also pool the marginals; the two-rater formula below
+    # is the m = 2 case of this one.
+    labels = np.unique(mat)
     k = max(labels.size, 2)
+    p = np.array([np.mean(mat == value) for value in labels])
     if not weighted:
-        observed = float(np.mean(a == b))
-        p = np.array([np.mean(np.concatenate([a, b]) == value) for value in labels])
+        observed = _observe(mat)
         expected = float(np.sum(p * (1.0 - p)) / (k - 1)) if k > 1 else 0.0
     else:
         weights = _weights(labels, "linear")
         index = {value: i for i, value in enumerate(labels)}
-        observed = float(np.mean([weights[index[x], index[y]] for x, y in zip(a, b)]))
-        p = np.array([np.mean(np.concatenate([a, b]) == value) for value in labels])
-        expected = float(np.sum(weights * np.outer(p, p)))
+        pairs = list(combinations(range(mat.shape[1]), 2))
+        # AC2 uses agreement weights, 1 - w, not the disagreement weights that
+        # weighted kappa uses.  Feeding disagreement straight into the
+        # agreement formula scored perfect agreement at -0.66.
+        observed = float(
+            np.mean(
+                [
+                    1.0
+                    - np.mean(
+                        [
+                            weights[index[mat[row, i]], index[mat[row, j]]]
+                            for row in range(mat.shape[0])
+                        ]
+                    )
+                    for i, j in pairs
+                ]
+            )
+        )
+        expected = float(np.sum((1.0 - weights) * np.outer(p, p)))
     return float(safe_div(observed - expected, 1.0 - expected))
 
 
@@ -172,14 +193,16 @@ def krippendorff_alpha(mat: np.ndarray, distance: str = "nominal") -> float:
     index = {value: i for i, value in enumerate(labels)}
     coincidence = np.zeros((k, k))
     for row in range(n):
-        present = [index[value] for value in values[row]]
-        count = len(present)
-        if count < 2:
+        counts = np.zeros(k)
+        for value in values[row]:
+            counts[index[value]] += 1.0
+        raters = counts.sum()
+        if raters < 2:
             continue
-        for i in present:
-            for j in present:
-                if i != j:
-                    coincidence[i, j] += 1.0 / (count - 1)
+        # o_ck = n_c n_k / (m - 1) off the diagonal and n_c (n_c - 1) / (m - 1)
+        # on it.  The old loop skipped i == j, which threw away every pair of
+        # raters who agreed, so alpha read 0 for perfect agreement.
+        coincidence += (np.outer(counts, counts) - np.diag(counts)) / (raters - 1.0)
     total = coincidence.sum()
     if total <= 0:
         return 0.0
@@ -263,7 +286,13 @@ def _cronbach(mat: np.ndarray, standardized: bool = False) -> float:
         correlations = [pearson(mat[:, i], mat[:, j]) for i, j in combinations(range(k), 2)]
         mean_r = float(np.mean(correlations)) if correlations else 0.0
         return float(safe_div(k * mean_r, 1.0 + (k - 1) * mean_r))
-    return float(safe_div(k / (k - 1) * (1.0 - np.sum(item_variance) / total_variance), 0.0))
+    # The second positional argument of safe_div is the denominator.  It used to
+    # be 0.0 here, so every call was 0/0 and alpha came back as 0 for every
+    # input - and so did the SEM, the error variance and the separation indices
+    # built on it.
+    if total_variance <= 0:
+        return 0.0
+    return float(k / (k - 1) * (1.0 - float(np.sum(item_variance)) / total_variance))
 
 
 def _bland_altman(mat: np.ndarray) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
@@ -494,7 +523,9 @@ def _kr20(mat: np.ndarray) -> float:
         return 0.0
     p = np.clip(mat.mean(axis=0), 1e-12, 1 - 1e-12)
     total = mat.sum(axis=1)
-    total_var = float(np.var(total, ddof=1))
+    # p(1 - p) is a population variance, so the total score has to use the same
+    # convention: with ddof=1 a perfectly reliable four-item test scored 1.008.
+    total_var = float(np.var(total))
     if total_var <= 0:
         return 0.0
     return float(k / (k - 1) * (1.0 - np.sum(p * (1.0 - p)) / total_var))
@@ -506,7 +537,7 @@ def _kr21(mat: np.ndarray) -> float:
         return 0.0
     total = mat.sum(axis=1)
     mean_total = float(total.mean())
-    total_var = float(np.var(total, ddof=1))
+    total_var = float(np.var(total))
     if total_var <= 0:
         return 0.0
     return float(k / (k - 1) * (1.0 - mean_total * (k - mean_total) / (k * total_var)))
@@ -919,8 +950,18 @@ A(
     "Guttman lambda-4 split-half reliability",
     lambda a, b: _guttman(_matrix(a, b)),
 )
-A("kr20", "Kuder-Richardson 20", lambda a, b: _kr20(_matrix(a, b)))
-A("kr21", "Kuder-Richardson 21", lambda a, b: _kr21(_matrix(a, b)))
+A(
+    "kr20",
+    "Kuder-Richardson 20",
+    lambda a, b: _kr20(_matrix(a, b)),
+    kind="binary_ratings",
+)
+A(
+    "kr21",
+    "Kuder-Richardson 21",
+    lambda a, b: _kr21(_matrix(a, b)),
+    kind="binary_ratings",
+)
 A("mcdonald_omega", "McDonald's omega total", lambda a, b: _omega(_matrix(a, b)))
 A(
     "average_inter_item_correlation",
@@ -996,7 +1037,10 @@ A(
 )
 A(
     "error_variance",
-    "total variance minus item variance",
+    # The implementation is the classical residual variance, sigma^2 (1 - alpha).
+    # The old label described total variance minus item variance, which is twice
+    # the sum of the item covariances and not what the number is.
+    "total variance times one minus alpha",
     lambda a, b: _error_variance(_matrix(a, b)),
 )
 A(

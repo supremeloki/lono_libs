@@ -554,7 +554,7 @@ LONO 2.2.0 ships **1000** metrics.
 | `cronbach_alpha_drop_item_min` | ratings | higher | lowest alpha after dropping one item |
 | `cronbach_alpha_standardized` | ratings | higher | standardised Cronbach's alpha |
 | `dice_agreement` | ratings | higher | Dice agreement on a median split |
-| `error_variance` | ratings | higher | total variance minus item variance |
+| `error_variance` | ratings | higher | total variance times one minus alpha |
 | `expected_agreement` | ratings | higher | chance agreement from Fleiss marginals |
 | `fleiss_kappa` | ratings | higher | Fleiss' kappa for multiple raters |
 | `goodman_kruskal_lambda` | ratings | higher | Goodman-Kruskal lambda for agreement |
@@ -581,8 +581,8 @@ LONO 2.2.0 ships **1000** metrics.
 | `kappa_weight_p6` | ratings | higher | kappa with |i-j|^6 weights |
 | `kendall_w` | ratings | higher | Kendall's coefficient of concordance |
 | `kendall_w_corrected` | ratings | higher | tie-corrected Kendall's W |
-| `kr20` | ratings | higher | Kuder-Richardson 20 |
-| `kr21` | ratings | higher | Kuder-Richardson 21 |
+| `kr20` | binary_ratings | higher | Kuder-Richardson 20 |
+| `kr21` | binary_ratings | higher | Kuder-Richardson 21 |
 | `krippendorff_alpha_binary` | ratings | higher | Krippendorff alpha, binary metric |
 | `krippendorff_alpha_interval` | ratings | higher | Krippendorff alpha, interval metric |
 | `krippendorff_alpha_interval_absolute` | ratings | higher | Krippendorff alpha, absolute interval differences |
