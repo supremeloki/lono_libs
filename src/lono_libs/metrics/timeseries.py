@@ -37,7 +37,7 @@ def _series(y_true: Any, y_pred: Any) -> Tuple[np.ndarray, np.ndarray]:
 
 def _errors(y_true: Any, y_pred: Any) -> np.ndarray:
     a, b = _series(y_true, y_pred)
-    return b - a
+    return np.asarray(b - a, dtype=float)
 
 
 def _naive_scale(a: np.ndarray, period: int = 1) -> float:
@@ -490,7 +490,7 @@ def ts_intercept(y_true: Any, y_pred: Any) -> float:
 
 def _trend_residual(values: np.ndarray) -> np.ndarray:
     trend = np.polyfit(np.arange(values.size), values, 1)
-    return values - np.polyval(trend, np.arange(values.size))
+    return np.asarray(values - np.polyval(trend, np.arange(values.size)), dtype=float)
 
 
 def ts_trend_strength(y_true: Any, y_pred: Any) -> float:
@@ -598,7 +598,7 @@ def ts_quantile_loss_95(y_true: Any, y_pred: Any) -> float:
     return _pinball(a, _quantile_forecast(a, y_pred, 0.95), 0.95)
 
 
-def _interval(a: np.ndarray, b: np.ndarray, alpha: float = 0.1):
+def _interval(a: np.ndarray, b: np.ndarray, alpha: float = 0.1) -> Tuple[np.ndarray, np.ndarray]:
     sigma = max(_sigma(a, b), EPS)
     z = NormalDist().inv_cdf(1.0 - alpha / 2.0)
     return b - z * sigma, b + z * sigma

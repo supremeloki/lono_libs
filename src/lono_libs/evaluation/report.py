@@ -45,7 +45,7 @@ def format_table(
 def leaderboard_markdown(board: Any) -> str:
     """Markdown table for a :class:`~lono_libs.evaluation.ModelBenchmark` result."""
 
-    return board.to_markdown()
+    return str(board.to_markdown())
 
 
 def markdown_report(board: Any, *, title: str = "Model leaderboard") -> str:

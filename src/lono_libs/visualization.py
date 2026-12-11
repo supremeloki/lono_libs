@@ -137,8 +137,10 @@ class VisualizationGenerator:
             )
         ax.set_title(f"Testing Scores vs Target ({metric_name})")
         ax.set_ylabel(metric_name)
+        ax.set_xticks(range(len(model_names)))
         ax.set_xticklabels(model_names, rotation=45, ha="right")
-        ax.legend()
+        if target_score is not None:
+            ax.legend()
         ax.grid(axis="y", linestyle="--", alpha=0.7)
         plt.tight_layout()
         plt.savefig(os.path.join(self._output_dir, filename))
@@ -150,6 +152,10 @@ class VisualizationGenerator:
     def _prepare_spider_plot_data(
         self,
     ) -> Tuple[List[str], List[str], Dict[str, List[float]], List[float]]:
+        if self._full_results_df.empty or "metric_name" not in self._full_results_df.columns:
+            return [], [], {}, []
+        if "Testing Score" not in self._full_results_df.columns:
+            return [], [], {}, []
         unique_metrics = self._full_results_df["metric_name"].unique().tolist()
         if (
             "weighted_score" in self._full_results_df.columns
@@ -196,7 +202,7 @@ class VisualizationGenerator:
         angles += angles[:1]
         return top_model_names, unique_metrics, model_normalized_scores, angles
 
-    def _create_spider_plot(self, filename: str = "top_models_spider_plot.png"):
+    def _create_spider_plot(self, filename: str = "top_models_spider_plot.png") -> None:
         model_labels, metric_labels, model_data, angles = self._prepare_spider_plot_data()
         if not model_labels or not metric_labels:
             _logger.warning("Insufficient data for spider plot generation.")
@@ -259,7 +265,7 @@ class VisualizationGenerator:
         plt.close(fig)
         _logger.info(f"Spider plot saved to {os.path.join(self._output_dir, filename)}")
 
-    def generate_all_plots(self, target_overrides: Optional[Dict[str, float]] = None):
+    def generate_all_plots(self, target_overrides: Optional[Dict[str, float]] = None) -> None:
         target_overrides = target_overrides if target_overrides is not None else {}
         unique_metrics = self._full_results_df["metric_name"].unique()
         for metric in unique_metrics:

@@ -307,7 +307,7 @@ class MetricsOptimizer:
     # ------------------------------------------------------------------
     # Plotting
     # ------------------------------------------------------------------
-    def create_spider_plot(self, metrics: Mapping[str, Any], ax: Any = None):
+    def create_spider_plot(self, metrics: Mapping[str, Any], ax: Any = None) -> Any:
         """Draw one model's normalised metrics on a polar axis."""
         import matplotlib.pyplot as plt
 
@@ -326,7 +326,7 @@ class MetricsOptimizer:
         ax.set_title(str(metrics.get("Model", "Model")))
         return ax
 
-    def plot_top_models(self, n: int = 3):
+    def plot_top_models(self, n: int = 3) -> Any:
         """Spider plots for the ``n`` best models, each with a reference ring."""
         import matplotlib.pyplot as plt
 

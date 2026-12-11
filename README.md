@@ -61,8 +61,17 @@ gradient-boosting libraries are optional and only needed for the model zoo.
   normalises every metric to 0–100 in the right direction, and ranks models by
   the mean normalised score.
 - **No silent drift.** The suite executes all 1,000 metrics with fixtures that
-  match their declared input kind, and compares key metrics against scikit-learn
-  and scipy.
+  match their declared input kind, and checks **515** of them against formulas
+  reimplemented from scikit-learn, scipy and NumPy alone to a relative tolerance
+  of 1e-7 (`tests/_references.py`, `tests/test_reference_values.py`). The
+  remaining 485 are executed but not value-checked; that count is asserted in
+  the suite so it cannot shrink quietly. Three real formula errors were found
+  this way: `information_gain` disagreed with `mutual_information` on the same
+  input, and `nll_beta` and `nll_negative_binomial` returned the log likelihood
+  instead of its negative, so a better fit lowered the score.
+  `tests/test_properties.py` adds 51 metamorphic checks (symmetry, triangle
+  inequality, range, row-order and relabelling invariance) that a single
+  hand-picked fixture cannot catch.
 
 ## Installation
 
@@ -191,7 +200,9 @@ lono docs docs/metrics-reference.md
 | Time series | ts_mae, ts_mase, ts_theil_u2, ts_dtw_distance | 100 |
 
 The generated [metric reference](docs/metrics-reference.md) lists every name,
-input kind, direction and formula.
+input kind, direction and formula. [docs/performance.md](docs/performance.md) is
+the measured cost of the same thousand metrics (`bench/bench_metrics.py`) -
+median 41 µs, 95th percentile 411 µs, whole sweep 120 ms on the machine it names.
 
 ## Input kinds
 

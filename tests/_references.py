@@ -1,0 +1,1812 @@
+"""Independent reference implementations for the metric catalogue.
+
+Every entry pairs a metric name with a function written against NumPy, SciPy or
+scikit-learn - never against LONO's own code - plus the input kind its fixture
+provides.  ``tests/test_reference_values.py`` asserts that each entry agrees with
+the library to 1e-7.  The formulas are spelled out here instead of imported from
+``lono_libs`` so that a copy-paste regression cannot pass on both sides.
+
+Conventions that differ from the obvious library call are stated inline, for
+example ``brier_score`` sums over classes before averaging over samples.
+"""
+
+from __future__ import annotations
+
+import math
+
+import numpy as np
+from scipy import stats
+from scipy.spatial import distance as ssd
+from sklearn import metrics as skm
+from sklearn.preprocessing import label_binarize
+
+
+def ent(counts, base=2.0):
+    p = np.asarray(counts, dtype=float)
+    p = p / p.sum()
+    p = p[p > 0]
+    return float(-(p * np.log(p)).sum() / math.log(base))
+
+
+def hist(a, b):
+    a = np.abs(np.asarray(a, dtype=float))
+    b = np.abs(np.asarray(b, dtype=float))
+    return a / a.sum(), b / b.sum()
+
+
+def joint_counts(a, b):
+    ua = {v: i for i, v in enumerate(sorted(set(a)))}
+    ub = {v: i for i, v in enumerate(sorted(set(b)))}
+    m = np.zeros((len(ua), len(ub)))
+    for x, y in zip(a, b):
+        m[ua[x], ub[y]] += 1
+    return m
+
+
+def mi(a, b, base=2.0):
+    m = joint_counts(a, b)
+    total = m.sum()
+    pa = m.sum(axis=1) / total
+    pb = m.sum(axis=0) / total
+    pab = m / total
+    out = 0.0
+    for i in range(m.shape[0]):
+        for j in range(m.shape[1]):
+            if pab[i, j] > 0:
+                out += pab[i, j] * math.log(pab[i, j] / (pa[i] * pb[j]))
+    return out / math.log(base)
+
+
+def cm_binary(yt, yp):
+    tp = int(((yt == 1) & (yp == 1)).sum())
+    tn = int(((yt == 0) & (yp == 0)).sum())
+    fp = int(((yt == 0) & (yp == 1)).sum())
+    fn = int(((yt == 1) & (yp == 0)).sum())
+    return tp, tn, fp, fn
+
+
+def per_class(yt, yp, label):
+    tp = int(((yt == label) & (yp == label)).sum())
+    fp = int(((yt != label) & (yp == label)).sum())
+    fn = int(((yt == label) & (yp != label)).sum())
+    tn = int(((yt != label) & (yp != label)).sum())
+    return tp, tn, fp, fn
+
+
+def lev(a, b):
+    d = np.zeros((len(a) + 1, len(b) + 1), dtype=int)
+    d[:, 0] = range(len(a) + 1)
+    d[0, :] = range(len(b) + 1)
+    for i in range(1, len(a) + 1):
+        for j in range(1, len(b) + 1):
+            d[i, j] = min(
+                d[i - 1, j] + 1,
+                d[i, j - 1] + 1,
+                d[i - 1, j - 1] + (a[i - 1] != b[j - 1]),
+            )
+    return int(d[-1, -1])
+
+
+def rank(x):
+    return stats.rankdata(x)
+
+
+def probs_of(values):
+    vals, counts = np.unique(values, return_counts=True)
+    return {v: c / counts.sum() for v, c in zip(vals, counts)}
+
+
+def cross_ent(a, b):
+    pa, pb = probs_of(a), probs_of(b)
+    return float(-sum(p * math.log2(pb.get(v, 1e-15)) for v, p in pa.items()))
+
+
+def kl(a, b):
+    return float(cross_ent(a, b) - ent(np.unique(a, return_counts=True)[1]))
+
+
+def js(a, b):
+    pa, pb = probs_of(a), probs_of(b)
+    keys = set(pa) | set(pb)
+    m = {k: 0.5 * pa.get(k, 0.0) + 0.5 * pb.get(k, 0.0) for k in keys}
+    out = 0.0
+    for p_ in (pa, pb):
+        for k, v in p_.items():
+            if v > 0:
+                out += 0.5 * v * math.log2(v / m[k])
+    return float(out)
+
+
+CHECKS = []
+
+
+def add(name, kind, ref):
+    CHECKS.append((name, kind, ref))
+
+
+def huber(y, p, delta=1.0):
+    e = np.abs(y - p)
+    return float(np.mean(np.where(e <= delta, 0.5 * e**2, delta * (e - 0.5 * delta))))
+
+
+# ---------------------------------------------------------------- regression
+add("mae", "continuous", lambda y, p: skm.mean_absolute_error(y, p))
+add("mse", "continuous", lambda y, p: skm.mean_squared_error(y, p))
+add("rmse", "continuous", lambda y, p: float(np.sqrt(skm.mean_squared_error(y, p))))
+add("r2_score", "continuous", lambda y, p: skm.r2_score(y, p))
+add("mape", "continuous", lambda y, p: skm.mean_absolute_percentage_error(y, p))
+add("msle", "continuous", lambda y, p: skm.mean_squared_log_error(y, p))
+add("rmsle", "continuous", lambda y, p: float(np.sqrt(skm.mean_squared_log_error(y, p))))
+add("max_error", "continuous", lambda y, p: skm.max_error(y, p))
+add("median_absolute_error", "continuous", lambda y, p: skm.median_absolute_error(y, p))
+add("explained_variance_score", "continuous", lambda y, p: skm.explained_variance_score(y, p))
+add("mean_bias_error", "continuous", lambda y, p: float(np.mean(p - y)))
+add("poisson_deviance", "continuous", lambda y, p: skm.mean_poisson_deviance(y, p))
+add("gamma_deviance", "continuous", lambda y, p: skm.mean_gamma_deviance(y, p))
+add("tweedie_deviance", "continuous", lambda y, p: skm.mean_tweedie_deviance(y, p, power=1.5))
+add("tweedie_deviance_p0_0", "continuous", lambda y, p: skm.mean_tweedie_deviance(y, p, power=0.0))
+add("tweedie_deviance_p1_0", "continuous", lambda y, p: skm.mean_tweedie_deviance(y, p, power=1.0))
+add("tweedie_deviance_p2_5", "continuous", lambda y, p: skm.mean_tweedie_deviance(y, p, power=2.5))
+add("tweedie_deviance_p3_0", "continuous", lambda y, p: skm.mean_tweedie_deviance(y, p, power=3.0))
+add("mean_absolute_deviation", "continuous", lambda y, p: float(np.mean(np.abs(y - np.mean(y)))))
+add(
+    "median_absolute_deviation",
+    "continuous",
+    lambda y, p: float(np.median(np.abs(y - np.median(y)))),
+)
+add("residual_sum_of_squares", "continuous", lambda y, p: float(np.sum((p - y) ** 2)))
+add("total_sum_of_squares", "continuous", lambda y, p: float(np.sum((y - np.mean(y)) ** 2)))
+add("wape", "continuous", lambda y, p: float(np.sum(np.abs(y - p)) / np.sum(np.abs(y))))
+add("smape", "continuous", lambda y, p: float(np.mean(2 * np.abs(y - p) / (np.abs(y) + np.abs(p)))))
+add("mspe", "continuous", lambda y, p: float(np.mean(((p - y) / y) ** 2)))
+add("rmspe", "continuous", lambda y, p: float(np.sqrt(np.mean(((p - y) / y) ** 2))))
+add("mean_relative_error", "continuous", lambda y, p: float(np.mean((p - y) / y)))
+add("median_relative_error", "continuous", lambda y, p: float(np.median((p - y) / y)))
+add(
+    "mean_absolute_log_error",
+    "continuous",
+    lambda y, p: float(np.mean(np.abs(np.log(p) - np.log(y)))),
+)
+add(
+    "mae_over_range", "continuous", lambda y, p: float(np.mean(np.abs(p - y)) / (y.max() - y.min()))
+)
+add(
+    "normalized_rmse_std",
+    "continuous",
+    lambda y, p: float(np.sqrt(np.mean((p - y) ** 2)) / np.std(y, ddof=0)),
+)
+add(
+    "normalized_mae_mean",
+    "continuous",
+    lambda y, p: float(np.mean(np.abs(p - y)) / np.mean(np.abs(y))),
+)
+add(
+    "coefficient_of_variation_rmse",
+    "continuous",
+    lambda y, p: float(np.sqrt(np.mean((p - y) ** 2)) / np.mean(y)),
+)
+add(
+    "mean_squared_error_relative_to_variance",
+    "continuous",
+    lambda y, p: float(np.mean((p - y) ** 2) / np.var(y, ddof=0)),
+)
+add(
+    "relative_absolute_error",
+    "continuous",
+    lambda y, p: float(np.sum(np.abs(p - y)) / np.sum(np.abs(y - np.mean(y)))),
+)
+add(
+    "relative_squared_error",
+    "continuous",
+    lambda y, p: float(np.sum((p - y) ** 2) / np.sum((y - np.mean(y)) ** 2)),
+)
+add(
+    "durbin_watson",
+    "continuous",
+    lambda y, p: float(np.sum(np.diff(p - y) ** 2) / np.sum((p - y) ** 2)),
+)
+add(
+    "residual_standard_error",
+    "continuous",
+    lambda y, p: float(np.sqrt(np.sum((p - y) ** 2) / (y.size - 2))),
+)
+add("r2_log", "continuous", lambda y, p: skm.r2_score(np.log1p(y), np.log1p(p)))
+add("r2_sqrt", "continuous", lambda y, p: skm.r2_score(np.sqrt(y), np.sqrt(p)))
+add("r2_uncentered", "continuous", lambda y, p: float(1 - np.sum((p - y) ** 2) / np.sum(y**2)))
+add(
+    "adjusted_r2",
+    "continuous",
+    lambda y, p: float(1 - (1 - skm.r2_score(y, p)) * (y.size - 1) / (y.size - 2)),
+)
+add("r2_ranks", "continuous", lambda y, p: float(stats.spearmanr(y, p)[0] ** 2))
+add("skewness_residuals", "continuous", lambda y, p: float(stats.skew(p - y, bias=False)))
+add(
+    "excess_kurtosis_residuals",
+    "continuous",
+    lambda y, p: float(stats.kurtosis(p - y, fisher=True, bias=True)),
+)
+add(
+    "kurtosis_residuals",
+    "continuous",
+    lambda y, p: float(stats.kurtosis(p - y, fisher=True, bias=False)),
+)
+add("huber_loss", "continuous", huber)
+add("huber_loss_delta_0_25", "continuous", lambda y, p: huber(y, p, 0.25))
+add("huber_loss_delta_0_5", "continuous", lambda y, p: huber(y, p, 0.5))
+add("huber_loss_delta_2_0", "continuous", lambda y, p: huber(y, p, 2.0))
+add("huber_loss_delta_5_0", "continuous", lambda y, p: huber(y, p, 5.0))
+add("huber_loss_delta_10_0", "continuous", lambda y, p: huber(y, p, 10.0))
+add(
+    "epsilon_insensitive",
+    "continuous",
+    lambda y, p: float(np.mean(np.maximum(0.0, np.abs(y - p) - 0.1))),
+)
+add(
+    "epsilon_insensitive_0_01",
+    "continuous",
+    lambda y, p: float(np.mean(np.maximum(0.0, np.abs(y - p) - 0.01))),
+)
+add(
+    "epsilon_insensitive_0_05",
+    "continuous",
+    lambda y, p: float(np.mean(np.maximum(0.0, np.abs(y - p) - 0.05))),
+)
+add(
+    "epsilon_insensitive_0_2",
+    "continuous",
+    lambda y, p: float(np.mean(np.maximum(0.0, np.abs(y - p) - 0.2))),
+)
+add(
+    "epsilon_insensitive_0_5",
+    "continuous",
+    lambda y, p: float(np.mean(np.maximum(0.0, np.abs(y - p) - 0.5))),
+)
+add(
+    "squared_epsilon_insensitive",
+    "continuous",
+    lambda y, p: float(np.mean(np.maximum(0.0, np.abs(y - p) - 0.1) ** 2)),
+)
+add(
+    "mean_lp_loss_p1_5",
+    "continuous",
+    lambda y, p: float(np.mean(np.abs(y - p) ** 1.5) ** (1.0 / 1.5)),
+)
+add(
+    "mean_lp_loss_p3_0",
+    "continuous",
+    lambda y, p: float(np.mean(np.abs(y - p) ** 3.0) ** (1.0 / 3.0)),
+)
+add(
+    "mean_lp_loss_p4_0",
+    "continuous",
+    lambda y, p: float(np.mean(np.abs(y - p) ** 4.0) ** (1.0 / 4.0)),
+)
+add(
+    "mean_lp_loss_p5_0",
+    "continuous",
+    lambda y, p: float(np.mean(np.abs(y - p) ** 5.0) ** (1.0 / 5.0)),
+)
+add(
+    "mean_lp_loss_p6_0",
+    "continuous",
+    lambda y, p: float(np.mean(np.abs(y - p) ** 6.0) ** (1.0 / 6.0)),
+)
+add(
+    "mean_lp_loss_p8_0",
+    "continuous",
+    lambda y, p: float(np.mean(np.abs(y - p) ** 8.0) ** (1.0 / 8.0)),
+)
+add(
+    "pinball_loss_q0_05",
+    "continuous",
+    lambda y, p: float(np.mean(np.maximum(0.05 * (y - p), -0.95 * (y - p)))),
+)
+add(
+    "pinball_loss_q0_1",
+    "continuous",
+    lambda y, p: float(np.mean(np.maximum(0.1 * (y - p), -0.9 * (y - p)))),
+)
+add(
+    "pinball_loss_q0_25",
+    "continuous",
+    lambda y, p: float(np.mean(np.maximum(0.25 * (y - p), -0.75 * (y - p)))),
+)
+add(
+    "pinball_loss_q0_5",
+    "continuous",
+    lambda y, p: float(np.mean(np.maximum(0.5 * (y - p), -0.5 * (y - p)))),
+)
+add(
+    "pinball_loss_q0_75",
+    "continuous",
+    lambda y, p: float(np.mean(np.maximum(0.75 * (y - p), -0.25 * (y - p)))),
+)
+add(
+    "pinball_loss_q0_9",
+    "continuous",
+    lambda y, p: float(np.mean(np.maximum(0.9 * (y - p), -0.1 * (y - p)))),
+)
+add(
+    "pinball_loss_q0_95",
+    "continuous",
+    lambda y, p: float(np.mean(np.maximum(0.95 * (y - p), -0.05 * (y - p)))),
+)
+add("pseudo_huber_loss", "continuous", lambda y, p: float(np.mean(np.sqrt(1 + (p - y) ** 2) - 1)))
+add(
+    "log_cosh_loss",
+    "continuous",
+    lambda y, p: float(np.mean(np.log((np.exp(p - y) + np.exp(y - p)) / 2))),
+)
+add("fair_loss", "continuous", lambda y, p: float(np.mean(np.abs(y - p) - np.log1p(np.abs(y - p)))))
+add("cauchy_loss", "continuous", lambda y, p: float(np.mean(0.5 * np.log1p((y - p) ** 2))))
+add("arctan_loss", "continuous", lambda y, p: float(np.mean(np.arctan(y - p) ** 2)))
+add(
+    "mean_absolute_error_relative_to_mean",
+    "continuous",
+    lambda y, p: float(np.mean(np.abs(p - y)) / np.mean(np.abs(y))),
+)
+add(
+    "mae_over_iqr",
+    "continuous",
+    lambda y, p: float(np.mean(np.abs(p - y)) / (np.percentile(y, 75) - np.percentile(y, 25))),
+)
+add(
+    "mae_weighted_by_actual",
+    "continuous",
+    lambda y, p: float(np.sum(np.abs(y) * np.abs(p - y)) / np.sum(np.abs(y))),
+)
+add(
+    "mse_weighted_by_actual",
+    "continuous",
+    lambda y, p: float(np.sum(np.abs(y) * (p - y) ** 2) / np.sum(np.abs(y))),
+)
+add(
+    "mape_weighted_by_actual",
+    "continuous",
+    lambda y, p: float(np.sum(np.abs(y) * np.abs(p - y) / np.abs(y)) / np.sum(np.abs(y))),
+)
+add(
+    "concordance_correlation_coefficient",
+    "continuous",
+    lambda y, p: float(
+        2
+        * np.mean((y - y.mean()) * (p - p.mean()))
+        / (np.var(y) + np.var(p) + (y.mean() - p.mean()) ** 2)
+    ),
+)
+add("mase", "continuous", lambda y, p: float(np.mean(np.abs(y - p)) / np.mean(np.abs(np.diff(y)))))
+add(
+    "rmsse",
+    "continuous",
+    lambda y, p: float(np.sqrt(np.mean((y - p) ** 2)) / np.sqrt(np.mean(np.diff(y) ** 2))),
+)
+add(
+    "residual_autocorrelation_lag1",
+    "continuous",
+    lambda y, p: float(np.corrcoef((p - y)[:-1], (p - y)[1:])[0, 1]),
+)
+add(
+    "residual_autocorrelation_lag2",
+    "continuous",
+    lambda y, p: float(np.corrcoef((p - y)[:-2], (p - y)[2:])[0, 1]),
+)
+
+# ------------------------------------------------------------ classification
+add("accuracy", "labels", lambda y, p: skm.accuracy_score(y, p))
+add("balanced_accuracy", "labels", lambda y, p: skm.balanced_accuracy_score(y, p))
+add("cohens_kappa", "labels", lambda y, p: skm.cohen_kappa_score(y, p))
+add("f1_macro", "labels", lambda y, p: skm.f1_score(y, p, average="macro"))
+add("f1_micro", "labels", lambda y, p: skm.f1_score(y, p, average="micro"))
+add("f1_weighted", "labels", lambda y, p: skm.f1_score(y, p, average="weighted"))
+add("f1_score", "labels", lambda y, p: skm.f1_score(y, p))
+add("precision_macro", "labels", lambda y, p: skm.precision_score(y, p, average="macro"))
+add("precision_micro", "labels", lambda y, p: skm.precision_score(y, p, average="micro"))
+add("precision_weighted", "labels", lambda y, p: skm.precision_score(y, p, average="weighted"))
+add("precision", "labels", lambda y, p: skm.precision_score(y, p))
+add("recall_macro", "labels", lambda y, p: skm.recall_score(y, p, average="macro"))
+add("recall_micro", "labels", lambda y, p: skm.recall_score(y, p, average="micro"))
+add("recall_weighted", "labels", lambda y, p: skm.recall_score(y, p, average="weighted"))
+add("recall", "labels", lambda y, p: skm.recall_score(y, p))
+add("fbeta_0_25", "labels", lambda y, p: skm.fbeta_score(y, p, beta=0.25))
+add("fbeta_0_5", "labels", lambda y, p: skm.fbeta_score(y, p, beta=0.5))
+add("fbeta_1_5", "labels", lambda y, p: skm.fbeta_score(y, p, beta=1.5))
+add("fbeta_2", "labels", lambda y, p: skm.fbeta_score(y, p, beta=2.0))
+add("fbeta_3", "labels", lambda y, p: skm.fbeta_score(y, p, beta=3.0))
+add("fbeta_4", "labels", lambda y, p: skm.fbeta_score(y, p, beta=4.0))
+add("fbeta_0_5_macro", "labels", lambda y, p: skm.fbeta_score(y, p, beta=0.5, average="macro"))
+add("fbeta_0_5_micro", "labels", lambda y, p: skm.fbeta_score(y, p, beta=0.5, average="micro"))
+add(
+    "fbeta_0_5_weighted", "labels", lambda y, p: skm.fbeta_score(y, p, beta=0.5, average="weighted")
+)
+add("fbeta_2_0_macro", "labels", lambda y, p: skm.fbeta_score(y, p, beta=2.0, average="macro"))
+add("fbeta_2_0_micro", "labels", lambda y, p: skm.fbeta_score(y, p, beta=2.0, average="micro"))
+add(
+    "fbeta_2_0_weighted", "labels", lambda y, p: skm.fbeta_score(y, p, beta=2.0, average="weighted")
+)
+add("hamming_loss", "labels", lambda y, p: skm.hamming_loss(y, p))
+add("hamming_score", "labels", lambda y, p: 1 - skm.hamming_loss(y, p))
+add("matthews_corrcoef", "labels", lambda y, p: skm.matthews_corrcoef(y, p))
+add("jaccard_macro", "labels", lambda y, p: skm.jaccard_score(y, p, average="macro"))
+add("jaccard_micro", "labels", lambda y, p: skm.jaccard_score(y, p, average="micro"))
+add("jaccard_weighted", "labels", lambda y, p: skm.jaccard_score(y, p, average="weighted"))
+add("zero_one_loss", "labels", lambda y, p: skm.zero_one_loss(y, p))
+add("error_rate", "labels", lambda y, p: 1 - skm.accuracy_score(y, p))
+add("prevalence", "labels", lambda y, p: float(np.mean(y)))
+add("prediction_bias", "labels", lambda y, p: float(np.mean(p)))
+add(
+    "specificity",
+    "labels",
+    lambda y, p: float(cm_binary(y, p)[1] / (cm_binary(y, p)[1] + cm_binary(y, p)[2])),
+)
+add(
+    "false_positive_rate",
+    "labels",
+    lambda y, p: float(cm_binary(y, p)[2] / (cm_binary(y, p)[2] + cm_binary(y, p)[1])),
+)
+add(
+    "false_negative_rate",
+    "labels",
+    lambda y, p: float(cm_binary(y, p)[3] / (cm_binary(y, p)[3] + cm_binary(y, p)[0])),
+)
+add(
+    "negative_predictive_value",
+    "labels",
+    lambda y, p: float(cm_binary(y, p)[1] / (cm_binary(y, p)[1] + cm_binary(y, p)[3])),
+)
+add(
+    "false_discovery_rate",
+    "labels",
+    lambda y, p: float(cm_binary(y, p)[2] / (cm_binary(y, p)[2] + cm_binary(y, p)[0])),
+)
+add(
+    "false_omission_rate",
+    "labels",
+    lambda y, p: float(cm_binary(y, p)[3] / (cm_binary(y, p)[3] + cm_binary(y, p)[1])),
+)
+add(
+    "threat_score",
+    "labels",
+    lambda y, p: float(
+        cm_binary(y, p)[0] / (cm_binary(y, p)[0] + cm_binary(y, p)[2] + cm_binary(y, p)[3])
+    ),
+)
+add(
+    "dice_score",
+    "labels",
+    lambda y, p: float(
+        2 * cm_binary(y, p)[0] / (2 * cm_binary(y, p)[0] + cm_binary(y, p)[2] + cm_binary(y, p)[3])
+    ),
+)
+add(
+    "jaccard_score",
+    "labels",
+    lambda y, p: float(
+        cm_binary(y, p)[0] / (cm_binary(y, p)[0] + cm_binary(y, p)[2] + cm_binary(y, p)[3])
+    ),
+)
+add(
+    "fowlkes_mallows_index",
+    "labels",
+    lambda y, p: float(
+        cm_binary(y, p)[0]
+        / np.sqrt(
+            (cm_binary(y, p)[0] + cm_binary(y, p)[2]) * (cm_binary(y, p)[0] + cm_binary(y, p)[3])
+        )
+    ),
+)
+add(
+    "youden_j",
+    "labels",
+    lambda y, p: float(
+        cm_binary(y, p)[0] / (cm_binary(y, p)[0] + cm_binary(y, p)[3])
+        + cm_binary(y, p)[1] / (cm_binary(y, p)[1] + cm_binary(y, p)[2])
+        - 1
+    ),
+)
+add(
+    "informedness",
+    "labels",
+    lambda y, p: float(
+        cm_binary(y, p)[0] / (cm_binary(y, p)[0] + cm_binary(y, p)[3])
+        + cm_binary(y, p)[1] / (cm_binary(y, p)[1] + cm_binary(y, p)[2])
+        - 1
+    ),
+)
+add(
+    "markedness",
+    "labels",
+    lambda y, p: float(
+        cm_binary(y, p)[0] / (cm_binary(y, p)[0] + cm_binary(y, p)[2])
+        + cm_binary(y, p)[1] / (cm_binary(y, p)[1] + cm_binary(y, p)[3])
+        - 1
+    ),
+)
+add(
+    "geometric_mean_score",
+    "labels",
+    lambda y, p: float(
+        np.sqrt(
+            (cm_binary(y, p)[0] / (cm_binary(y, p)[0] + cm_binary(y, p)[3]))
+            * (cm_binary(y, p)[1] / (cm_binary(y, p)[1] + cm_binary(y, p)[2]))
+        )
+    ),
+)
+add(
+    "class_imbalance_ratio",
+    "labels",
+    lambda y, p: float(np.bincount(y).max() / np.bincount(y).min()),
+)
+add("balanced_error_rate", "labels", lambda y, p: 1 - skm.balanced_accuracy_score(y, p))
+add(
+    "positive_likelihood_ratio",
+    "labels",
+    lambda y, p: float(
+        (cm_binary(y, p)[0] / (cm_binary(y, p)[0] + cm_binary(y, p)[3]))
+        / (cm_binary(y, p)[2] / (cm_binary(y, p)[2] + cm_binary(y, p)[1]))
+    ),
+)
+add(
+    "negative_likelihood_ratio",
+    "labels",
+    lambda y, p: float(
+        (cm_binary(y, p)[3] / (cm_binary(y, p)[3] + cm_binary(y, p)[0]))
+        / (cm_binary(y, p)[1] / (cm_binary(y, p)[1] + cm_binary(y, p)[2]))
+    ),
+)
+add(
+    "diagnostic_odds_ratio",
+    "labels",
+    lambda y, p: float(
+        cm_binary(y, p)[0] * cm_binary(y, p)[1] / (cm_binary(y, p)[2] * cm_binary(y, p)[3])
+    ),
+)
+add(
+    "f1_class_0",
+    "labels",
+    lambda y, p: float(
+        2
+        * per_class(y, p, 0)[0]
+        / (2 * per_class(y, p, 0)[0] + per_class(y, p, 0)[2] + per_class(y, p, 0)[3])
+    ),
+)
+add(
+    "precision_class_0",
+    "labels",
+    lambda y, p: float(
+        per_class(y, p, 0)[0] / (per_class(y, p, 0)[0] + per_class(y, p, 0)[2])
+        if False
+        else per_class(y, p, 0)[0] / (per_class(y, p, 0)[0] + per_class(y, p, 0)[2])
+    ),
+)
+add(
+    "recall_class_0",
+    "labels",
+    lambda y, p: float(per_class(y, p, 0)[0] / (per_class(y, p, 0)[0] + per_class(y, p, 0)[3])),
+)
+add(
+    "specificity_class_0",
+    "labels",
+    lambda y, p: float(per_class(y, p, 0)[1] / (per_class(y, p, 0)[1] + per_class(y, p, 0)[2])),
+)
+add(
+    "npv_class_0",
+    "labels",
+    lambda y, p: float(per_class(y, p, 0)[1] / (per_class(y, p, 0)[1] + per_class(y, p, 0)[3])),
+)
+add(
+    "false_positive_rate_macro",
+    "labels",
+    lambda y, p: float(
+        np.mean(
+            [
+                per_class(y, p, c)[2] / (per_class(y, p, c)[2] + per_class(y, p, c)[1])
+                for c in np.unique(y)
+            ]
+        )
+    ),
+)
+add(
+    "false_negative_rate_macro",
+    "labels",
+    lambda y, p: float(
+        np.mean(
+            [
+                per_class(y, p, c)[3] / (per_class(y, p, c)[3] + per_class(y, p, c)[0])
+                for c in np.unique(y)
+            ]
+        )
+    ),
+)
+add(
+    "specificity_macro",
+    "labels",
+    lambda y, p: float(
+        np.mean(
+            [
+                per_class(y, p, c)[1] / (per_class(y, p, c)[1] + per_class(y, p, c)[2])
+                for c in np.unique(y)
+            ]
+        )
+    ),
+)
+add(
+    "npv_macro",
+    "labels",
+    lambda y, p: float(
+        np.mean(
+            [
+                per_class(y, p, c)[1] / (per_class(y, p, c)[1] + per_class(y, p, c)[3])
+                for c in np.unique(y)
+            ]
+        )
+    ),
+)
+
+# multilabel
+add(
+    "multilabel_f1_macro",
+    "multilabel",
+    lambda y, p: skm.f1_score(y, p, average="macro", zero_division=0),
+)
+add(
+    "multilabel_f1_micro",
+    "multilabel",
+    lambda y, p: skm.f1_score(y, p, average="micro", zero_division=0),
+)
+add(
+    "multilabel_f1_weighted",
+    "multilabel",
+    lambda y, p: skm.f1_score(y, p, average="weighted", zero_division=0),
+)
+add(
+    "multilabel_f1_samples",
+    "multilabel",
+    lambda y, p: skm.f1_score(y, p, average="samples", zero_division=0),
+)
+add(
+    "multilabel_precision_macro",
+    "multilabel",
+    lambda y, p: skm.precision_score(y, p, average="macro", zero_division=0),
+)
+add(
+    "multilabel_precision_micro",
+    "multilabel",
+    lambda y, p: skm.precision_score(y, p, average="micro", zero_division=0),
+)
+add(
+    "multilabel_precision_samples",
+    "multilabel",
+    lambda y, p: skm.precision_score(y, p, average="samples", zero_division=0),
+)
+add(
+    "multilabel_precision_weighted",
+    "multilabel",
+    lambda y, p: skm.precision_score(y, p, average="weighted", zero_division=0),
+)
+add(
+    "multilabel_recall_macro",
+    "multilabel",
+    lambda y, p: skm.recall_score(y, p, average="macro", zero_division=0),
+)
+add(
+    "multilabel_recall_micro",
+    "multilabel",
+    lambda y, p: skm.recall_score(y, p, average="micro", zero_division=0),
+)
+add(
+    "multilabel_recall_samples",
+    "multilabel",
+    lambda y, p: skm.recall_score(y, p, average="samples", zero_division=0),
+)
+add(
+    "multilabel_recall_weighted",
+    "multilabel",
+    lambda y, p: skm.recall_score(y, p, average="weighted", zero_division=0),
+)
+add("multilabel_zero_one_loss", "multilabel", lambda y, p: skm.zero_one_loss(y, p))
+add("multilabel_hamming_loss", "multilabel", lambda y, p: skm.hamming_loss(y, p))
+add(
+    "multilabel_jaccard_micro",
+    "multilabel",
+    lambda y, p: skm.jaccard_score(y, p, average="micro", zero_division=0),
+)
+add("subset_accuracy", "multilabel", lambda y, p: float(np.all(y == p, axis=1).mean()))
+
+# ---------------------------------------------------------------- clustering
+add("silhouette_score", "features_labels", lambda X, lab: skm.silhouette_score(X, lab))
+add(
+    "silhouette_cosine",
+    "features_labels",
+    lambda X, lab: skm.silhouette_score(X, lab, metric="cosine"),
+)
+add(
+    "silhouette_manhattan",
+    "features_labels",
+    lambda X, lab: skm.silhouette_score(X, lab, metric="manhattan"),
+)
+add(
+    "silhouette_squared",
+    "features_labels",
+    lambda X, lab: skm.silhouette_score(X, lab, metric="sqeuclidean"),
+)
+add("davies_bouldin_score", "features_labels", lambda X, lab: skm.davies_bouldin_score(X, lab))
+add(
+    "calinski_harabasz_score", "features_labels", lambda X, lab: skm.calinski_harabasz_score(X, lab)
+)
+add("n_clusters", "features_labels", lambda X, lab: float(len(np.unique(lab))))
+add(
+    "largest_cluster_fraction",
+    "features_labels",
+    lambda X, lab: float(np.bincount(lab).max() / len(lab)),
+)
+add(
+    "smallest_cluster_fraction",
+    "features_labels",
+    lambda X, lab: float(np.bincount(lab)[np.bincount(lab) > 0].min() / len(lab)),
+)
+add(
+    "cluster_balance",
+    "features_labels",
+    lambda X, lab: float(np.bincount(lab)[np.bincount(lab) > 0].min() / np.bincount(lab).max()),
+)
+add("total_ss", "features_labels", lambda X, lab: float(np.sum((X - X.mean(axis=0)) ** 2)))
+add(
+    "within_cluster_ss",
+    "features_labels",
+    lambda X, lab: float(
+        sum(np.sum((X[lab == c] - X[lab == c].mean(axis=0)) ** 2) for c in np.unique(lab))
+    ),
+)
+add("cluster_size_max", "features_labels", lambda X, lab: float(np.bincount(lab).max()))
+add(
+    "cluster_size_min",
+    "features_labels",
+    lambda X, lab: float(np.bincount(lab)[np.bincount(lab) > 0].min()),
+)
+add("cluster_size_mean", "features_labels", lambda X, lab: float(np.bincount(lab).mean()))
+add("cluster_size_median", "features_labels", lambda X, lab: float(np.median(np.bincount(lab))))
+add("cluster_size_std", "features_labels", lambda X, lab: float(np.std(np.bincount(lab), ddof=1)))
+add("noise_fraction", "features_labels", lambda X, lab: float(np.mean(lab == -1)))
+add(
+    "inertia",
+    "features_labels",
+    lambda X, lab: float(
+        sum(np.sum((X[lab == c] - X[lab == c].mean(axis=0)) ** 2) for c in np.unique(lab))
+    ),
+)
+add(
+    "mean_radius",
+    "features_labels",
+    lambda X, lab: float(
+        np.mean(
+            [
+                np.mean(np.sqrt(np.sum((X[lab == c] - X[lab == c].mean(axis=0)) ** 2, axis=1)))
+                for c in np.unique(lab)
+            ]
+        )
+    ),
+)
+add(
+    "max_radius",
+    "features_labels",
+    lambda X, lab: float(
+        np.max(
+            [
+                np.mean(np.sqrt(np.sum((X[lab == c] - X[lab == c].mean(axis=0)) ** 2, axis=1)))
+                for c in np.unique(lab)
+            ]
+        )
+    ),
+)
+add(
+    "centroid_norm_mean",
+    "features_labels",
+    lambda X, lab: float(
+        np.mean([np.linalg.norm(X[lab == c].mean(axis=0)) for c in np.unique(lab)])
+    ),
+)
+add(
+    "centroid_spread",
+    "features_labels",
+    lambda X, lab: float(
+        np.mean([np.linalg.norm(X[lab == c].mean(axis=0) - X.mean(axis=0)) for c in np.unique(lab)])
+    ),
+)
+
+add("adjusted_rand_index", "clusters", lambda y, p: skm.adjusted_rand_score(y, p))
+add("rand_index", "clusters", lambda y, p: skm.rand_score(y, p))
+add(
+    "cluster_nmi_max",
+    "clusters",
+    lambda y, p: skm.normalized_mutual_info_score(y, p, average_method="max"),
+)
+add(
+    "cluster_nmi_arithmetic",
+    "clusters",
+    lambda y, p: skm.normalized_mutual_info_score(y, p, average_method="arithmetic"),
+)
+add(
+    "cluster_nmi_geometric",
+    "clusters",
+    lambda y, p: skm.normalized_mutual_info_score(y, p, average_method="geometric"),
+)
+add(
+    "cluster_nmi_min",
+    "clusters",
+    lambda y, p: skm.normalized_mutual_info_score(y, p, average_method="min"),
+)
+add("homogeneity_score", "clusters", lambda y, p: skm.homogeneity_score(y, p))
+add("completeness_score", "clusters", lambda y, p: skm.completeness_score(y, p))
+add("v_measure_score", "clusters", lambda y, p: skm.v_measure_score(y, p))
+add("fowlkes_mallows_score", "clusters", lambda y, p: skm.fowlkes_mallows_score(y, p))
+add(
+    "pair_tp",
+    "clusters",
+    lambda y, p: float(
+        sum(1 for i in range(len(y)) for j in range(i + 1, len(y)) if y[i] == y[j] and p[i] == p[j])
+    ),
+)
+add(
+    "pair_fn",
+    "clusters",
+    lambda y, p: float(
+        sum(1 for i in range(len(y)) for j in range(i + 1, len(y)) if y[i] == y[j] and p[i] != p[j])
+    ),
+)
+add(
+    "pair_fp",
+    "clusters",
+    lambda y, p: float(
+        sum(1 for i in range(len(y)) for j in range(i + 1, len(y)) if y[i] != y[j] and p[i] == p[j])
+    ),
+)
+add(
+    "pair_tn",
+    "clusters",
+    lambda y, p: float(
+        sum(1 for i in range(len(y)) for j in range(i + 1, len(y)) if y[i] != y[j] and p[i] != p[j])
+    ),
+)
+add("cluster_entropy_true", "clusters", lambda y, p: ent(np.unique(y, return_counts=True)[1]))
+add("cluster_entropy_pred", "clusters", lambda y, p: ent(np.unique(p, return_counts=True)[1]))
+add(
+    "cluster_vi",
+    "clusters",
+    lambda y, p: float(
+        ent(np.unique(y, return_counts=True)[1])
+        + ent(np.unique(p, return_counts=True)[1])
+        - 2 * mi(y, p)
+    ),
+)
+add("cluster_information_gain", "clusters", lambda y, p: mi(y, p))
+add("cluster_mutual_information", "clusters", lambda y, p: mi(y, p))
+add(
+    "cluster_uncertainty_coefficient",
+    "clusters",
+    lambda y, p: float(mi(y, p) / ent(np.unique(y, return_counts=True)[1])),
+)
+add("cluster_majority_baseline", "clusters", lambda y, p: float(np.bincount(y).max() / len(y)))
+add("cluster_size_entropy", "features_labels", lambda X, lab: ent(np.bincount(lab)))
+add(
+    "cluster_entropy_ratio",
+    "features_labels",
+    lambda X, lab: float(ent(np.bincount(lab)) / np.log2(len(np.unique(lab)))),
+)
+
+
+# ------------------------------------------------------------------- distance
+def vec(name, ref):
+    add(name, "vectors", ref)
+
+
+vec("euclidean_distance", lambda a, b: ssd.euclidean(a, b))
+vec("manhattan_distance", lambda a, b: ssd.cityblock(a, b))
+vec("chebyshev_distance", lambda a, b: ssd.chebyshev(a, b))
+vec("canberra_distance", lambda a, b: ssd.canberra(a, b))
+vec("bray_curtis_distance", lambda a, b: ssd.braycurtis(a, b))
+vec("cosine_distance", lambda a, b: ssd.cosine(a, b))
+vec("correlation_distance", lambda a, b: ssd.correlation(a, b))
+vec("squared_euclidean_distance", lambda a, b: ssd.sqeuclidean(a, b))
+vec("minkowski_p3", lambda a, b: ssd.minkowski(a, b, 3))
+vec("minkowski_p4", lambda a, b: ssd.minkowski(a, b, 4))
+vec("minkowski_p5", lambda a, b: ssd.minkowski(a, b, 5))
+vec("hamming_numeric_distance", lambda a, b: ssd.hamming(a, b))
+vec(
+    "jaccard_numeric_distance",
+    lambda a, b: float(1 - np.minimum(*hist(a, b)).sum() / np.maximum(*hist(a, b)).sum()),
+)
+vec(
+    "dice_numeric_distance",
+    lambda a, b: float(
+        1 - 2 * np.minimum(*hist(a, b)).sum() / (hist(a, b)[0].sum() + hist(a, b)[1].sum())
+    ),
+)
+vec("intersection_distance", lambda a, b: float(1 - np.minimum(*hist(a, b)).sum()))
+vec(
+    "hellinger_distance",
+    lambda a, b: float(
+        np.sqrt(np.sum((np.sqrt(hist(a, b)[0]) - np.sqrt(hist(a, b)[1])) ** 2)) / np.sqrt(2)
+    ),
+)
+vec("jensen_shannon_distance", lambda a, b: float(ssd.jensenshannon(hist(a, b)[0], hist(a, b)[1])))
+vec(
+    "chi_square_distance",
+    lambda a, b: float(
+        np.sum((hist(a, b)[0] - hist(a, b)[1]) ** 2 / (hist(a, b)[0] + hist(a, b)[1]))
+    ),
+)
+vec("lorentzian_distance", lambda a, b: float(np.sum(np.log1p(np.abs(a - b)))))
+vec("mean_absolute_difference", lambda a, b: float(np.mean(np.abs(a - b))))
+vec("median_absolute_difference", lambda a, b: float(np.median(np.abs(a - b))))
+vec("root_mean_squared_difference", lambda a, b: float(np.sqrt(np.mean((a - b) ** 2))))
+vec(
+    "total_variation_distance",
+    lambda a, b: float(0.5 * np.abs(hist(a, b)[0] - hist(a, b)[1]).sum()),
+)
+vec(
+    "wave_hedges_distance",
+    lambda a, b: float(np.sum(np.abs(a - b) / np.maximum(np.abs(a), np.abs(b)))),
+)
+vec(
+    "ruzicka_distance",
+    lambda a, b: float(np.sum(np.abs(a - b)) / np.sum(np.maximum(np.abs(a), np.abs(b)))),
+)
+vec(
+    "soergel_distance",
+    lambda a, b: float(np.sum(np.abs(a - b)) / np.sum(np.maximum(np.abs(a), np.abs(b)))),
+)
+vec(
+    "kulczynski_numeric_distance",
+    lambda a, b: float(np.sum(np.abs(a - b)) / np.sum(np.minimum(np.abs(a), np.abs(b)))),
+)
+vec("lancaster_distance", lambda a, b: float(np.sum(np.abs(a - b) / (a + b))))
+vec("penrose_distance", lambda a, b: float(np.mean(np.abs(a - b))))
+vec(
+    "normalized_euclidean",
+    lambda a, b: float(np.sqrt(np.sum(((a - b) / np.ptp(np.concatenate([a, b]))) ** 2))),
+)
+vec(
+    "angular_distance",
+    lambda a, b: float(np.arccos(np.dot(a, b) / (np.linalg.norm(a) * np.linalg.norm(b))) / np.pi),
+)
+vec(
+    "additive_symmetric_distance",
+    lambda a, b: float(np.sum(np.abs(a - b) / (np.abs(a) + np.abs(b)))),
+)
+vec("gower_distance", lambda a, b: float(np.mean(np.abs(a - b) / np.ptp(np.concatenate([a, b])))))
+vec(
+    "standardized_mahalanobis",
+    lambda a, b: float(np.sqrt(np.mean(((a - b) / (np.std(np.concatenate([a, b])) or 1.0)) ** 2))),
+)
+vec(
+    "wasserstein_1d",
+    lambda a, b: float(np.sum(np.abs(np.cumsum(hist(a, b)[0]) - np.cumsum(hist(a, b)[1])))),
+)
+vec(
+    "wasserstein_p2",
+    lambda a, b: float(np.sqrt(np.sum((np.cumsum(hist(a, b)[0]) - np.cumsum(hist(a, b)[1])) ** 2))),
+)
+vec(
+    "kolmogorov_smirnov_distance",
+    lambda a, b: float(np.max(np.abs(np.cumsum(hist(a, b)[0]) - np.cumsum(hist(a, b)[1])))),
+)
+vec(
+    "cramer_von_mises",
+    lambda a, b: float(np.mean((np.cumsum(hist(a, b)[0]) - np.cumsum(hist(a, b)[1])) ** 2)),
+)
+vec(
+    "anderson_darling",
+    lambda a, b: float(
+        np.sum(
+            (np.cumsum(hist(a, b)[0]) - np.cumsum(hist(a, b)[1])) ** 2
+            / np.maximum(hist(a, b)[0] * (1 - hist(a, b)[0]), 1e-12)
+        )
+    ),
+)
+vec(
+    "topsoe_distance",
+    lambda a, b: float(
+        np.sum(
+            np.abs(hist(a, b)[0] - hist(a, b)[1]) * np.log1p(np.abs(hist(a, b)[0] - hist(a, b)[1]))
+        )
+    ),
+)
+vec(
+    "sorensen_numeric_distance",
+    lambda a, b: float(
+        np.sum(np.abs(hist(a, b)[0] - hist(a, b)[1])) / np.sum(hist(a, b)[0] + hist(a, b)[1])
+    ),
+)
+vec(
+    "tanimoto_numeric_distance",
+    lambda a, b: float(
+        np.sum(np.abs(hist(a, b)[0] - hist(a, b)[1])) / np.sum(hist(a, b)[0] + hist(a, b)[1])
+    ),
+)
+vec(
+    "ochiai_numeric_distance",
+    lambda a, b: float(
+        1
+        - np.sum(hist(a, b)[0] * hist(a, b)[1])
+        / np.sqrt(np.sum(hist(a, b)[0] ** 2) * np.sum(hist(a, b)[1] ** 2))
+    ),
+)
+vec("geometric_euclidean", lambda a, b: float(np.exp(np.mean(np.log(np.abs(a - b) + 1e-12)))))
+add("levenshtein_distance", "strings", lambda a, b: float(lev(a, b)))
+add("hamming_string_distance", "strings", lambda a, b: float(sum(x != y for x, y in zip(a, b))))
+
+# ---------------------------------------------------------------- information
+add("shannon_entropy", "discrete", lambda a, b: ent(np.unique(a, return_counts=True)[1]))
+add(
+    "shannon_entropy_nats",
+    "discrete",
+    lambda a, b: ent(np.unique(a, return_counts=True)[1], base=math.e),
+)
+add("joint_entropy_nats", "discrete", lambda a, b: ent(joint_counts(a, b).ravel(), base=math.e))
+add("joint_entropy_bits", "discrete", lambda a, b: ent(joint_counts(a, b).ravel()))
+add("mutual_information", "discrete", lambda a, b: mi(a, b))
+add("mutual_information_nats", "discrete", lambda a, b: mi(a, b, base=math.e))
+add("max_entropy", "discrete", lambda a, b: float(np.log2(len(np.unique(a)))))
+add(
+    "normalized_entropy",
+    "discrete",
+    lambda a, b: ent(np.unique(a, return_counts=True)[1]) / float(np.log2(len(np.unique(a)))),
+)
+add("perplexity", "discrete", lambda a, b: float(2 ** ent(np.unique(a, return_counts=True)[1])))
+add(
+    "effective_number_of_states",
+    "discrete",
+    lambda a, b: float(2 ** ent(np.unique(a, return_counts=True)[1])),
+)
+add("hartley_entropy", "discrete", lambda a, b: float(np.log2(len(np.unique(a)))))
+add(
+    "conditional_entropy_x_given_y",
+    "discrete",
+    lambda a, b: ent(np.unique(a, return_counts=True)[1]) - mi(a, b),
+)
+add(
+    "conditional_entropy_y_given_x",
+    "discrete",
+    lambda a, b: ent(np.unique(b, return_counts=True)[1]) - mi(a, b),
+)
+add("information_gain", "discrete", lambda a, b: mi(a, b))
+add(
+    "variation_of_information",
+    "discrete",
+    lambda a, b: (
+        ent(np.unique(a, return_counts=True)[1])
+        + ent(np.unique(b, return_counts=True)[1])
+        - 2 * mi(a, b)
+    ),
+)
+add(
+    "gini_impurity",
+    "discrete",
+    lambda a, b: float(1 - ((np.unique(a, return_counts=True)[1] / len(a)) ** 2).sum()),
+)
+add(
+    "gini_simpson_index",
+    "discrete",
+    lambda a, b: float(((np.unique(a, return_counts=True)[1] / len(a)) ** 2).sum()),
+)
+
+# ---------------------------------------------------------------- statistics
+add("mean", "vectors", lambda a, b: float(np.mean(a)))
+add("median", "vectors", lambda a, b: float(np.median(a)))
+add("std_sample", "vectors", lambda a, b: float(np.std(a, ddof=1)))
+add("std_population", "vectors", lambda a, b: float(np.std(a, ddof=0)))
+add("variance_sample", "vectors", lambda a, b: float(np.var(a, ddof=1)))
+add("variance_population", "vectors", lambda a, b: float(np.var(a, ddof=0)))
+add("iqr", "vectors", lambda a, b: float(np.percentile(a, 75) - np.percentile(a, 25)))
+add("value_range", "vectors", lambda a, b: float(a.max() - a.min()))
+add("midrange", "vectors", lambda a, b: float((a.max() + a.min()) / 2))
+add("midhinge", "vectors", lambda a, b: float((np.percentile(a, 25) + np.percentile(a, 75)) / 2))
+add(
+    "trimean",
+    "vectors",
+    lambda a, b: float((np.percentile(a, 25) + 2 * np.median(a) + np.percentile(a, 75)) / 4),
+)
+add("percentile_10", "vectors", lambda a, b: float(np.percentile(a, 10)))
+add("percentile_25", "vectors", lambda a, b: float(np.percentile(a, 25)))
+add("percentile_75", "vectors", lambda a, b: float(np.percentile(a, 75)))
+add("percentile_90", "vectors", lambda a, b: float(np.percentile(a, 90)))
+add("percentile_95", "vectors", lambda a, b: float(np.percentile(a, 95)))
+add("geometric_mean", "vectors", lambda a, b: float(stats.gmean(a)))
+add("harmonic_mean", "vectors", lambda a, b: float(stats.hmean(a)))
+add("coefficient_of_variation", "vectors", lambda a, b: float(np.std(a, ddof=1) / np.mean(a)))
+add("relative_range", "vectors", lambda a, b: float((a.max() - a.min()) / np.mean(a)))
+add(
+    "quartile_coefficient_of_dispersion",
+    "vectors",
+    lambda a, b: float(
+        (np.percentile(a, 75) - np.percentile(a, 25))
+        / (np.percentile(a, 75) + np.percentile(a, 25))
+    ),
+)
+add("skewness", "vectors", lambda a, b: float(stats.skew(a, bias=False)))
+add("kurtosis", "vectors", lambda a, b: float(stats.kurtosis(a, bias=True, fisher=False)))
+add("excess_kurtosis", "vectors", lambda a, b: float(stats.kurtosis(a, bias=True, fisher=True)))
+add("standard_error_of_mean", "vectors", lambda a, b: float(stats.sem(a)))
+add("margin_of_error_95", "vectors", lambda a, b: float(1.959963984540054 * stats.sem(a)))
+add("mean_absolute_deviation_mean", "vectors", lambda a, b: float(np.mean(np.abs(a - a.mean()))))
+add(
+    "mean_absolute_deviation_median",
+    "vectors",
+    lambda a, b: float(np.mean(np.abs(a - np.median(a)))),
+)
+add(
+    "median_absolute_deviation_median",
+    "vectors",
+    lambda a, b: float(np.median(np.abs(a - np.median(a)))),
+)
+add("pearson_correlation", "vectors", lambda a, b: float(stats.pearsonr(a, b)[0]))
+add("spearman_correlation", "vectors", lambda a, b: float(stats.spearmanr(a, b)[0]))
+add("kendall_tau_b", "vectors", lambda a, b: float(stats.kendalltau(a, b)[0]))
+add("kendall_tau_c", "vectors", lambda a, b: float(stats.kendalltau(a, b, variant="c")[0]))
+add(
+    "cohens_d",
+    "vectors",
+    lambda a, b: float(
+        (np.mean(b) - np.mean(a)) / np.sqrt((np.var(a, ddof=1) + np.var(b, ddof=1)) / 2)
+    ),
+)
+add("glass_delta", "vectors", lambda a, b: float((np.mean(b) - np.mean(a)) / np.std(a, ddof=1)))
+add(
+    "cliffs_delta",
+    "vectors",
+    lambda a, b: float((np.sum(np.sign(b[:, None] - a[None, :])) / (a.size * b.size))),
+)
+add("autocorrelation_lag_1", "vectors", lambda a, b: float(np.corrcoef(a[:-1], a[1:])[0, 1]))
+add("autocorrelation_lag_2", "vectors", lambda a, b: float(np.corrcoef(a[:-2], a[2:])[0, 1]))
+add("autocorrelation_lag_5", "vectors", lambda a, b: float(np.corrcoef(a[:-5], a[5:])[0, 1]))
+add(
+    "bowley_skewness",
+    "vectors",
+    lambda a, b: float(
+        (np.percentile(a, 75) + np.percentile(a, 25) - 2 * np.median(a))
+        / (np.percentile(a, 75) - np.percentile(a, 25))
+    ),
+)
+add(
+    "spearman_footrule",
+    "vectors",
+    lambda a, b: float(np.abs(rank(a) - rank(b)).sum() / (len(a) ** 2 / 2)),
+)
+add("trimmed_mean_10", "vectors", lambda a, b: float(stats.trim_mean(a, 0.1)))
+add("trimmed_mean_20", "vectors", lambda a, b: float(stats.trim_mean(a, 0.2)))
+
+# ------------------------------------------------------------------- ranking
+add("roc_auc", "scores", lambda y, s: skm.roc_auc_score(y, s))
+add("average_precision", "scores", lambda y, s: skm.average_precision_score(y, s))
+add("precision_at_10", "scores", lambda y, s: float(sum(y[i] for i in np.argsort(-s)[:10]) / 10))
+add("recall_at_10", "scores", lambda y, s: float(sum(y[i] for i in np.argsort(-s)[:10]) / y.sum()))
+add(
+    "f1_at_10",
+    "scores",
+    lambda y, s: float(2 * sum(y[i] for i in np.argsort(-s)[:10]) / (10 + y.sum())),
+)
+add("hit_rate_at_10", "scores", lambda y, s: float(sum(y[i] for i in np.argsort(-s)[:10]) > 0))
+add(
+    "mean_reciprocal_rank",
+    "scores",
+    lambda y, s: float(1.0 / (np.where(np.asarray(y)[np.argsort(-s)] == 1)[0][0] + 1)),
+)
+add(
+    "dcg_at_10",
+    "scores",
+    lambda y, s: float(sum(y[i] / np.log2(pos + 2) for pos, i in enumerate(np.argsort(-s)[:10]))),
+)
+add(
+    "ndcg_at_10",
+    "scores",
+    lambda y, s: float(
+        sum(y[i] / np.log2(pos + 2) for pos, i in enumerate(np.argsort(-s)[:10]))
+        / sum(y[i] / np.log2(pos + 2) for pos, i in enumerate(np.argsort(-y)[:10]))
+    ),
+)
+add(
+    "dcg_at_5",
+    "scores",
+    lambda y, s: float(sum(y[i] / np.log2(pos + 2) for pos, i in enumerate(np.argsort(-s)[:5]))),
+)
+add("precision_at_1", "scores", lambda y, s: float(sum(y[i] for i in np.argsort(-s)[:1]) / 1))
+add("recall_at_1", "scores", lambda y, s: float(sum(y[i] for i in np.argsort(-s)[:1]) / y.sum()))
+add("precision_at_5", "scores", lambda y, s: float(sum(y[i] for i in np.argsort(-s)[:5]) / 5))
+add("recall_at_5", "scores", lambda y, s: float(sum(y[i] for i in np.argsort(-s)[:5]) / y.sum()))
+add("hit_rate_at_5", "scores", lambda y, s: float(sum(y[i] for i in np.argsort(-s)[:5]) > 0))
+add(
+    "r_precision",
+    "scores",
+    lambda y, s: float(sum(y[i] for i in np.argsort(-s)[: y.sum()]) / y.sum()),
+)
+
+# --------------------------------------------------------------- probability
+add("log_loss", "proba", lambda y, p: skm.log_loss(y, p))
+add(
+    "brier_score",
+    "proba",
+    lambda y, p: float(
+        np.mean(np.sum((label_binarize(y, classes=np.arange(p.shape[1])) - p) ** 2, axis=1))
+    ),
+)
+add(
+    "macro_log_loss",
+    "proba",
+    lambda y, p: float(
+        np.mean(
+            [
+                -np.mean(((y == c) * np.log(p[:, c])) + ((y != c) * np.log(1 - p[:, c])))
+                for c in range(p.shape[1])
+            ]
+        )
+    ),
+)
+add(
+    "class_wise_log_loss_0",
+    "proba",
+    lambda y, p: float(-np.mean(((y == 0) * np.log(p[:, 0])) + ((y != 0) * np.log(1 - p[:, 0])))),
+)
+add(
+    "class_wise_brier_0",
+    "proba",
+    lambda y, p: float(np.mean(((y == 0).astype(float) - p[:, 0]) ** 2)),
+)
+add(
+    "class_wise_brier_1",
+    "proba",
+    lambda y, p: float(np.mean(((y == 1).astype(float) - p[:, 1]) ** 2)),
+)
+add(
+    "class_wise_brier_2",
+    "proba",
+    lambda y, p: float(np.mean(((y == 2).astype(float) - p[:, 2]) ** 2)),
+)
+add("mean_confidence", "proba", lambda y, p: float(np.mean(p.max(axis=1))))
+add(
+    "max_confidence",
+    "proba",
+    lambda y, p: float(np.mean(np.sort(p.max(axis=1))[-max(1, int(round(len(y) * 0.1))) :])),
+)
+add(
+    "spherical_score",
+    "proba",
+    lambda y, p: float(np.mean(p[np.arange(len(y)), y] / np.linalg.norm(p, axis=1))),
+)
+add(
+    "predictive_entropy",
+    "proba",
+    lambda y, p: float(np.mean(-(p * np.log(np.clip(p, 1e-15, None))).sum(axis=1))),
+)
+add(
+    "calibration_in_the_large",
+    "proba",
+    lambda y, p: float(abs(np.mean(p[:, -1]) - np.mean(y == p.shape[1] - 1))),
+)
+add("sharpness", "proba", lambda y, p: float(np.mean(p.max(axis=1))))
+add("sharpness_std", "proba", lambda y, p: float(np.std(p.max(axis=1))))
+add(
+    "nll_normal",
+    "proba",
+    lambda y, p: float(-np.mean(stats.norm.logpdf(y, loc=p[:, 0], scale=p[:, 1]))),
+)
+add(
+    "nll_laplace",
+    "proba",
+    lambda y, p: float(-np.mean(stats.laplace.logpdf(y, loc=p[:, 0], scale=p[:, 1]))),
+)
+
+# ---------------------------------------------------------------- timeseries
+add("ts_mae", "series", lambda y, p: float(np.mean(np.abs(y - p))))
+add("ts_mse", "series", lambda y, p: float(np.mean((y - p) ** 2)))
+add("ts_rmse", "series", lambda y, p: float(np.sqrt(np.mean((y - p) ** 2))))
+add("ts_mape", "series", lambda y, p: float(np.mean(np.abs(y - p) / np.abs(y))))
+add(
+    "ts_mape_symmetric",
+    "series",
+    lambda y, p: float(np.mean(2 * np.abs(y - p) / (np.abs(y) + np.abs(p)))),
+)
+add("ts_smape", "series", lambda y, p: float(np.mean(2 * np.abs(y - p) / (np.abs(y) + np.abs(p)))))
+add("ts_msle", "series", lambda y, p: float(np.mean((np.log1p(y) - np.log1p(p)) ** 2)))
+add("ts_rmsle", "series", lambda y, p: float(np.sqrt(np.mean((np.log1p(y) - np.log1p(p)) ** 2))))
+add("ts_max_error", "series", lambda y, p: float(np.max(np.abs(y - p))))
+add("ts_mean_error", "series", lambda y, p: float(np.mean(p - y)))
+add("ts_bias", "series", lambda y, p: float(np.mean(p - y)))
+add("ts_wape", "series", lambda y, p: float(np.sum(np.abs(y - p)) / np.sum(np.abs(y))))
+add(
+    "ts_r2_forecast",
+    "series",
+    lambda y, p: float(1 - np.sum((y - p) ** 2) / np.sum((y - y.mean()) ** 2)),
+)
+add("ts_correlation_forecast", "series", lambda y, p: float(np.corrcoef(y, p)[0, 1]))
+add("ts_spearman_forecast", "series", lambda y, p: float(stats.spearmanr(y, p)[0]))
+add("ts_kendall_forecast", "series", lambda y, p: float(stats.kendalltau(y, p)[0]))
+add(
+    "ts_durbin_watson",
+    "series",
+    lambda y, p: float(np.sum(np.diff(p - y) ** 2) / np.sum((p - y) ** 2)),
+)
+add(
+    "ts_autocorrelation_lag1",
+    "series",
+    lambda y, p: float(np.corrcoef((p - y)[:-1], (p - y)[1:])[0, 1]),
+)
+add(
+    "ts_autocorrelation_lag2",
+    "series",
+    lambda y, p: float(np.corrcoef((p - y)[:-2], (p - y)[2:])[0, 1]),
+)
+add("ts_naive_forecast_mae", "series", lambda y, p: float(np.mean(np.abs(y[1:] - y[:-1]))))
+add("ts_naive_forecast_rmse", "series", lambda y, p: float(np.sqrt(np.mean((y[1:] - y[:-1]) ** 2))))
+add("ts_mase", "series", lambda y, p: float(np.mean(np.abs(y - p)) / np.mean(np.abs(np.diff(y)))))
+add(
+    "ts_mase_period2",
+    "series",
+    lambda y, p: float(np.mean(np.abs(y - p)) / np.mean(np.abs(y[2:] - y[:-2]))),
+)
+add(
+    "ts_rmsse",
+    "series",
+    lambda y, p: float(np.sqrt(np.mean((y - p) ** 2)) / np.sqrt(np.mean(np.diff(y) ** 2))),
+)
+add(
+    "ts_skill_score_mae",
+    "series",
+    lambda y, p: float(1 - np.mean(np.abs(y - p)) / np.mean(np.abs(y[1:] - y[:-1]))),
+)
+add(
+    "ts_skill_score_mse",
+    "series",
+    lambda y, p: float(1 - np.mean((y - p) ** 2) / np.mean((y[1:] - y[:-1]) ** 2)),
+)
+add("ts_cumulative_error", "series", lambda y, p: float(np.sum(p - y)))
+add("ts_tracking_signal", "series", lambda y, p: float(np.sum(p - y) / np.mean(np.abs(y - p))))
+add("ts_rse", "series", lambda y, p: float(np.sum((y - p) ** 2) / np.sum((y - y.mean()) ** 2)))
+add("ts_rae", "series", lambda y, p: float(np.sum(np.abs(y - p)) / np.sum(np.abs(y - y.mean()))))
+add("ts_nmae", "series", lambda y, p: float(np.mean(np.abs(y - p)) / np.mean(np.abs(y))))
+add("ts_median_bias", "series", lambda y, p: float(np.median(p - y)))
+add("ts_error_variance", "series", lambda y, p: float(np.var(p - y)))
+add("ts_error_skewness", "series", lambda y, p: float(stats.skew(p - y)))
+add(
+    "ts_error_kurtosis", "series", lambda y, p: float(stats.kurtosis(p - y, fisher=True, bias=True))
+)
+add(
+    "ts_pinball_loss_q50",
+    "series",
+    lambda y, p: float(np.mean(np.maximum(0.5 * (y - p), -0.5 * (y - p)))),
+)
+
+
+# ---------------------------------------------------------------------------
+# Ranking: sort by score, then count hits in the top k
+# ---------------------------------------------------------------------------
+def _r_rel(y_true, y_score):
+    rel = np.asarray(y_true).ravel().astype(float)
+    order = np.argsort(-np.asarray(y_score, dtype=float).ravel(), kind="mergesort")
+    return rel[order]
+
+
+def _r_precision(rel, k):
+    k = min(int(k), rel.size)
+    return float(rel[:k].sum() / k) if k else 0.0
+
+
+def _r_recall(rel, k):
+    total = float(rel.sum())
+    return float(rel[: min(int(k), rel.size)].sum() / total) if total else 0.0
+
+
+def _r_f1(rel, k):
+    p, q = _r_precision(rel, k), _r_recall(rel, k)
+    return float(2 * p * q / (p + q)) if p + q else 0.0
+
+
+def _r_hit(rel, k):
+    return float(np.any(rel[: min(int(k), rel.size)] > 0))
+
+
+def _r_mrr(rel, k):
+    for i in range(min(int(k), rel.size)):
+        if rel[i] > 0:
+            return 1.0 / (i + 1)
+    return 0.0
+
+
+def _r_ap(rel, k):
+    total = float(rel.sum())
+    if not total:
+        return 0.0
+    hits = score = 0.0
+    for i in range(min(int(k), rel.size)):
+        if rel[i] > 0:
+            hits += 1
+            score += hits / (i + 1.0)
+    return float(score / total)
+
+
+def _r_dcg(rel, k, linear=False):
+    n = min(int(k), rel.size)
+    positions = np.arange(1, n + 1, dtype=float)
+    gain = rel[:n] if linear else np.power(2.0, rel[:n]) - 1.0
+    return float(np.sum(gain / np.log2(positions + 1.0)))
+
+
+def _r_ndcg(rel, k, linear=False):
+    ideal = np.sort(rel)[::-1]
+    d = _r_dcg(ideal, k, linear)
+    return float(_r_dcg(rel, k, linear) / d) if d > 0 else 0.0
+
+
+def _r_lift(rel, k):
+    prevalence = float(np.mean(rel))
+    return float(_r_precision(rel, k) / prevalence) if prevalence else 0.0
+
+
+def _r_rbp(rel, k):
+    n = min(int(k), rel.size)
+    return float((1.0 - 0.8) * np.sum(rel[:n] * np.power(0.8, np.arange(n))))
+
+
+def _r_err(rel, k):
+    n = min(int(k), rel.size)
+    score = 0.0
+    continuation = 1.0
+    for i in range(n):
+        r = min(float(rel[i]), 1.0)
+        score += continuation * r / (i + 1.0)
+        continuation *= 1.0 - r
+    return float(score)
+
+
+def _r_percent_k(rel, percent):
+    return max(1, int(round(rel.size * percent / 100.0)))
+
+
+def _r_at(fn, k):
+    return lambda y, s: float(fn(_r_rel(y, s), k))
+
+
+def _r_at_linear(fn, k):
+    return lambda y, s: float(fn(_r_rel(y, s), k, True))
+
+
+def _r_pct(fn, percent):
+    def metric(y, s):
+        rel = _r_rel(y, s)
+        return float(fn(rel, _r_percent_k(rel, percent)))
+
+    return metric
+
+
+def _r_full(fn):
+    return lambda y, s: float(fn(_r_rel(y, s), _r_rel(y, s).size))
+
+
+def _r_pr_curve(y_true, y_score):
+    rel = _r_rel(y_true, y_score)
+    tp = np.cumsum(rel)
+    fp = np.cumsum(1.0 - rel)
+    precision = tp / (tp + fp)
+    recall = tp / max(tp[-1], 1.0)
+    return np.r_[1.0, precision], np.r_[0.0, recall]
+
+
+def _r_precision_at_recall(y_true, y_score, target):
+    precision, recall = _r_pr_curve(y_true, y_score)
+    mask = recall >= target
+    return float(np.max(precision[mask])) if np.any(mask) else 0.0
+
+
+def _r_recall_at_precision(y_true, y_score, target):
+    precision, recall = _r_pr_curve(y_true, y_score)
+    mask = precision >= target
+    return float(np.max(recall[mask])) if np.any(mask) else 0.0
+
+
+def _r_top_k(y_true, y_score, k):
+    yt = np.asarray(y_true).ravel()
+    scores = np.asarray(y_score, dtype=float)
+    classes = np.unique(yt)
+    index = np.searchsorted(classes, yt)
+    top = np.argsort(-scores, axis=1)[:, : min(k, scores.shape[1])]
+    return float(np.mean(np.any(top == index[:, None], axis=1)))
+
+
+for _k in (1, 3, 5, 10, 20):
+    add(f"precision_at_{_k}", "scores", _r_at(_r_precision, _k))
+    add(f"recall_at_{_k}", "scores", _r_at(_r_recall, _k))
+    add(f"f1_at_{_k}", "scores", _r_at(_r_f1, _k))
+    add(f"ndcg_at_{_k}", "scores", _r_at(_r_ndcg, _k))
+    add(f"ndcg_linear_at_{_k}", "scores", _r_at_linear(_r_ndcg, _k))
+    add(f"average_precision_at_{_k}", "scores", _r_at(_r_ap, _k))
+    add(f"mrr_at_{_k}", "scores", _r_at(_r_mrr, _k))
+    add(f"hit_rate_at_{_k}", "scores", _r_at(_r_hit, _k))
+    add(f"err_at_{_k}", "scores", _r_at(_r_err, _k))
+    add(f"rbp_at_{_k}", "scores", _r_at(_r_rbp, _k))
+    add(f"lift_at_{_k}", "scores", _r_at(_r_lift, _k))
+
+for _k in (5, 10, 20):
+    add(f"dcg_at_{_k}", "scores", _r_at(_r_dcg, _k))
+
+for _percent in (1, 5, 10):
+    add(f"precision_at_{_percent}_percent", "scores", _r_pct(_r_precision, _percent))
+    add(f"recall_at_{_percent}_percent", "scores", _r_pct(_r_recall, _percent))
+# The catalogue has F1 at 5% and 10% but no 1% variant.
+for _percent in (5, 10):
+    add(f"f1_at_{_percent}_percent", "scores", _r_pct(_r_f1, _percent))
+
+add("precision_at_100", "scores", _r_at(_r_precision, 100))
+add("recall_at_100", "scores", _r_at(_r_recall, 100))
+add("average_precision_at_100", "scores", _r_at(_r_ap, 100))
+add("average_precision_at_10_percent", "scores", _r_pct(_r_ap, 10))
+add("mrr_at_10_percent", "scores", _r_pct(_r_mrr, 10))
+add("hit_rate_at_10_percent", "scores", _r_pct(_r_hit, 10))
+add("err_at_10_percent", "scores", _r_pct(_r_err, 10))
+add("ndcg_at_10_percent", "scores", _r_pct(_r_ndcg, 10))
+add("lift_at_10_percent", "scores", _r_pct(_r_lift, 10))
+add("dcg", "scores", _r_full(_r_dcg))
+add("ndcg", "scores", _r_full(_r_ndcg))
+add("reciprocal_rank", "scores", _r_full(_r_mrr))
+add("average_precision", "scores", _r_full(_r_ap))
+add("precision_at_recall_50", "scores", lambda y, s: _r_precision_at_recall(y, s, 0.5))
+add("precision_at_recall_80", "scores", lambda y, s: _r_precision_at_recall(y, s, 0.8))
+add("precision_at_recall_90", "scores", lambda y, s: _r_precision_at_recall(y, s, 0.9))
+add("recall_at_precision_50", "scores", lambda y, s: _r_recall_at_precision(y, s, 0.5))
+add("recall_at_precision_80", "scores", lambda y, s: _r_recall_at_precision(y, s, 0.8))
+add("recall_at_precision_90", "scores", lambda y, s: _r_recall_at_precision(y, s, 0.9))
+for _k in (2, 3, 5, 10):
+    add(f"top_{_k}_accuracy", "proba", lambda y, s, k=_k: _r_top_k(y, s, k))
+
+
+# ---------------------------------------------------------------------------
+# Probability: calibration, focal loss and 19 parametric likelihoods
+# ---------------------------------------------------------------------------
+def _p_proba(y_true, y_pred):
+    yt = np.asarray(y_true).ravel()
+    P = np.asarray(y_pred, dtype=float)
+    if P.ndim == 1:
+        P = np.column_stack([1.0 - P, P])
+    classes = np.unique(yt)
+    idx = np.clip(np.searchsorted(classes, yt).astype(int), 0, P.shape[1] - 1)
+    return P, idx
+
+
+def _p_onehot(y_true, y_pred):
+    P, idx = _p_proba(y_true, y_pred)
+    Y = np.zeros_like(P)
+    Y[np.arange(idx.size), idx] = 1.0
+    return Y, np.clip(P, 1e-12, 1.0), idx
+
+
+def _p_smoothed(y_true, y_pred, smoothing):
+    Y, P, _ = _p_onehot(y_true, y_pred)
+    k = P.shape[1]
+    target = (1.0 - smoothing) * Y + smoothing / k
+    return float(-np.mean(np.sum(target * np.log(P), axis=1)))
+
+
+def _p_focal(y_true, y_pred, gamma):
+    P, idx = _p_proba(y_true, y_pred)
+    picked = np.clip(P[np.arange(idx.size), idx], 1e-12, 1.0)
+    return float(-np.mean((1.0 - picked) ** gamma * np.log(picked)))
+
+
+def _p_brier_macro(y_true, y_pred):
+    Y, P, _ = _p_onehot(y_true, y_pred)
+    return float(np.mean(np.mean((P - Y) ** 2, axis=0)))
+
+
+def _p_brier_binary(y_true, y_pred):
+    P, idx = _p_proba(y_true, y_pred)
+    if P.shape[1] == 2:
+        pk, truth = P[:, 1], (idx == 1).astype(float)
+    else:
+        pk, truth = P[:, -1], (idx == P.shape[1] - 1).astype(float)
+    return float(np.mean((np.clip(pk, 1e-12, 1 - 1e-12) - truth) ** 2))
+
+
+def _p_bins(values, n_bins, strategy):
+    if strategy == "width":
+        edges = np.linspace(0.0, 1.0, n_bins + 1)
+        idx = np.clip(np.digitize(values, edges[1:-1], right=False), 0, n_bins - 1)
+        return [np.where(idx == b)[0] for b in range(n_bins)]
+    order = np.argsort(values, kind="mergesort")
+    return [chunk for chunk in np.array_split(order, n_bins) if chunk.size]
+
+
+def _p_calibration(y_true, y_pred, n_bins, strategy="width", power=1.0):
+    P, idx = _p_proba(y_true, y_pred)
+    conf = np.clip(np.max(P, axis=1), 1e-12, 1.0 - 1e-12)
+    correct = (np.argmax(P, axis=1) == idx).astype(float)
+    gaps, weights = [], []
+    for group in _p_bins(conf, n_bins, strategy):
+        if not group.size:
+            continue
+        gaps.append(abs(float(np.mean(conf[group]) - np.mean(correct[group]))))
+        weights.append(group.size / conf.size)
+    if not gaps:
+        return 0.0
+    gap = np.asarray(gaps)
+    weight = np.asarray(weights)
+    if power == 1.0:
+        return float(np.sum(weight * gap))
+    if power == "max":
+        return float(np.max(gap))
+    return float(np.sqrt(np.sum(weight * gap**2)))
+
+
+def _p_nll(y_true, y_pred, logpdf):
+    y = np.asarray(y_true, dtype=float).ravel()
+    P = np.asarray(y_pred, dtype=float)
+    if P.ndim == 1:
+        P = P[:, None]
+    return float(-np.mean(logpdf(y, P)))
+
+
+for _smoothing in (0.01, 0.05, 0.1, 0.2):
+    add(
+        f"log_loss_smoothed_{str(_smoothing).replace('.', '_')}",
+        "proba",
+        lambda y, p, s=_smoothing: _p_smoothed(y, p, s),
+    )
+for _gamma in (0.5, 1.0, 2.0, 3.0, 5.0):
+    add(
+        f"focal_loss_gamma_{str(_gamma).replace('.', '_')}",
+        "proba",
+        lambda y, p, g=_gamma: _p_focal(y, p, g),
+    )
+add("brier_macro", "proba", _p_brier_macro)
+add("brier_binary", "proba", _p_brier_binary)
+for _bins in (5, 10, 15, 20, 25):
+    add(f"ece_{_bins}", "proba", lambda y, p, n=_bins: _p_calibration(y, p, n))
+    add(f"mce_{_bins}", "proba", lambda y, p, n=_bins: _p_calibration(y, p, n, power="max"))
+    add(
+        f"rms_calibration_error_{_bins}",
+        "proba",
+        lambda y, p, n=_bins: _p_calibration(y, p, n, power=2),
+    )
+    add(
+        f"ace_{_bins}",
+        "proba",
+        lambda y, p, n=_bins: _p_calibration(y, p, n, strategy="frequency"),
+    )
+for _bins in (10, 15, 20):
+    add(
+        f"adaptive_ece_{_bins}",
+        "proba",
+        lambda y, p, n=_bins: _p_calibration(y, p, n, strategy="frequency"),
+    )
+
+add(
+    "nll_normal",
+    "distribution_real",
+    lambda y, p: _p_nll(y, p, lambda yy, P: stats.norm.logpdf(yy, P[:, 0], np.abs(P[:, 1]))),
+)
+add(
+    "nll_laplace",
+    "distribution_real",
+    lambda y, p: _p_nll(y, p, lambda yy, P: stats.laplace.logpdf(yy, P[:, 0], np.abs(P[:, 1]))),
+)
+add(
+    "nll_cauchy",
+    "distribution_real",
+    lambda y, p: _p_nll(y, p, lambda yy, P: stats.cauchy.logpdf(yy, P[:, 0], np.abs(P[:, 1]))),
+)
+add(
+    "nll_logistic",
+    "distribution_real",
+    lambda y, p: _p_nll(y, p, lambda yy, P: stats.logistic.logpdf(yy, P[:, 0], np.abs(P[:, 1]))),
+)
+add(
+    "nll_gumbel",
+    "distribution_real",
+    lambda y, p: _p_nll(y, p, lambda yy, P: stats.gumbel_r.logpdf(yy, P[:, 0], np.abs(P[:, 1]))),
+)
+for _df in (3, 5, 10):
+    add(
+        f"nll_student_t_{_df}",
+        "distribution_real",
+        lambda y, p, df=_df: _p_nll(
+            y, p, lambda yy, P, df=df: stats.t.logpdf(yy, df, P[:, 0], np.abs(P[:, 1]))
+        ),
+    )
+add(
+    "nll_exponential",
+    "distribution_positive",
+    lambda y, p: _p_nll(y, p, lambda yy, P: stats.expon.logpdf(yy, scale=np.abs(P[:, 1]))),
+)
+for _shape in (1, 2, 5):
+    add(
+        f"nll_gamma_{_shape}",
+        "distribution_positive",
+        lambda y, p, shape=_shape: _p_nll(
+            y, p, lambda yy, P, shape=shape: stats.gamma.logpdf(yy, shape, scale=np.abs(P[:, 1]))
+        ),
+    )
+add(
+    "nll_weibull",
+    "distribution_positive",
+    lambda y, p: _p_nll(
+        y, p, lambda yy, P: stats.weibull_min.logpdf(yy, np.abs(P[:, 0]), scale=np.abs(P[:, 1]))
+    ),
+)
+add(
+    "nll_lognormal",
+    "distribution_positive",
+    lambda y, p: _p_nll(
+        y, p, lambda yy, P: stats.lognorm.logpdf(yy, np.abs(P[:, 1]), scale=np.exp(P[:, 0]))
+    ),
+)
+add(
+    "nll_poisson",
+    "distribution_count",
+    lambda y, p: _p_nll(
+        y, p, lambda yy, P: stats.poisson.logpmf(yy, np.clip(np.abs(P[:, 0]), 1e-9, None))
+    ),
+)
+add(
+    "nll_negative_binomial",
+    "distribution_count",
+    lambda y, p: _p_nll(
+        y,
+        p,
+        lambda yy, P: stats.nbinom.logpmf(
+            yy,
+            1.0 / np.abs(P[:, 1]),
+            1.0 - (1.0 / np.abs(P[:, 1])) / (1.0 / np.abs(P[:, 1]) + np.abs(P[:, 0])),
+        ),
+    ),
+)
+add(
+    "nll_beta",
+    "distribution_unit",
+    lambda y, p: _p_nll(
+        y,
+        p,
+        lambda yy, P: stats.beta.logpdf(
+            np.clip(yy, 1e-9, 1 - 1e-9), np.abs(P[:, 0]), np.abs(P[:, 1])
+        ),
+    ),
+)
+
+
+def _p_crps_normal(y_true, y_pred):
+    y = np.asarray(y_true, dtype=float).ravel()
+    P = np.asarray(y_pred, dtype=float)
+    mu, sigma = P[:, 0], np.abs(P[:, 1])
+    z = (y - mu) / sigma
+    phi = np.exp(-0.5 * z**2) / np.sqrt(2 * np.pi)
+    return float(np.mean(sigma * (z * (2 * stats.norm.cdf(z) - 1) + 2 * phi - 1 / np.sqrt(np.pi))))
+
+
+def _p_crps_laplace(y_true, y_pred):
+    y = np.asarray(y_true, dtype=float).ravel()
+    P = np.asarray(y_pred, dtype=float)
+    mu, b = P[:, 0], np.abs(P[:, 1])
+    error = np.abs(y - mu)
+    return float(np.mean(error + b * np.exp(-error / b) - 0.75 * b))
+
+
+def _p_crps_empirical(y_true, y_pred):
+    y = np.asarray(y_true, dtype=float).ravel()
+    samples = np.asarray(y_pred, dtype=float)
+    first = np.mean(np.abs(samples - y[:, None]), axis=1)
+    m = samples.shape[1]
+    if m < 2:
+        return float(np.mean(first))
+    ordered = np.sort(samples, axis=1)
+    weights = 2 * np.arange(1, m + 1) - m - 1
+    second = 2.0 * np.sum(ordered * weights[None, :], axis=1) / (m * m)
+    return float(np.mean(first - 0.5 * second))
+
+
+add("crps_normal", "distribution_real", _p_crps_normal)
+add("crps_laplace", "distribution_real", _p_crps_laplace)
+add("crps_empirical", "samples", _p_crps_empirical)
+
+
+REFERENCE_CHECKS = list(CHECKS)
+
+
+def reference_names() -> set[str]:
+    """Names covered by an independent reference implementation."""
+    return {name for name, _, _ in REFERENCE_CHECKS}

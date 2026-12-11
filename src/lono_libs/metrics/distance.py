@@ -18,7 +18,7 @@ plain vector of scores.
 from __future__ import annotations
 
 import math
-from typing import Any, Set
+from typing import Any, Set, Tuple
 
 import numpy as np
 
@@ -29,12 +29,12 @@ CAT = Category("distance", kind="vectors", higher_is_better=False)
 EPS = 1e-12
 
 
-def _pair(y_true: Any, y_pred: Any):
+def _pair(y_true: Any, y_pred: Any) -> Tuple[np.ndarray, np.ndarray]:
     a, b = check_pair_float(y_true, y_pred)
     return a.ravel(), b.ravel()
 
 
-def _hist(y_true: Any, y_pred: Any):
+def _hist(y_true: Any, y_pred: Any) -> Tuple[np.ndarray, np.ndarray]:
     a, b = _pair(y_true, y_pred)
     p = np.abs(a)
     q = np.abs(b)
@@ -395,7 +395,7 @@ def mutual_information_distance(y_true: Any, y_pred: Any) -> float:
 # ---------------------------------------------------------------------------
 # String distances
 # ---------------------------------------------------------------------------
-def _strings(y_true: Any, y_pred: Any):
+def _strings(y_true: Any, y_pred: Any) -> Tuple[str, str]:
     return str(y_true), str(y_pred)
 
 
@@ -684,7 +684,7 @@ def soundex_distance(y_true: Any, y_pred: Any) -> float:
 # ---------------------------------------------------------------------------
 # Set distances
 # ---------------------------------------------------------------------------
-def _sets(y_true: Any, y_pred: Any):
+def _sets(y_true: Any, y_pred: Any) -> Tuple[Set[Any], Set[Any]]:
     a, b = check_pair(y_true, y_pred)
     return set(np.asarray(a).ravel().tolist()), set(np.asarray(b).ravel().tolist())
 

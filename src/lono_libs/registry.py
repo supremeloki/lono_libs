@@ -18,6 +18,7 @@ from __future__ import annotations
 import re
 from typing import Any, Callable, Dict, Iterable, List, Optional, Sequence
 
+from ._utils import check_metric_inputs
 from .types import (
     CATEGORIES,
     INPUT_KINDS,
@@ -31,10 +32,18 @@ _REGISTRY: Dict[str, MetricSpec] = {}
 _CATEGORY_SIZE = 100
 
 
-def _public_wrapper(name: str, formula: str, fn: Callable[..., Any]) -> Callable[..., Any]:
-    """Give every metric a uniform, documented public callable."""
+def _public_wrapper(
+    name: str, formula: str, fn: Callable[..., Any], kind: str
+) -> Callable[..., Any]:
+    """Give every metric a uniform, documented public callable.
+
+    The wrapper is also the one place where inputs are checked: every family
+    gets the same alignment, emptiness and NaN rules instead of the four that
+    used ``check_pair`` getting them and the rest silently truncating.
+    """
 
     def wrapper(y_true: Any, y_pred: Any, **kwargs: Any) -> Any:
+        check_metric_inputs(name, kind, y_true, y_pred)
         return fn(y_true, y_pred, **kwargs)
 
     wrapper.__name__ = name
@@ -84,7 +93,7 @@ def metric(
                 formula=formula,
                 kind=kind,
                 higher_is_better=higher_is_better,
-                fn=fn,
+                fn=_public_wrapper(name, formula, fn, kind),
                 tier=tier,
                 tags=tuple(tags),
                 notes=notes,
@@ -132,7 +141,7 @@ class Category:
                 higher_is_better=(
                     self.higher_is_better if higher_is_better is None else higher_is_better
                 ),
-                fn=_public_wrapper(name, formula, fn),
+                fn=_public_wrapper(name, formula, fn, kind or self.kind),
                 tier=tier,
                 tags=tuple(tags),
                 notes=notes,

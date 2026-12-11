@@ -12,7 +12,7 @@ clipped away from {0, 1} so every score stays finite.
 from __future__ import annotations
 
 import math
-from typing import Any, Tuple
+from typing import Any, List, Tuple
 
 import numpy as np
 
@@ -64,7 +64,7 @@ def _confidence(y_true: Any, y_pred: Any) -> Tuple[np.ndarray, np.ndarray]:
     return np.clip(conf, EPS, 1.0 - EPS), correct
 
 
-def _bin_indices(values: np.ndarray, n_bins: int, strategy: str = "width"):
+def _bin_indices(values: np.ndarray, n_bins: int, strategy: str = "width") -> List[np.ndarray]:
     values = np.asarray(values, dtype=float)
     if strategy == "width":
         edges = np.linspace(0.0, 1.0, n_bins + 1)
@@ -74,7 +74,7 @@ def _bin_indices(values: np.ndarray, n_bins: int, strategy: str = "width"):
     return [chunk for chunk in np.array_split(order, n_bins) if chunk.size]
 
 
-def _calibration(y_true: Any, y_pred: Any, n_bins: int, strategy: str, power: float | str):
+def _calibration(y_true: Any, y_pred: Any, n_bins: int, strategy: str, power: float | str) -> float:
     conf, correct = _confidence(y_true, y_pred)
     total = conf.size
     gaps = []
@@ -380,7 +380,7 @@ def _cols(y_pred: Any, count: int = 2) -> np.ndarray:
 
 
 def _positive(values: np.ndarray, eps: float = 1e-9) -> np.ndarray:
-    return np.clip(values, eps, None)
+    return np.asarray(np.clip(values, eps, None), dtype=float)
 
 
 def _nll_normal(y_true: Any, y_pred: Any) -> float:
@@ -499,8 +499,11 @@ def _nll_negative_binomial(y_true: Any, y_pred: Any) -> float:
     mu, alpha = _positive(np.abs(P[:, 0])), _positive(np.abs(P[:, 1]))
     r = 1.0 / alpha
     p = r / (r + mu)
+    # The bracket is the log *probability mass*, so the mean has to be negated:
+    # a negative-binomial fit was scoring -6.7 (a likelihood) where the
+    # contract is a positive negative log likelihood.
     return float(
-        np.mean(
+        -np.mean(
             -np.array([math.lgamma(v + 1) for v in y])
             + np.array([math.lgamma(v + 1 / a) - math.lgamma(1 / a) for v, a in zip(y, alpha)])
             + r * np.log(1 - p)
@@ -513,8 +516,11 @@ def _nll_beta(y_true: Any, y_pred: Any) -> float:
     y = np.clip(np.asarray(y_true, dtype=float).ravel(), 1e-9, 1 - 1e-9)
     P = _cols(y_pred)
     a, b = _positive(np.abs(P[:, 0])), _positive(np.abs(P[:, 1]))
+    # Negative log *likelihood*: the beta log density already carries the
+    # normalising lgamma term, so it is subtracted, not added.  Returning the
+    # log density itself made a sharper fit score higher than a flat one.
     return float(
-        np.mean(
+        -np.mean(
             np.array(
                 [math.lgamma(ai + bi) - math.lgamma(ai) - math.lgamma(bi) for ai, bi in zip(a, b)]
             )
@@ -546,7 +552,7 @@ def _nll_chi_square(y_true: Any, y_pred: Any, df: float = 3.0) -> float:
 # CRPS and interval scores
 # ---------------------------------------------------------------------------
 def _normal_cdf(x: np.ndarray) -> np.ndarray:
-    return 0.5 * (1.0 + np.vectorize(math.erf)(x / np.sqrt(2.0)))
+    return np.asarray(0.5 * (1.0 + np.vectorize(math.erf)(x / np.sqrt(2.0))), dtype=float)
 
 
 def crps_normal(y_true: Any, y_pred: Any) -> float:
