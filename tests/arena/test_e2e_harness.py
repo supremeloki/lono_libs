@@ -49,6 +49,8 @@ def test_the_arena_walks_end_to_end() -> None:
         server.shutdown()
     assert report["console_errors"] == []
     assert shortfalls == []
+    assert report["landing_names"] == 1000
+    assert report["landing_blocks"] == 19
     assert report["catalogue_cards"] == 19
     assert report["outside_rows"] == ["ExtraTree", "LinearSVR", "RidgeClassifier"]
 
