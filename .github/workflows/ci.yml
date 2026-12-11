@@ -21,7 +21,9 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-      - run: python -m pip install -q ruff mypy build
+      # numpy has to be present, otherwise mypy sees np.ndarray as Any and the
+      # strict overload and unused-ignore checks fire on code that is fine.
+      - run: python -m pip install -q -e . ruff mypy build
       - name: ruff
         run: |
           ruff check .
