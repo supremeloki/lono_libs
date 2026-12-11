@@ -109,6 +109,21 @@ def walk(base: str, proxy: str | None, shots: Path | None) -> tuple[dict, list[s
         )
         shot(page, "01-landing")
 
+        # The thousand names must be on the landing page itself, in all nineteen
+        # categories: a catalogue that only lives behind a tab is not the
+        # requirement this build is measured against.
+        report["landing_names"] = page.locator(".cat-name").count()
+        report["landing_blocks"] = page.locator(".cat-block").count()
+        report["landing_scored"] = page.locator(".cat-name.scored").count()
+        if report["landing_names"] != 1000:
+            shortfalls.append(f"{report['landing_names']} names on the landing page, expected 1000")
+        if report["landing_blocks"] != 19:
+            shortfalls.append(
+                f"{report['landing_blocks']} category blocks on the landing page, expected 19"
+            )
+        if not report["landing_scored"]:
+            shortfalls.append("no scored name on the landing page")
+
         page.click(".shelf-go")
         page.wait_for_selector(".cat-cards", timeout=30000)
         page.wait_for_function("document.querySelectorAll('.cat-row').length > 100", timeout=30000)
