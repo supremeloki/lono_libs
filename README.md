@@ -61,10 +61,10 @@ gradient-boosting libraries are optional and only needed for the model zoo.
   normalises every metric to 0–100 in the right direction, and ranks models by
   the mean normalised score.
 - **No silent drift.** The suite executes all 1,000 metrics with fixtures that
-  match their declared input kind, and checks **737** of them against formulas
+  match their declared input kind, and checks **752** of them against formulas
   reimplemented from scikit-learn, scipy and NumPy alone to a relative tolerance
   of 1e-7 (`tests/_references.py`, `tests/test_reference_values.py`). The
-  remaining 263 are executed but not value-checked; that count is asserted in
+  remaining 248 are executed but not value-checked; that count is asserted in
   the suite so it cannot shrink quietly. The references have found eleven real
   errors, each fixed and listed in the changelog: wrong signs in
   `information_gain`, `nll_beta` and `nll_negative_binomial`, a `cronbach_alpha`
