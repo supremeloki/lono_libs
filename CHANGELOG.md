@@ -42,6 +42,13 @@ what a metric costs.
   definitions. The three distribution likelihoods use SciPy's log densities, so
   the Wald density is now checked against `scipy.stats.invgauss` rather than
   against the same algebra twice. The asserted floor is 841.
+- **15 numeric distance references.** Bhattacharyya, fidelity and Matusita
+  from the Bhattacharyya coefficient, Hassanat and Motyka from the histogram
+  overlap, Renyi-2 by its log-sum formula, Clark and the two standardised
+  forms from their vectors, energy distance from the three pairwise means,
+  Kendall as the discordant-pair fraction, and mutual information from a
+  joint table counted here rather than in the library. The asserted floor is
+  855.
 
 ### Changed
 
@@ -67,6 +74,13 @@ what a metric costs.
 
 ### Fixed
 
+- **`kl_symmetric_distance` returned the Jensen-Shannon divergence.** Its
+  description says Jeffreys divergence, which is KL(p||q) + KL(q||p), but the
+  code computed `0.5 KL(p||m) + 0.5 KL(q||m)` with m the midpoint histogram -
+  that is Jensen-Shannon. On the fixture it returned 0.1109 where Jeffreys
+  gives 1.4235 (base 2, matching `kl_divergence`). It now returns Jeffreys and
+  the reference is written from the two directed KLs. Value change, recorded
+  here with both numbers as the deprecation policy requires.
 - **`nll_inverse_gaussian` was not a negative log likelihood.** The formula
   added the term that already belongs in the exponent, flipped the sign of
   `log(lam)` and carried `3 log(y)` with a minus. On the fixture it returned

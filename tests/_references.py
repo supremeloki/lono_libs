@@ -4070,6 +4070,135 @@ add(
 add("nll_inverse_gaussian", "distribution_positive", _pr_invgauss)
 
 
+# ---------------------------------------------------------------------------
+# Distance: the numeric and informational metrics
+#
+# Histogram-based distances normalise |x| to a probability vector first, which
+# is what makes them comparable across scales.  Every log is base 2 unless the
+# name carries a nats suffix, matching the rest of the catalog.
+# ---------------------------------------------------------------------------
+_DS_EPS = 1e-12
+
+
+def _ds_hist(y_true, y_pred):
+    a = np.abs(np.asarray(y_true, float).ravel())
+    b = np.abs(np.asarray(y_pred, float).ravel())
+    return a / a.sum(), b / b.sum()
+
+
+def _ds_mutual_information(a, b):
+    ua = {v: i for i, v in enumerate(np.unique(a))}
+    ub = {v: i for i, v in enumerate(np.unique(b))}
+    tab = np.zeros((len(ua), len(ub)))
+    for x, y in zip(a, b):
+        tab[ua[x], ub[y]] += 1
+    joint = tab / tab.sum()
+    px, py = joint.sum(axis=1), joint.sum(axis=0)
+    total = 0.0
+    for i in range(tab.shape[0]):
+        for j in range(tab.shape[1]):
+            if joint[i, j] > 0:
+                total += joint[i, j] * math.log(joint[i, j] / (px[i] * py[j]))
+    return total
+
+
+def _ds_kendall_discordant(y_true, y_pred):
+    a = np.asarray(y_true, float).ravel()
+    b = np.asarray(y_pred, float).ravel()
+    conc = disc = 0.0
+    for i in range(a.size - 1):
+        da = a[i + 1 :] - a[i]
+        db = b[i + 1 :] - b[i]
+        conc += float(np.sum((da * db) > 0))
+        disc += float(np.sum((da * db) < 0))
+    return disc / (conc + disc)
+
+
+def _ds_unit_hist(y_true, y_pred):
+    p, q = _ds_hist(y_true, y_pred)
+    return {
+        "bhattacharyya": float(-np.log(np.maximum(np.sum(np.sqrt(p * q)), _DS_EPS))),
+        "fidelity": float(np.sqrt(max(0.0, 1.0 - np.sum(np.sqrt(p * q))))),
+        "matusita": float(np.sqrt(max(1.0 - np.sum(np.sqrt(p * q)), 0.0))),
+        "hassanat": float(1.0 - np.sum(np.minimum(p, q)) / np.sum(np.maximum(p, q))),
+        "renyi2": float(np.log2(1.0 + np.sum((p - q) ** 2 / np.maximum(p + q, _DS_EPS)))),
+    }
+
+
+_DS_CHECKS = {
+    "bhattacharyya_distance": lambda y, p: _ds_unit_hist(y, p)["bhattacharyya"],
+    "fidelity_distance": lambda y, p: _ds_unit_hist(y, p)["fidelity"],
+    "matusita_distance": lambda y, p: _ds_unit_hist(y, p)["matusita"],
+    "hassanat_distance": lambda y, p: _ds_unit_hist(y, p)["hassanat"],
+    "renyi2_distance": lambda y, p: _ds_unit_hist(y, p)["renyi2"],
+    "kl_symmetric_distance": lambda y, p: (
+        lambda pp, qq: float(
+            np.sum(pp * np.log2(np.maximum(pp, _DS_EPS) / np.maximum(qq, _DS_EPS)))
+            + np.sum(qq * np.log2(np.maximum(qq, _DS_EPS) / np.maximum(pp, _DS_EPS)))
+        )
+    )(*_ds_hist(y, p)),
+    "clark_distance": lambda y, p: float(
+        np.sqrt(
+            np.sum(
+                (
+                    (np.asarray(y, float).ravel() - np.asarray(p, float).ravel())
+                    / np.maximum(
+                        np.abs(np.asarray(y, float).ravel()) + np.abs(np.asarray(p, float).ravel()),
+                        _DS_EPS,
+                    )
+                )
+                ** 2
+            )
+        )
+    ),
+    "motyka_distance": lambda y, p: float(
+        1.0
+        - np.sum(
+            np.minimum(np.abs(np.asarray(y, float).ravel()), np.abs(np.asarray(p, float).ravel()))
+        )
+        / np.sum(np.abs(np.asarray(y, float).ravel()) + np.abs(np.asarray(p, float).ravel()))
+    ),
+    "kendall_distance": _ds_kendall_discordant,
+    "spearman_distance": lambda y, p: float(
+        1.0
+        - np.corrcoef(stats.rankdata(np.asarray(y, float)), stats.rankdata(np.asarray(p, float)))[
+            0, 1
+        ]
+    ),
+    "standardized_euclidean_distance": lambda y, p: (
+        lambda a, b: float(np.sqrt(np.sum(((a - b) / np.std(np.concatenate([a, b]))) ** 2)))
+    )(np.asarray(y, float).ravel(), np.asarray(p, float).ravel()),
+    "max_mean_discrepancy": lambda y, p: (
+        lambda a, b: float(abs(a.mean() - b.mean()) / np.std(np.concatenate([a, b])))
+    )(np.asarray(y, float).ravel(), np.asarray(p, float).ravel()),
+    "energy_distance": lambda y, p: (
+        lambda a, b: float(
+            np.sqrt(
+                max(
+                    2.0 * np.mean(np.abs(a[:, None] - b[None, :]))
+                    - np.mean(np.abs(a[:, None] - a[None, :]))
+                    - np.mean(np.abs(b[:, None] - b[None, :])),
+                    0.0,
+                )
+            )
+        )
+    )(np.asarray(y, float).ravel(), np.asarray(p, float).ravel()),
+    "mutual_information_distance": lambda y, p: (
+        lambda a, b: float(
+            1.0
+            - _ds_mutual_information(a, b)
+            / max(
+                stats.entropy(np.unique(a, return_counts=True)[1]),
+                stats.entropy(np.unique(b, return_counts=True)[1]),
+            )
+        )
+    )(np.asarray(y).ravel(), np.asarray(p).ravel()),
+}
+
+for _ds_name, _ds_ref in _DS_CHECKS.items():
+    add(_ds_name, "vectors", _ds_ref)
+
+
 REFERENCE_CHECKS = list(CHECKS)
 
 
