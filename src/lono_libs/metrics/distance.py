@@ -159,10 +159,14 @@ def jensen_shannon_distance(y_true: Any, y_pred: Any) -> float:
 
 def kl_symmetric_distance(y_true: Any, y_pred: Any) -> float:
     p, q = _hist(y_true, y_pred)
-    m = 0.5 * (p + q)
-    value = 0.5 * np.sum(p * np.log(np.maximum(p, EPS) / np.maximum(m, EPS)))
-    value += 0.5 * np.sum(q * np.log(np.maximum(q, EPS) / np.maximum(m, EPS)))
-    return float(value)
+    # Jeffreys divergence is the symmetric KL: KL(p||q) + KL(q||p), base 2 like
+    # every other log in this catalog that carries no nats suffix.  The earlier
+    # formula was 0.5 KL(p||m) + 0.5 KL(q||m) with m the midpoint histogram,
+    # which is the Jensen-Shannon divergence, so the metric named after
+    # Jeffreys returned 0.1109 where the published value is 1.4235.
+    forward = float(np.sum(p * np.log2(np.maximum(p, EPS) / np.maximum(q, EPS))))
+    reverse = float(np.sum(q * np.log2(np.maximum(q, EPS) / np.maximum(p, EPS))))
+    return forward + reverse
 
 
 def intersection_distance(y_true: Any, y_pred: Any) -> float:
