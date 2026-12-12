@@ -3490,6 +3490,296 @@ for _set_name, _set_sim in _SET_SIMS.items():
     add(_set_name, "labels", lambda y, p, s=_set_sim: _set_dist(y, p, s))
 
 
+# ---------------------------------------------------------------------------
+# Statistics: the descriptive, association and effect-size measures
+# described in the module docstring, rebuilt from NumPy/SciPy primitives.
+#
+# The two "vectors" arguments are read the way the contract reads them: the
+# first vector is the sample for every one-variable measure, the pair for every
+# association measure.  Pair counting is done with an explicit O(n^2) loop so
+# that concordant, discordant and tied pairs are counted independently of the
+# library's accumulator.
+# ---------------------------------------------------------------------------
+def _st_corr(x, y):
+    return float(np.corrcoef(np.asarray(x, float), np.asarray(y, float))[0, 1])
+
+
+def _st_pairs(a, b):
+    conc = disc = tie_a = tie_b = 0.0
+    for i in range(a.size - 1):
+        da = a[i + 1 :] - a[i]
+        db = b[i + 1 :] - b[i]
+        conc += float(np.sum((da * db) > 0))
+        disc += float(np.sum((da * db) < 0))
+        tie_a += float(np.sum((da == 0) & (db != 0)))
+        tie_b += float(np.sum((db == 0) & (da != 0)))
+    return conc, disc, tie_a, tie_b
+
+
+def _st_split(v):
+    return (v > np.median(v)).astype(int)
+
+
+def _st_table(x, y):
+    tab = np.zeros((x.max() + 1, y.max() + 1))
+    for i, j in zip(x, y):
+        tab[i, j] += 1
+    return tab
+
+
+def _st_binned(v, bins=5):
+    cuts = np.percentile(v, np.linspace(0, 100, bins + 1)[1:-1])
+    return np.digitize(v, cuts)
+
+
+def _st_chi2(a, b):
+    return stats.chi2_contingency(_st_table(_st_binned(a), _st_binned(b)), correction=False)[0]
+
+
+def _st_yule(a, b, rooted):
+    tab = _st_table(_st_split(a), _st_split(b))
+    ad, bc = tab[0, 0] * tab[1, 1], tab[0, 1] * tab[1, 0]
+    if rooted:
+        return float((math.sqrt(ad) - math.sqrt(bc)) / (math.sqrt(ad) + math.sqrt(bc)))
+    return float((ad - bc) / (ad + bc))
+
+
+def _st_anova(a, b):
+    grand = np.concatenate([a, b]).mean()
+    between = a.size * (a.mean() - grand) ** 2 + b.size * (b.mean() - grand) ** 2
+    within = np.sum((a - a.mean()) ** 2) + np.sum((b - b.mean()) ** 2)
+    return between, within, between + within
+
+
+def _st_median_split_cohens_d(a, b):
+    var_pool = ((a.size - 1) * a.var(ddof=1) + (b.size - 1) * b.var(ddof=1)) / (a.size + b.size - 2)
+    return float((b.mean() - a.mean()) / math.sqrt(var_pool))
+
+
+def _st_residuals(values, control):
+    design = np.column_stack([np.ones_like(control), control])
+    beta = np.linalg.lstsq(design, values, rcond=None)[0]
+    return values - design @ beta
+
+
+def _st_multiple_r(a, b):
+    design = np.column_stack([np.ones_like(b), b, b**2])
+    beta = np.linalg.lstsq(design, a, rcond=None)[0]
+    residual = a - design @ beta
+    return float(math.sqrt(max(1.0 - np.sum(residual**2) / np.sum((a - a.mean()) ** 2), 0.0)))
+
+
+def _st_distance_correlation(a, b):
+    da = np.abs(a[:, None] - a[None, :])
+    db = np.abs(b[:, None] - b[None, :])
+    da = da - da.mean(axis=0, keepdims=True) - da.mean(axis=1, keepdims=True) + da.mean()
+    db = db - db.mean(axis=0, keepdims=True) - db.mean(axis=1, keepdims=True) + db.mean()
+    return float(math.sqrt(np.mean(da * db) / math.sqrt(np.mean(da * da) * np.mean(db * db))))
+
+
+def _st_hoeffding(a, b):
+    n = a.size
+    ra, rb = stats.rankdata(a), stats.rankdata(b)
+    q = np.array([np.sum((ra <= ra[i]) & (rb <= rb[i])) for i in range(n)], dtype=float)
+    d1 = np.sum((q - 1) * (q - 2))
+    d2 = np.sum((ra - 1) * (ra - 2) * (rb - 1) * (rb - 2))
+    d3 = np.sum((ra - 2) * (rb - 2) * (q - 1))
+    return float(
+        30.0
+        * ((n - 2) * (n - 3) * d1 + d2 - 2.0 * (n - 2) * d3)
+        / (n * (n - 1) * (n - 2) * (n - 3) * (n - 4))
+    )
+
+
+def _st_chatterjee(a, b):
+    n = a.size
+    order = np.argsort(a, kind="mergesort")
+    ranks = stats.rankdata(b)[order]
+    return float(1.0 - 3.0 * np.sum(np.abs(np.diff(ranks))) / (n * n - 1))
+
+
+def _st_rank_biserial(a, b):
+    group = _st_split(b)
+    u = 0.0
+    for value in a[group == 1]:
+        u += float(np.sum(value > a[group == 0]) + 0.5 * np.sum(value == a[group == 0]))
+    n1, n0 = int(group.sum()), a.size - int(group.sum())
+    return float(2.0 * u / (n1 * n0) - 1.0)
+
+
+def _st_gini(a):
+    n = a.size
+    return float(np.abs(a[:, None] - a[None, :]).sum() / (2.0 * n * n * a.mean()))
+
+
+def _st_weighted_pearson(a, b):
+    w = np.abs(a) + 1e-12
+    ma = np.sum(w * a) / w.sum()
+    mb = np.sum(w * b) / w.sum()
+    cov = np.sum(w * (a - ma) * (b - mb)) / w.sum()
+    va = np.sum(w * (a - ma) ** 2) / w.sum()
+    vb = np.sum(w * (b - mb) ** 2) / w.sum()
+    return float(cov / math.sqrt(va * vb))
+
+
+def _st_lag_corr(a, b, lag):
+    if lag > 0:
+        return _st_corr(a[:-lag], b[lag:])
+    if lag < 0:
+        return _st_corr(a[-lag:], b[:lag])
+    return _st_corr(a, b)
+
+
+for _st_lag in (0, 1, 2, 3, 4, 5, 10, 20, -1, -2, -3, -4, -5):
+    _st_suffix = f"minus_{-_st_lag}" if _st_lag < 0 else str(_st_lag)
+    add(
+        f"cross_correlation_lag_{_st_suffix}",
+        "vectors",
+        lambda y, p, k=_st_lag: _st_lag_corr(y, p, k),
+    )
+
+for _st_lag in (3, 4, 6, 7, 8, 9, 10):
+    add(
+        f"autocorrelation_lag_{_st_lag}",
+        "vectors",
+        lambda y, p, k=_st_lag: _st_corr(y[:-k], y[k:]),
+    )
+
+for _st_window in (5, 10, 20, 50):
+    add(
+        f"rolling_correlation_{_st_window}",
+        "vectors",
+        lambda y, p, w=_st_window: (
+            float(np.mean([_st_corr(y[i : i + w], p[i : i + w]) for i in range(0, y.size - w + 1)]))
+            if y.size >= w
+            else 0.0
+        ),
+    )
+
+
+def _st_kendall_tau_a(a, b):
+    conc, disc, _, _ = _st_pairs(a, b)
+    return float((conc - disc) / (a.size * (a.size - 1) / 2.0))
+
+
+def _st_gamma(a, b):
+    conc, disc, _, _ = _st_pairs(a, b)
+    return float((conc - disc) / (conc + disc))
+
+
+def _st_somers(a, b, tie_index):
+    conc, disc, tie_a, tie_b = _st_pairs(a, b)
+    ties = tie_a if tie_index == 0 else tie_b
+    return float((conc - disc) / (conc + disc + ties))
+
+
+def _st_lins_concordance(a, b):
+    cov = float(np.mean((a - a.mean()) * (b - b.mean())))
+    return float(2.0 * cov / (a.var() + b.var() + (a.mean() - b.mean()) ** 2))
+
+
+def _st_partial(a, b):
+    trend = np.arange(a.size, dtype=float)
+    return _st_corr(_st_residuals(a, trend), _st_residuals(b, trend))
+
+
+def _st_semi_partial(a, b):
+    return _st_corr(a, _st_residuals(b, np.arange(b.size, dtype=float)))
+
+
+def _st_winsorized_mean(a, percent):
+    low, high = np.percentile(a, [percent, 100 - percent])
+    return float(np.mean(np.clip(a, low, high)))
+
+
+def _st_over_median(a, spread):
+    return float(spread(a) / np.median(a))
+
+
+def _st_cramers_v(a, b):
+    k = min(_st_binned(a).max() + 1, _st_binned(b).max() + 1) - 1
+    return float(math.sqrt(_st_chi2(a, b) / (a.size * k)))
+
+
+def _st_tschuprow_t(a, b):
+    rows, cols = _st_binned(a).max() + 1, _st_binned(b).max() + 1
+    denom = a.size * math.sqrt((rows - 1) * (cols - 1))
+    return float(math.sqrt(_st_chi2(a, b) / denom))
+
+
+def _st_contingency(a, b):
+    chi2 = _st_chi2(a, b)
+    return float(math.sqrt(chi2 / (chi2 + a.size)))
+
+
+def _st_biserial(a, b):
+    group = _st_split(b)
+    share = float(group.mean())
+    ordinate = 1.0 / math.sqrt(2.0 * math.pi)
+    return float(_st_corr(a, group) * math.sqrt(share * (1.0 - share)) / ordinate)
+
+
+def _st_anova_summary(a, b):
+    return _st_anova(a, b)
+
+
+_ST_TESTS = {
+    "kendall_tau_a": _st_kendall_tau_a,
+    "goodman_kruskal_gamma": _st_gamma,
+    "somers_d_xy": lambda a, b: _st_somers(a, b, 0),
+    "somers_d_yx": lambda a, b: _st_somers(a, b, 1),
+    "yule_q": lambda a, b: _st_yule(a, b, False),
+    "yule_y": lambda a, b: _st_yule(a, b, True),
+    "phi_coefficient": lambda a, b: _st_corr(_st_split(a), _st_split(b)),
+    "point_biserial": lambda a, b: _st_corr(a, _st_split(b)),
+    "rank_biserial": _st_rank_biserial,
+    "biserial_correlation": _st_biserial,
+    "eta_squared": lambda a, b: _st_anova(a, b)[0] / _st_anova(a, b)[2],
+    "epsilon_squared": lambda a, b: (
+        (_st_anova(a, b)[0] - _st_anova(a, b)[1] / (a.size + b.size - 2)) / _st_anova(a, b)[2]
+    ),
+    "omega_squared": lambda a, b: (
+        (_st_anova(a, b)[0] - _st_anova(a, b)[1] / (a.size + b.size - 2))
+        / (_st_anova(a, b)[2] + _st_anova(a, b)[1] / (a.size + b.size - 2))
+    ),
+    "hedges_g": lambda a, b: (
+        _st_median_split_cohens_d(a, b) * (1.0 - 3.0 / (4.0 * (a.size + b.size) - 9.0))
+    ),
+    "lins_concordance": _st_lins_concordance,
+    "partial_correlation": _st_partial,
+    "semi_partial_correlation": _st_semi_partial,
+    "multiple_correlation": _st_multiple_r,
+    "distance_correlation": _st_distance_correlation,
+    "hoeffding_d": _st_hoeffding,
+    "chatterjee_xi": _st_chatterjee,
+    "weighted_pearson": _st_weighted_pearson,
+    "sample_gini": lambda a, b: _st_gini(a),
+    "winsorized_mean_10": lambda a, b: _st_winsorized_mean(a, 10),
+    "winsorized_mean_20": lambda a, b: _st_winsorized_mean(a, 20),
+    "median_absolute_deviation_mean": lambda a, b: float(np.median(np.abs(a - a.mean()))),
+    "iqr_over_median": lambda a, b: _st_over_median(
+        a, lambda v: np.percentile(v, 75) - np.percentile(v, 25)
+    ),
+    "mad_over_median": lambda a, b: _st_over_median(
+        a, lambda v: np.median(np.abs(v - np.median(v)))
+    ),
+    "robust_coefficient_of_variation": lambda a, b: _st_over_median(
+        a, lambda v: np.median(np.abs(v - np.median(v)))
+    ),
+    "mode": lambda a, b: float(stats.mode(a, keepdims=False).mode),
+    "cramers_v": _st_cramers_v,
+    "tschuprow_t": _st_tschuprow_t,
+    "contingency_coefficient": _st_contingency,
+}
+
+for _st_name, _st_ref in _ST_TESTS.items():
+    add(
+        _st_name,
+        "vectors",
+        lambda y, p, ref=_st_ref: ref(np.asarray(y, float).ravel(), np.asarray(p, float).ravel()),
+    )
+
+
 REFERENCE_CHECKS = list(CHECKS)
 
 

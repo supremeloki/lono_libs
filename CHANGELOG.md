@@ -25,6 +25,16 @@ what a metric costs.
   invariance to row order, row duplication, label renaming and rater order, and
   perfect agreement scoring exactly one. A single fixture value cannot catch a
   metric that is symmetric in theory and not in code.
+- **57 more independent references, all of `statistics`.** Every descriptive,
+  association and effect-size measure now has a formula written from its
+  definition: pair counting for Kendall tau-a, Goodman-Kruskal gamma and Somers
+  D, the double-centred distance correlation, the SAS form of Hoeffding D,
+  Chatterjee's xi from the rank sequence, Lin's concordance from its two
+  variances, partial and semi-partial correlation from residualised trends, and
+  the ANOVA effect sizes from their sums of squares. `statistics` joins
+  `classification`, `regression`, `agreement` and `information` at 100 of 100
+  checked, and the floor asserted by `tests/test_reference_values.py` moves from
+  745 to 809.
 
 ### Changed
 
