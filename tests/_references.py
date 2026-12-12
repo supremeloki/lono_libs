@@ -16,7 +16,7 @@ import math
 from itertools import combinations
 
 import numpy as np
-from scipy import stats
+from scipy import optimize, stats
 from scipy.spatial import distance as ssd
 from sklearn import metrics as skm
 from sklearn.preprocessing import label_binarize
@@ -3778,6 +3778,296 @@ for _st_name, _st_ref in _ST_TESTS.items():
         "vectors",
         lambda y, p, ref=_st_ref: ref(np.asarray(y, float).ravel(), np.asarray(p, float).ravel()),
     )
+
+
+# ---------------------------------------------------------------------------
+# Probability: calibration, the Brier decomposition and the distribution
+# likelihoods
+#
+# The multiclass fixture has three classes; a binary diagnostic in this family
+# reads the last class, which is the convention here.  The reliability and
+# resolution terms use equal-width bins on the forecast probability, exactly the
+# ten bins a calibration curve is drawn with.  The logistic recalibration pair
+# is fitted with an independent optimiser instead of the library's Newton loop.
+# ---------------------------------------------------------------------------
+_PR_EPS = 1e-12
+
+
+def _pr_core(y_true, y_pred):
+    yt = np.asarray(y_true).ravel()
+    P = np.asarray(y_pred, float)
+    classes = np.unique(yt)
+    idx = np.clip(np.searchsorted(classes, yt), 0, P.shape[1] - 1)
+    return yt, P, idx
+
+
+def _pr_binary(y_true, y_pred):
+    _, P, idx = _pr_core(y_true, y_pred)
+    y = (idx == P.shape[1] - 1).astype(float)
+    return y, np.clip(P[:, -1], _PR_EPS, 1.0 - _PR_EPS)
+
+
+def _pr_conf_bins(conf, n_bins=10):
+    edges = np.linspace(0.0, 1.0, n_bins + 1)
+    return np.clip(np.digitize(conf, edges[1:-1], right=False), 0, n_bins - 1)
+
+
+def _pr_reliability(y, p):
+    idx = _pr_conf_bins(p)
+    total = 0.0
+    for b in range(10):
+        g = np.where(idx == b)[0]
+        if g.size:
+            total += g.size / p.size * (p[g].mean() - y[g].mean()) ** 2
+    return float(total)
+
+
+def _pr_resolution(y, p):
+    idx = _pr_conf_bins(p)
+    base = float(y.mean())
+    total = 0.0
+    for b in range(10):
+        g = np.where(idx == b)[0]
+        if g.size:
+            total += g.size / p.size * (y[g].mean() - base) ** 2
+    return float(total)
+
+
+def _pr_uncertainty(y):
+    base = float(y.mean())
+    return float(base * (1.0 - base))
+
+
+def _pr_logistic_params(y, p):
+    logit = np.log(p / (1.0 - p))
+
+    def nll(beta):
+        eta = np.clip(beta[0] + beta[1] * logit, -30.0, 30.0)
+        return -float(np.sum(y * eta - np.logaddexp(0.0, eta)))
+
+    fit = optimize.minimize(nll, x0=[0.0, 1.0], method="BFGS", tol=1e-14)
+    return float(fit.x[0]), float(fit.x[1])
+
+
+def _pr_onehot(y_true, y_pred):
+    yt, P, idx = _pr_core(y_true, y_pred)
+    Y = np.zeros_like(P)
+    Y[np.arange(idx.size), idx] = 1.0
+    return P, Y, idx
+
+
+def _pr_conditional_entropy(y_true, y_pred, n_bins=10):
+    _, P, idx = _pr_core(y_true, y_pred)
+    conf = np.clip(P.max(axis=1), _PR_EPS, 1.0 - _PR_EPS)
+    correct = (P.argmax(axis=1) == idx).astype(float)
+    bins = _pr_conf_bins(conf, n_bins)
+    total = 0.0
+    for b in range(n_bins):
+        g = np.where(bins == b)[0]
+        if g.size == 0:
+            continue
+        rate = float(np.clip(correct[g].mean(), _PR_EPS, 1.0 - _PR_EPS))
+        total += g.size / conf.size * (-(rate * np.log(rate) + (1 - rate) * np.log(1 - rate)))
+    return float(total)
+
+
+def _pr_predictive_entropy(y_true, y_pred):
+    _, P, _ = _pr_core(y_true, y_pred)
+    clip = np.clip(P, _PR_EPS, 1.0)
+    return float(np.mean(-np.sum(clip * np.log(clip), axis=1)))
+
+
+def _pr_hosmer(y_true, y_pred, n_groups=10):
+    y, p = _pr_binary(y_true, y_pred)
+    order = np.argsort(p, kind="mergesort")
+    total = 0.0
+    for g in np.array_split(order, min(n_groups, y.size)):
+        if g.size == 0:
+            continue
+        observed = float(y[g].sum())
+        expected = float(p[g].sum())
+        total += (observed - expected) ** 2 / max(expected * (1.0 - expected / g.size), _PR_EPS)
+    return float(total)
+
+
+def _pr_temperature_nll(y_true, y_pred, temperature):
+    _, P, idx = _pr_core(y_true, y_pred)
+    logits = np.log(np.clip(P, _PR_EPS, 1.0)) / temperature
+    logits = logits - logits.max(axis=1, keepdims=True)
+    scaled = np.exp(logits)
+    scaled = scaled / scaled.sum(axis=1, keepdims=True)
+    picked = np.clip(scaled[np.arange(idx.size), idx], _PR_EPS, 1.0)
+    return float(-np.mean(np.log(picked)))
+
+
+def _pr_interval_arrays(y_true, y_pred):
+    y = np.asarray(y_true, float).ravel()
+    P = np.asarray(y_pred, float)
+    return y, np.minimum(P[:, 0], P[:, 1]), np.maximum(P[:, 0], P[:, 1])
+
+
+def _pr_unit_scale(y_true, y_pred, family):
+    y = np.asarray(y_true, float).ravel()
+    mu = np.asarray(y_pred, float)[:, 0]
+    z = y - mu
+    if family == "normal":
+        return float(
+            np.mean(z * (2 * stats.norm.cdf(z) - 1) + 2 * stats.norm.pdf(z) - 1 / np.sqrt(np.pi))
+        )
+    error = np.abs(z)
+    return float(np.mean(error + np.exp(-error) - 0.75))
+
+
+def _pr_invgauss(y_true, y_pred):
+    y = np.asarray(y_true, float).ravel()
+    P = np.asarray(y_pred, float)
+    mu, lam = np.abs(P[:, 0]), np.abs(P[:, 1])
+    return float(-np.mean(stats.invgauss.logpdf(y, mu=mu / lam, scale=lam)))
+
+
+_PR_CHECKS = {
+    "brier_reliability": lambda y, p: _pr_reliability(*_pr_binary(y, p)),
+    "brier_resolution": lambda y, p: _pr_resolution(*_pr_binary(y, p)),
+    "brier_uncertainty": lambda y, p: _pr_uncertainty(_pr_binary(y, p)[0]),
+    "brier_skill_score": lambda y, p: (
+        1.0
+        - np.mean((_pr_binary(y, p)[1] - _pr_binary(y, p)[0]) ** 2)
+        / np.mean((_pr_binary(y, p)[0] - np.mean(_pr_binary(y, p)[0])) ** 2)
+    ),
+    "calibration_ratio": lambda y, p: float(
+        _pr_binary(y, p)[1].mean() / _pr_binary(y, p)[0].mean()
+    ),
+    "calibration_slope": lambda y, p: _pr_logistic_params(*_pr_binary(y, p))[1],
+    "calibration_intercept": lambda y, p: _pr_logistic_params(*_pr_binary(y, p))[0],
+    "class_wise_log_loss_1": lambda y, p: _pr_classwise_log_loss(y, p, 1),
+    "class_wise_log_loss_2": lambda y, p: _pr_classwise_log_loss(y, p, 2),
+    "conditional_entropy": lambda y, p: _pr_conditional_entropy(y, p),
+    "discrimination_slope": lambda y, p: float(
+        _pr_binary(y, p)[1][_pr_binary(y, p)[0] == 1].mean()
+        - _pr_binary(y, p)[1][_pr_binary(y, p)[0] == 0].mean()
+    ),
+    "log_score": lambda y, p: float(
+        np.mean(
+            np.log(
+                np.clip(
+                    _pr_core(y, p)[1][np.arange(_pr_core(y, p)[0].size), _pr_core(y, p)[2]],
+                    _PR_EPS,
+                    1.0,
+                )
+            )
+        )
+    ),
+    "hosmer_lemeshow_statistic": _pr_hosmer,
+    "ks_calibration": lambda y, p: _pr_ks(y, p),
+    "margin": lambda y, p: float(
+        np.mean(
+            np.sort(np.asarray(p, float), axis=1)[:, -1]
+            - np.sort(np.asarray(p, float), axis=1)[:, -2]
+        )
+    ),
+    "mutual_information_prediction": lambda y, p: (
+        _pr_predictive_entropy(y, p) - _pr_conditional_entropy(y, p)
+    ),
+    "ranked_probability_score": lambda y, p: _pr_rps(y, p),
+    "resolution_skill_score": lambda y, p: (
+        _pr_resolution(*_pr_binary(y, p)) / _pr_uncertainty(_pr_binary(y, p)[0])
+    ),
+    "uncertainty_skill_score": lambda y, p: (
+        1.0 - _pr_reliability(*_pr_binary(y, p)) / _pr_uncertainty(_pr_binary(y, p)[0])
+    ),
+    "spiegelhalter_z": lambda y, p: _pr_spiegelhalter(y, p),
+    "zero_one_score": lambda y, p: float(
+        (_pr_core(y, p)[1].argmax(axis=1) == _pr_core(y, p)[2]).mean()
+    ),
+    "temperature_nll_0_5": lambda y, p: _pr_temperature_nll(y, p, 0.5),
+    "temperature_nll_1_5": lambda y, p: _pr_temperature_nll(y, p, 1.5),
+    "temperature_nll_2": lambda y, p: _pr_temperature_nll(y, p, 2.0),
+}
+
+
+def _pr_classwise_log_loss(y_true, y_pred, label):
+    _, P, idx = _pr_core(y_true, y_pred)
+    hit = (idx == label).astype(float)
+    return float(
+        -np.mean(
+            hit * np.log(np.clip(P[:, label], _PR_EPS, 1.0))
+            + (1 - hit) * np.log(np.clip(1.0 - P[:, label], _PR_EPS, 1.0))
+        )
+    )
+
+
+def _pr_ks(y_true, y_pred):
+    y, p = _pr_binary(y_true, y_pred)
+    order = np.argsort(p, kind="mergesort")
+    y, p = y[order], p[order]
+    return float(np.max(np.abs(np.cumsum(y) / y.size - np.cumsum(p) / p.size)))
+
+
+def _pr_rps(y_true, y_pred):
+    P, Y, _ = _pr_onehot(y_true, y_pred)
+    if P.shape[1] == 2:
+        return float(np.mean((P[:, 1] - Y[:, 1]) ** 2))
+    return float(
+        np.mean(
+            np.sum((np.cumsum(P, axis=1)[:, :-1] - np.cumsum(Y, axis=1)[:, :-1]) ** 2, axis=1)
+            / (P.shape[1] - 1)
+        )
+    )
+
+
+def _pr_spiegelhalter(y_true, y_pred):
+    y, p = _pr_binary(y_true, y_pred)
+    denom = float(np.sqrt(np.sum(p * (1.0 - p))))
+    return float(abs(y.sum() - p.sum()) / denom) if denom > 0 else 0.0
+
+
+for _pr_name, _pr_ref in _PR_CHECKS.items():
+    add(_pr_name, "proba", _pr_ref)
+
+add(
+    "coverage_90",
+    "intervals",
+    lambda y, p: float(
+        np.mean(
+            (np.asarray(y, float).ravel() >= _pr_interval_arrays(y, p)[1])
+            & (np.asarray(y, float).ravel() <= _pr_interval_arrays(y, p)[2])
+        )
+    ),
+)
+add(
+    "interval_width_90",
+    "intervals",
+    lambda y, p: float(np.mean(np.abs(np.asarray(p, float)[:, 1] - np.asarray(p, float)[:, 0]))),
+)
+add(
+    "interval_score_90",
+    "intervals",
+    lambda y, p: (
+        lambda yr, lo, hi: float(
+            np.mean((hi - lo) + 20.0 * np.maximum(0.0, lo - yr) + 20.0 * np.maximum(0.0, yr - hi))
+        )
+    )(*_pr_interval_arrays(y, p)),
+)
+add(
+    "nll_uniform",
+    "intervals",
+    lambda y, p: (
+        lambda yr, lo, hi: float(
+            np.mean(
+                np.log(np.maximum(hi - lo, _PR_EPS))
+                + 100.0 * np.maximum(0.0, np.maximum(lo - yr, yr - hi))
+            )
+        )
+    )(*_pr_interval_arrays(y, p)),
+)
+add("crps_normal_unit_scale", "distribution_real", lambda y, p: _pr_unit_scale(y, p, "normal"))
+add("crps_laplace_unit_scale", "distribution_real", lambda y, p: _pr_unit_scale(y, p, "laplace"))
+add(
+    "nll_chi_square_3",
+    "distribution_positive",
+    lambda y, p: float(-np.mean(stats.chi2(df=3).logpdf(np.asarray(y, float).ravel()))),
+)
+add("nll_inverse_gaussian", "distribution_positive", _pr_invgauss)
 
 
 REFERENCE_CHECKS = list(CHECKS)
