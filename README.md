@@ -220,6 +220,30 @@ the test-suite can build the right fixture:
 
 See `lono_libs.INPUT_KINDS` and `get_spec(name).kind`.
 
+## Versioning and deprecation
+
+The version is `MAJOR.MINOR.PATCH`:
+
+- **PATCH** — a fix that leaves every published value unchanged.
+- **MINOR** — new metrics, new input kinds, new optional parameters.
+- **MAJOR** — a renamed or removed public name, or a changed value for a name
+  that already existed.
+
+A *public name* is a metric reachable through `lono_libs.get_metric`, a name in
+the registry, an input kind, or a class exported from a `lono_libs.<family>`
+module. Removing or renaming one follows a fixed order:
+
+1. The name keeps working and emits `DeprecationWarning` naming its replacement.
+2. Its docstring and the reference table carry `.. deprecated::` with the
+   version that added the warning.
+3. It is removed no earlier than the second minor release after that — at least
+   six months — and only in a major release.
+
+A correction that changes a number is treated as breaking, not as a fix: the
+entry in `CHANGELOG.md` states the old and the new value, the way this release
+does for the twelve set coefficients that used to return zero for every input.
+Silently changing a published number is the one thing this policy forbids.
+
 ## Backward compatibility
 
 The 1.x API still works:
