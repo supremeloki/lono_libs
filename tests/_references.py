@@ -4199,6 +4199,324 @@ for _ds_name, _ds_ref in _DS_CHECKS.items():
     add(_ds_name, "vectors", _ds_ref)
 
 
+# ---------------------------------------------------------------------------
+# Clustering: internal geometry, pair-counting indices and label agreement
+#
+# The feature fixture carries three clusters in three dimensions, so every
+# internal index is recomputed from the point matrix: centroids, the within and
+# between sums of squares, the full pairwise distance matrix, and the radii as
+# the mean distance of the members to their centroid.  The external indices
+# count pairs straight from the contingency table; the pair precision, recall
+# and F1 use the labelling produced by greedy majority matching.  All Shannon
+# terms are base two, and every spread is a sample standard deviation.
+# ---------------------------------------------------------------------------
+_CL_EPS = 1e-12
+
+
+def _cl_pairwise(M):
+    return np.sqrt(((M[:, None, :] - M[None, :, :]) ** 2).sum(axis=2))
+
+
+def _cl_centroids(M, lab):
+    u = np.unique(lab)
+    return np.array([M[lab == c].mean(axis=0) for c in u]), u
+
+
+def _cl_within(M, lab):
+    C, u = _cl_centroids(M, lab)
+    return float(sum(((M[lab == c] - C[i]) ** 2).sum() for i, c in enumerate(u)))
+
+
+def _cl_between(M, lab):
+    C, u = _cl_centroids(M, lab)
+    g = M.mean(axis=0)
+    return float(sum((lab == c).sum() * ((C[i] - g) ** 2).sum() for i, c in enumerate(u)))
+
+
+def _cl_pairs(M, lab, same):
+    D = _cl_pairwise(M)
+    n = M.shape[0]
+    vals = [D[i, j] for i in range(n) for j in range(i + 1, n) if (lab[i] == lab[j]) == same]
+    return np.array(vals) if vals else np.array([0.0])
+
+
+def _cl_radii(M, lab):
+    C, u = _cl_centroids(M, lab)
+    return np.array(
+        [np.mean(np.sqrt(((M[lab == c] - C[i]) ** 2).sum(axis=1))) for i, c in enumerate(u)]
+    )
+
+
+def _cl_contingency(a, b):
+    ua, ub = np.unique(a), np.unique(b)
+    table = np.zeros((ua.size, ub.size))
+    for x, y in zip(a, b):
+        table[np.searchsorted(ua, x), np.searchsorted(ub, y)] += 1
+    return table
+
+
+def _cl_ent(v):
+    _, counts = np.unique(v, return_counts=True)
+    p = counts / counts.sum()
+    return float(-(p * np.log2(p)).sum())
+
+
+def _cl_joint_ent(a, b):
+    table = _cl_contingency(a, b)
+    p = table / table.sum()
+    q = p[p > 0]
+    return float(-(q * np.log2(q)).sum())
+
+
+def _cl_mi(a, b):
+    return _cl_ent(a) + _cl_ent(b) - _cl_joint_ent(a, b)
+
+
+def _cl_comb2(n):
+    return n * (n - 1) / 2.0
+
+
+def _cl_silhouette(M, lab):
+    D = _cl_pairwise(M)
+    u = np.unique(lab)
+    scores = []
+    for i in range(M.shape[0]):
+        own = lab == lab[i]
+        if own.sum() <= 1:
+            continue
+        a = D[i, own].sum() / (own.sum() - 1)
+        b = min(D[i, lab == c].mean() for c in u if c != lab[i])
+        scores.append((b - a) / max(a, b))
+    return np.array(scores)
+
+
+def _cl_davies_bouldin(M, lab, metric):
+    C, u = _cl_centroids(M, lab)
+    k = u.size
+    if metric == "manhattan":
+        dist = np.sum(np.abs(C[:, None, :] - C[None, :, :]), axis=2)
+    elif metric == "cosine":
+        norms = np.linalg.norm(C, axis=1)
+        norms[norms == 0] = 1.0
+        dist = 1.0 - (C @ C.T) / np.outer(norms, norms)
+    else:
+        dist = np.sqrt(((C[:, None, :] - C[None, :, :]) ** 2).sum(axis=2))
+    if metric == "manhattan":
+        spread = np.array(
+            [np.mean(np.abs(M[lab == c] - C[i]).sum(axis=1)) for i, c in enumerate(u)]
+        )
+    else:
+        spread = _cl_radii(M, lab)
+    per_cluster = []
+    for i in range(k):
+        options = [
+            (spread[i] + spread[j]) / dist[i, j] for j in range(k) if j != i and dist[i, j] > 0
+        ]
+        per_cluster.append(max(options) if options else 0.0)
+    return float(np.mean(per_cluster))
+
+
+def _cl_greedy(M_lab_true, M_lab_pred):
+    table = _cl_contingency(M_lab_pred, M_lab_true)
+    true_labels = np.unique(M_lab_true)
+    pred_labels = np.unique(M_lab_pred)
+    mapped = true_labels[np.argmax(table, axis=1)]
+    return mapped[np.searchsorted(pred_labels, M_lab_pred)]
+
+
+def _cl_pair_prf(a, b):
+    predicted = _cl_greedy(a, b)
+    tp = fp = fn = 0.0
+    for i in range(a.size - 1):
+        same_true = a[i + 1 :] == a[i]
+        same_pred = predicted[i + 1 :] == predicted[i]
+        tp += float(np.sum(same_true & same_pred))
+        fp += float(np.sum(~same_true & same_pred))
+        fn += float(np.sum(same_true & ~same_pred))
+    precision = tp / (tp + fp)
+    recall = tp / (tp + fn)
+    return precision, recall, 2.0 * precision * recall / (precision + recall)
+
+
+def _cl_feature_refs(X, L):
+    D = _cl_pairwise(X)
+    C, U = _cl_centroids(X, L)
+    R = _cl_radii(X, L)
+    W = _cl_within(X, L)
+    B = _cl_between(X, L)
+    intra = _cl_pairs(X, L, True)
+    inter = _cl_pairs(X, L, False)
+    cent = np.sqrt(((C[:, None, :] - C[None, :, :]) ** 2).sum(axis=2))
+    off = cent[np.triu_indices(U.size, 1)]
+    norms = np.linalg.norm(C, axis=1)
+    sil = _cl_silhouette(X, L)
+    all_pairs = D[np.triu_indices(X.shape[0], 1)]
+    low = float(np.sort(all_pairs)[: intra.size].sum())
+    high = float(np.sort(all_pairs)[-intra.size :].sum())
+    spread = float(np.mean(np.sqrt(((X - X.mean(axis=0)) ** 2).sum(axis=1))))
+    nearest = np.array([np.delete(cent[i], i).min() for i in range(U.size)])
+    positive = cent[cent > 0]
+    sizes = np.array([(L == c).sum() for c in U], float)
+    return {
+        "aic_score": lambda: X.shape[0] * math.log(max(W / X.shape[0], _CL_EPS)) + 2 * U.size,
+        "bic_score": lambda: (
+            X.shape[0] * math.log(max(W / X.shape[0], _CL_EPS)) + U.size * math.log(X.shape[0])
+        ),
+        "ball_hall_index": lambda: W / U.size,
+        "between_cluster_ss": lambda: B,
+        "within_distance_max": lambda: float(intra.max()),
+        "within_distance_mean": lambda: float(intra.mean()),
+        "within_distance_median": lambda: float(np.median(intra)),
+        "between_distance_max": lambda: float(inter.max()),
+        "between_distance_mean": lambda: float(inter.mean()),
+        "between_distance_min": lambda: float(inter.min()),
+        "c_index": lambda: float((intra.sum() - low) / (high - low)),
+        "davies_bouldin_cosine": lambda: _cl_davies_bouldin(X, L, "cosine"),
+        "davies_bouldin_manhattan": lambda: _cl_davies_bouldin(X, L, "manhattan"),
+        "silhouette_max": lambda: float(sil.max()),
+        "silhouette_median": lambda: float(np.median(sil)),
+        "silhouette_min": lambda: float(sil.min()),
+        "dunn_index": lambda: float(inter.min() / intra.max()),
+        "cluster_cohesion": lambda: float(1.0 - W / (W + B)),
+        "cluster_compactness": lambda: float(intra.mean() / spread),
+        "intra_inter_ratio": lambda: float(intra.mean() / inter.mean()),
+        "mean_centroid_distance": lambda: float(off.mean()),
+        "min_centroid_distance": lambda: float(off.min()),
+        "max_centroid_distance": lambda: float(off.max()),
+        "centroid_distance_std": lambda: float(off.std(ddof=1)),
+        "centroid_norm_std": lambda: float(norms.std(ddof=1)),
+        "mean_nearest_cluster_distance": lambda: float(nearest.mean()),
+        "min_nearest_cluster_distance": lambda: float(nearest.min()),
+        "cluster_density": lambda: float(X.shape[0] / (U.size * max(R.mean() ** 2, _CL_EPS))),
+        "cluster_separation_ratio": lambda: float(inter.mean() / intra.mean()),
+        "radius_std": lambda: float(R.std(ddof=1)),
+        "gap_statistic": lambda: float(B / (B + W) * math.log(U.size)),
+        "explained_variance": lambda: float(B / (B + W)),
+        "hartigan_index": lambda: float(math.log(B / W)),
+        "trace_w": lambda: float(W),
+        "trace_b": lambda: float(B),
+        "separation_index": lambda: float(off.min() / R.max()),
+        "xie_beni_index": lambda: float(W / (X.shape[0] * positive.min() ** 2)),
+        "singleton_fraction": lambda: float(np.mean(sizes == 1)),
+        "n_non_singleton_clusters": lambda: float((sizes > 1).sum()),
+        "point_centroid_distance_mean": lambda: float(R.mean()),
+        "point_centroid_distance_max": lambda: float(R.max()),
+    }
+
+
+def _cl_cluster_refs(A, B):
+    table = _cl_contingency(A, B)
+    n = A.size
+    tp = float(sum(_cl_comb2(v) for v in table.ravel()))
+    same_a = float(sum(_cl_comb2(v) for v in table.sum(axis=1)))
+    same_b = float(sum(_cl_comb2(v) for v in table.sum(axis=0)))
+    precision, recall, f1 = _cl_pair_prf(A, B)
+    expected = np.outer(table.sum(1), table.sum(0)) / n
+    chi2 = float(((table - expected) ** 2 / np.maximum(expected, _CL_EPS)).sum())
+    approx = (np.unique(A).size - 1) * (np.unique(B).size - 1) / (2.0 * n * math.log(2.0))
+    base = n - table.sum(axis=1).max()
+    error = 0.0
+    for j in range(table.shape[1]):
+        column = table[:, j]
+        error += column.sum() - column.max()
+    return {
+        "cluster_jaccard_pairs": lambda: float(tp / (tp + same_b - tp + same_a - tp)),
+        "cluster_dice_pairs": lambda: float(2.0 * tp / (2.0 * tp + same_b - tp + same_a - tp)),
+        "purity_score": lambda: float(table.max(axis=1).sum() / n),
+        "cluster_accuracy_greedy": lambda: float(np.mean(_cl_greedy(A, B) == A)),
+        "cluster_precision_greedy": lambda: float(precision),
+        "cluster_recall_greedy": lambda: float(recall),
+        "cluster_f1_greedy": lambda: float(f1),
+        "cluster_entropy_conditional": lambda: float(_cl_joint_ent(A, B) - _cl_ent(B)),
+        "cluster_nmi": lambda: float(_cl_mi(A, B) / max(_cl_ent(A), _cl_ent(B))),
+        "cluster_lambda": lambda: float((base - error) / base),
+        "cluster_contingency_chi2": lambda: chi2,
+        "cluster_cramers_v": lambda: float(math.sqrt(chi2 / (n * max(min(table.shape) - 1, 1)))),
+        "adjusted_mutual_information_clusters": lambda: float(
+            (_cl_mi(A, B) - approx) / (max(_cl_ent(A), _cl_ent(B)) - approx)
+        ),
+    }
+
+
+_CL_FEATURE_NAMES = (
+    "aic_score",
+    "bic_score",
+    "ball_hall_index",
+    "between_cluster_ss",
+    "within_distance_max",
+    "within_distance_mean",
+    "within_distance_median",
+    "between_distance_max",
+    "between_distance_mean",
+    "between_distance_min",
+    "c_index",
+    "davies_bouldin_cosine",
+    "davies_bouldin_manhattan",
+    "silhouette_max",
+    "silhouette_median",
+    "silhouette_min",
+    "dunn_index",
+    "cluster_cohesion",
+    "cluster_compactness",
+    "intra_inter_ratio",
+    "mean_centroid_distance",
+    "min_centroid_distance",
+    "max_centroid_distance",
+    "centroid_distance_std",
+    "centroid_norm_std",
+    "mean_nearest_cluster_distance",
+    "min_nearest_cluster_distance",
+    "cluster_density",
+    "cluster_separation_ratio",
+    "radius_std",
+    "gap_statistic",
+    "explained_variance",
+    "hartigan_index",
+    "trace_w",
+    "trace_b",
+    "separation_index",
+    "xie_beni_index",
+    "singleton_fraction",
+    "n_non_singleton_clusters",
+    "point_centroid_distance_mean",
+    "point_centroid_distance_max",
+)
+
+_CL_CLUSTER_NAMES = (
+    "cluster_jaccard_pairs",
+    "cluster_dice_pairs",
+    "purity_score",
+    "cluster_accuracy_greedy",
+    "cluster_precision_greedy",
+    "cluster_recall_greedy",
+    "cluster_f1_greedy",
+    "cluster_entropy_conditional",
+    "cluster_nmi",
+    "cluster_lambda",
+    "cluster_contingency_chi2",
+    "cluster_cramers_v",
+    "adjusted_mutual_information_clusters",
+)
+
+for _cl_name in _CL_FEATURE_NAMES:
+    add(
+        _cl_name,
+        "features_labels",
+        lambda y, p, _n=_cl_name: _cl_feature_refs(np.asarray(y, float), np.asarray(p).ravel())[
+            _n
+        ](),
+    )
+
+for _cl_name in _CL_CLUSTER_NAMES:
+    add(
+        _cl_name,
+        "clusters",
+        lambda y, p, _n=_cl_name: _cl_cluster_refs(np.asarray(y).ravel(), np.asarray(p).ravel())[
+            _n
+        ](),
+    )
+
+
 REFERENCE_CHECKS = list(CHECKS)
 
 
