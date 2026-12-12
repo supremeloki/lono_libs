@@ -49,6 +49,15 @@ what a metric costs.
   Kendall as the discordant-pair fraction, and mutual information from a
   joint table counted here rather than in the library. The asserted floor is
   855.
+- **54 more references, all of `clustering`.** The internal indices are
+  recomputed from the point matrix - centroids, both sums of squares, the
+  full pairwise distance matrix, the radii, the ten-point distance spread -
+  and the external ones from the contingency table: pair counts for
+  Jaccard and Dice, purity, greedy matching accuracy, pair precision,
+  recall and F1 of the matched labelling, cluster lambda, the contingency
+  chi-square, Cramer's V and the chance-adjusted mutual information with
+  the Vinh expectation. `clustering` joins the families at 100 of 100
+  checked and the floor is 909.
 
 ### Changed
 
@@ -74,6 +83,13 @@ what a metric costs.
 
 ### Fixed
 
+- **`cluster_precision_greedy`, `cluster_recall_greedy` and
+  `cluster_f1_greedy` returned the point accuracy.** The shared helper
+  counted agreeing points and then set `fp` and `fn` both to the number of
+  disagreements, so precision equalled recall by construction and F1 was
+  the same number again - 0.75 on the fixture for all three. They now count
+  pairs under the greedily matched labelling: 0.5567 precision, 0.6177
+  recall, 0.5856 F1 for the same fixture.
 - **`kl_symmetric_distance` returned the Jensen-Shannon divergence.** Its
   description says Jeffreys divergence, which is KL(p||q) + KL(q||p), but the
   code computed `0.5 KL(p||m) + 0.5 KL(q||m)` with m the midpoint histogram -

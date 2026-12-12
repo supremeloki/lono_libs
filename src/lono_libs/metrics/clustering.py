@@ -939,11 +939,20 @@ def _pair_dice(a: np.ndarray, b: np.ndarray) -> float:
 
 
 def _matched_prf(a: np.ndarray, b: np.ndarray) -> Tuple[float, float, float]:
+    # Pair precision and recall of the greedily matched labelling.  The earlier
+    # version counted agreeing points and then set fp = fn = the disagreements,
+    # so precision and recall were the same number by construction - it was
+    # returning point accuracy three times, never the pair figures the
+    # descriptions promise.
     mapping = _greedy_mapping(a, b)
     predicted = np.unique(a)[mapping[np.searchsorted(np.unique(b), b)]]
-    tp = float(np.sum(predicted == a))
-    fp = float(np.sum(predicted != a))
-    fn = float(np.sum(predicted != a))
+    tp = fp = fn = 0.0
+    for i in range(a.size - 1):
+        same_true = a[i + 1 :] == a[i]
+        same_pred = predicted[i + 1 :] == predicted[i]
+        tp += float(np.sum(same_true & same_pred))
+        fp += float(np.sum(~same_true & same_pred))
+        fn += float(np.sum(same_true & ~same_pred))
     precision = safe_div(tp, tp + fp)
     recall = safe_div(tp, tp + fn)
     f1 = safe_div(2.0 * precision * recall, precision + recall)
