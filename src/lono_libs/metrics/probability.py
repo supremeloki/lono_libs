@@ -478,9 +478,14 @@ def _nll_inverse_gaussian(y_true: Any, y_pred: Any) -> float:
     y = _positive(np.asarray(y_true, dtype=float).ravel())
     P = _cols(y_pred)
     mu, lam = _positive(np.abs(P[:, 0])), _positive(np.abs(P[:, 1]))
+    # Wald density: f(y) = sqrt(lam / (2 pi y^3)) exp(-lam (y - mu)^2 / (2 mu^2 y)).
+    # The log density subtracts that exponent and divides by lam under the
+    # square root, so the negative log likelihood adds it and carries 3 log(y)
+    # with a plus sign.  The earlier form added a term that was already part of
+    # the exponent and flipped the sign of log(lam).
     return float(
         np.mean(
-            0.5 * (np.log(2 * np.pi) + np.log(lam) - 3 * np.log(y))
+            0.5 * (math.log(2 * math.pi) + 3 * np.log(y) - np.log(lam))
             + lam * (y - mu) ** 2 / (2 * mu**2 * y)
         )
     )

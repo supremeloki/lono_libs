@@ -35,6 +35,13 @@ what a metric costs.
   `classification`, `regression`, `agreement` and `information` at 100 of 100
   checked, and the floor asserted by `tests/test_reference_values.py` moves from
   745 to 809.
+- **32 more references, all of `probability`.** The Brier decomposition is
+  rebuilt from equal-width bins, the logistic recalibration pair is fitted by an
+  independent optimiser, and the proper scoring rules, calibration z, Hosmer-
+  Lemeshow, interval score and both unit-scale CRPS forms are written from their
+  definitions. The three distribution likelihoods use SciPy's log densities, so
+  the Wald density is now checked against `scipy.stats.invgauss` rather than
+  against the same algebra twice. The asserted floor is 841.
 
 ### Changed
 
@@ -60,6 +67,12 @@ what a metric costs.
 
 ### Fixed
 
+- **`nll_inverse_gaussian` was not a negative log likelihood.** The formula
+  added the term that already belongs in the exponent, flipped the sign of
+  `log(lam)` and carried `3 log(y)` with a minus. On the fixture it returned
+  1.0797 where the Wald density gives 0.7952, so a poor fit could score better
+  than a good one. It is now checked against `scipy.stats.invgauss` and agrees
+  to 1e-7.
 - **Twelve set coefficients returned zero for every input.** `_sets` turned the
   *values* of the two vectors into Python sets, so `[0, 1, 1, 0]` became `{0, 1}`
   on both sides and Jaccard, Dice, Overlap, Cosine, Tversky, Kulczynski,
