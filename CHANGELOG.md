@@ -7,8 +7,8 @@ All notable changes to `lono_libs` are documented here.  The format follows
 ## [2.2.0] - 2026-12-10
 
 The release that makes the thousand metrics agree on what a bad input is, checks
-752 of them against formulas written from somewhere else, and stops guessing at
-what a metric costs.
+all 1,000 of them against formulas written from somewhere else, and stops
+guessing at what a metric costs.
 
 ### Added
 
@@ -103,6 +103,11 @@ what a metric costs.
   identities that caught the uncertainty coefficient: MI = H - H(X|Y),
   H(X,Y) = H(X) + H(Y|X), nats = bits x ln 2. The ranking and time-series
   sections pin cutoff monotonicity and error homogeneity. 178 checks in all.
+- **`tests/arena/test_catalog_shape.py`** - the arena catalogue is pinned as data:
+  1,000 entries, nineteen categories, the per-category counts, a reason for every
+  family that has no tabular member, and a state on every entry. The docstring had
+  claimed "twenty categories" for months and no test noticed, so the shape is now
+  an assertion rather than a comment.
 
 ### Changed
 
@@ -128,6 +133,11 @@ what a metric costs.
 
 ### Fixed
 
+- **The arena catalogue's docstring counted the wrong number of categories.**
+  `catalog.py` said a thousand algorithms in "twenty categories" while
+  `catalog.json` has nineteen, and no test compared the two. The text now states
+  the real shape (1,000 entries, 19 categories, 76 for the largest and 23 for the
+  smallest) and the new shape test fails if either number drifts. No data changed.
 - **`damerau_levenshtein_distance` charged two edits for one transposition.**
   The matrix was initialised with `0..n` along the whole first row and column
   and `maxdist` in every interior cell, which overwrote the two cells the

@@ -9,9 +9,9 @@
   <a href="https://supremeloki.github.io/lono_libs/arena/"><img src="docs/dashboard.png" width="1160" alt="The LONO arena: one thousand configurations on one table, the notebook's twenty metrics side by side, the winner chosen by distance to the target"></a>
 </p>
 
-**[Open the arena](https://supremeloki.github.io/lono_libs/arena/)** (mirror:
-[lono-arena.vercel.app](https://lono-arena.vercel.app/)) — one thousand fitted
-configurations on one table, scored on twenty columns: the notebook's sixteen
+**[Open the arena](https://supremeloki.github.io/lono_libs/arena/)** — one thousand
+fitted configurations on one table, scored on twenty columns: the notebook's
+sixteen
 metric sections plus four the page adds (RMSE, MedAE, explained variance,
 specificity). Every column keeps the notebook's own rule: the winner is the model
 closest to the target, never the largest number. The `All Combination` weights
@@ -30,10 +30,14 @@ The arena is not a mock-up. `docs/arena/precompute.py` fits 500 regression and
 twenty scores of every slot to `docs/arena/runs/`. The React page reads those
 files: each column re-sorts by `|test − target|`, the synthesis tab ranks all
 1,000 slots, and the catalogue tab states, for all 1,000 named algorithms of the
-source list, which ones are scored in the run, which have code but no slot, and
-why the rest cannot be fitted on one numeric table. On that table 71 names
+source list across its nineteen categories, which ones are scored in the run,
+which have code but no slot, and why the rest cannot be fitted on one numeric
+table. On that table 71 names
 are scored, 3 have an implementation but no slot, and 926 say what they would
-need — text, images, edges, a sequence, an environment.
+need — text, images, edges, a sequence, an environment. Fourteen of the nineteen
+categories have no scored member at all: "1,000" here is a catalogue of names and
+74 is the number of implementations, and the page prints both rather than letting
+the first stand for the second. `tests/arena/` asserts those counts.
 
 The published page is static, so the pipeline travels with it:
 `ui/src/browser.js` parses the CSV, reproduces the notebook's split, standardise
