@@ -78,6 +78,15 @@ gradient-boosting libraries are optional and only needed for the model zoo.
   `tests/test_properties.py` adds 113 metamorphic checks (symmetry, triangle
   inequality, range, row-order and relabelling invariance, perfect agreement
   scoring exactly one) that a single hand-picked fixture cannot catch.
+- **Names that are the same function, said out loud.** Some names in the
+  catalog are not independent measurements. On binary relevance, the only
+  relevance the `ranking` family accepts, the ERR discount factor is one, so
+  `err_at_k` reduces to the reciprocal rank of the first relevant item and
+  equals `mrr_at_k` at every k - 0.3333 for both at five on the fixture. The
+  three adjusted mutual information names return one value on the
+  classification fixtures (0.3461 for all three on the clustering one), being
+  three published spellings of the same adjustment, though they separate on
+  some inputs the family accepts. Read them as spellings, not as evidence.
 
 ## Installation
 
