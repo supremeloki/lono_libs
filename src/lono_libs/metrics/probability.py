@@ -658,6 +658,7 @@ for _bins in (5, 10, 15, 20, 25):
         f"ece_{_bins}",
         f"expected calibration error with {_bins} bins",
         lambda a, b, n=_bins: _calibration(a, b, n, "width", 1.0),
+        higher_is_better=False,
     )
     A(
         f"mce_{_bins}",
@@ -670,6 +671,7 @@ for _bins in (5, 10, 15, 20, 25):
         f"adaptive calibration error with {_bins} bins",
         lambda a, b, n=_bins: _calibration(a, b, n, "frequency", 1.0),
         tier="variant",
+        higher_is_better=False,
     )
     A(
         f"rms_calibration_error_{_bins}",
@@ -780,6 +782,7 @@ for _bins in (10, 15, 20):
         f"adaptive calibration error with {_bins} frequency bins",
         lambda a, b, n=_bins: _calibration(a, b, n, "frequency", 1.0),
         tier="variant",
+        higher_is_better=False,
     )
 
 A(

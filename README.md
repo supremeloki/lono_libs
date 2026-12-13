@@ -215,7 +215,18 @@ lono docs docs/metrics-reference.md
 | Time series | ts_mae, ts_mase, ts_theil_u2, ts_dtw_distance | 100 |
 
 The generated [metric reference](docs/metrics-reference.md) lists every name,
-input kind, direction and formula. [docs/performance.md](docs/performance.md) is
+input kind, direction and formula. Each family also has a runnable end-to-end
+example in `examples/families/`, one file per family:
+
+```bash
+python examples/families/classification.py
+python examples/families/ranking.py
+```
+
+Each script prints a small table computed from the registry at run time, and
+`tests/test_example_families.py` recomputes every printed value, so an example
+cannot drift away from the library.
+ [docs/performance.md](docs/performance.md) is
 the measured cost of the same thousand metrics (`bench/bench_metrics.py`) -
 median 41 µs, 95th percentile 411 µs, whole sweep 120 ms on the machine it names.
 

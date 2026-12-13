@@ -83,6 +83,13 @@ what a metric costs.
   `tests/test_reference_wide.py`, where every multilabel reference is run a
   second time over the same truth. Both changes touch the fixtures only; all
   1,000 references still agree.
+- **`examples/families/`: one end-to-end example per family.** Each of the ten
+  files builds its own small input for the kind that family reads, calls three
+  metrics through the registry and prints a table with the direction each
+  metric declares. The numbers are computed at run time, and
+  `tests/test_example_families.py` loads every file, calls `main()` and
+  recomputes each value from the example's own `INPUTS`, so an example cannot
+  print a stale figure.
 
 ### Changed
 
@@ -220,6 +227,14 @@ what a metric costs.
   100 by rebuilding every micro/macro/weighted average from a confusion table.
   The regression family follows, and `jarque_bera_statistic` turned out to mix
   a bias-corrected skewness with an uncorrected kurtosis.
+- **Thirteen calibration errors declared the wrong direction.** `ece_5` through
+  `ece_25`, `ace_5` through `ace_25` and `adaptive_ece_10` through
+  `adaptive_ece_20` were registered as higher-is-better, while `mce_*` and
+  `rms_calibration_error_*` in the same block correctly said lower - the whole
+  point of an expected calibration error is that zero is perfect. No value
+  changed; `SPEC` metadata and the direction column of
+  `docs/metrics-reference.md` did, which matters to any sweep that ranks
+  metrics by what it declares.
 
 ## [2.1.0] - 2026-12-07
 
