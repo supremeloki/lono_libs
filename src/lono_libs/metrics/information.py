@@ -864,8 +864,26 @@ IC("nmi_arithmetic", "2 MI / (H(X) + H(Y))", nmi_arithmetic)
 IC("nmi_geometric", "MI / sqrt(H(X) H(Y))", nmi_geometric)
 IC("nmi_max", "MI / max(H(X), H(Y))", nmi_max)
 IC("nmi_min", "MI / min(H(X), H(Y))", nmi_min)
-IC("adjusted_mutual_information", "chance-adjusted mutual information", adjusted_mutual_information)
-IC("adjusted_mutual_information_nmi", "chance-adjusted NMI", adjusted_mutual_information_nmi)
+IC(
+    "adjusted_mutual_information",
+    "chance-adjusted mutual information",
+    adjusted_mutual_information,
+    notes=(
+        "Chance-corrected MI. adjusted_mutual_information_nmi is the same "
+        "adjustment under a second published spelling and returns this value on "
+        "every input; adjusted_mutual_information_clusters applies the same "
+        "correction where the arguments are read as clusterings."
+    ),
+)
+IC(
+    "adjusted_mutual_information_nmi",
+    "chance-adjusted NMI",
+    adjusted_mutual_information_nmi,
+    notes=(
+        "Identical implementation to adjusted_mutual_information: two published "
+        "spellings of one adjustment, so the pair scores the same on every input."
+    ),
+)
 IC("mutual_information_ratio", "MI / H(Y)", mutual_information_ratio)
 IC(
     "info_variation",

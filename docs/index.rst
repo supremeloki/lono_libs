@@ -28,6 +28,7 @@ formula — lives in the `metric reference
 
    dashboard
    quickstart_usage
+   migration
    api
    metrics
    examples

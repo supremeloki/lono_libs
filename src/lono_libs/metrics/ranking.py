@@ -251,7 +251,16 @@ for _k in (1, 3, 5, 10, 20):
     )
     A(f"mrr_at_{_k}", f"reciprocal rank of the first hit within {_k}", _at(reciprocal_rank_at, _k))
     A(f"hit_rate_at_{_k}", f"1 if a relevant item is in the top {_k}", _at(hits_at, _k))
-    A(f"err_at_{_k}", f"expected reciprocal rank within {_k}", _at(err_at, _k))
+    A(
+        f"err_at_{_k}",
+        f"expected reciprocal rank within {_k}",
+        _at(err_at, _k),
+        notes=(
+            "The relevance accepted here is binary, so the ERR continuation factor is "
+            "always 1 - relevance and the score reduces to the reciprocal rank of the "
+            f"first relevant item: it equals mrr_at_{_k} on every input."
+        ),
+    )
     A(f"rbp_at_{_k}", f"rank-biased precision (p=0.8) within {_k}", _at(rbp_at, _k))
     A(f"lift_at_{_k}", f"precision in the top {_k} divided by prevalence", _at(_lift_at, _k))
     A(

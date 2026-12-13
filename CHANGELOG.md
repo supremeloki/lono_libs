@@ -4,6 +4,48 @@ All notable changes to `lono_libs` are documented here.  The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- **`docs/migration.rst`** - the 1.x to 2.x guide that was missing: the class to
+  function table with each function's input kind, the observable behaviour
+  changes (no rounding, kappa at complete disagreement, input checks,
+  `Evaluator` probabilities, no import-time demos) and how to find a renamed
+  metric. `tests/test_migration_doc.py` reads the guide and fails if a row names
+  a metric the registry does not have with the declared kind, or if a 1.x class
+  was dropped. It caught `matthews_correlation_coefficient` (the real name is
+  `matthews_corrcoef`) while the page was being written.
+- **Alias notes on the metrics that share a function.** `err_at_1`, `err_at_3`,
+  `err_at_5`, `err_at_10` and `err_at_20` now say in their own metadata that
+  binary relevance reduces them to `mrr_at_k`, and the two adjusted mutual
+  information names say they are one implementation. Before this,
+  `MetricSpec.notes` was empty for all 1,000 metrics: the field existed, the CLI
+  printed it and search indexed it, but nothing ever filled it. Seven metrics
+  carry notes today; the other 993 are not aliases, and a note saying "none" on
+  each of them would be noise in the search index.
+- **`tests/test_helpers.py`** - 63 edge cases of the shared numeric helpers:
+  shape and emptiness errors, NaN reporting, sample weights, every supported
+  statistic and average, degenerate correlations and divergences, and the
+  ranking cutoffs.
+- **`tests/test_api_surface.py`** - the scoring aggregator's zero weight,
+  negative lower-is-better score and relative improvement; the abstract
+  `IMetric` base class; every `validate_spec` rejection; the report helpers; and
+  `python -m lono_libs`.
+- **`tests/test_legacy_classification_branches.py`** - the `binary`, `micro` and
+  `macro` averaging modes of the 1.x classes, the probability entry points, the
+  multiclass log loss and ROC paths and their degenerate cases.
+- **`tests/test_cli.py`** - the `demo` command on both tasks with and without a
+  JSON export, `info --json`, `--version`, the category-restricted search and a
+  metric that has notes.
+
+### Changed
+
+- **Coverage gate raised by measurement, not by configuration.** The suite now
+  covers 92.1% of `src/lono_libs` (branches included) against 88.4% before; the
+  remaining uncovered lines are defensive branches (`total == 0` after an empty
+  input has already been rejected) and 1.x duplicate paths.
+
 ## [2.2.0] - 2026-12-10
 
 The release that makes the thousand metrics agree on what a bad input is, checks
