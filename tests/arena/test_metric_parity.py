@@ -215,3 +215,49 @@ def test_a_constant_target_produces_no_invented_number(engine):
     assert got["R2"] is None and got["ExplVar"] is None
     assert got["Correlation"] is None
     assert got["MAE"] == pytest.approx(0.0) and got["MSE"] == pytest.approx(0.0)
+
+
+@pytest.mark.parametrize("seed", [1, 2, 3, 4, 5, 6])
+def test_the_columns_hold_on_six_more_samples(engine, seed):
+    """One hand-built sample can agree by luck; six cannot.
+
+    The fixture above pins the exact values of one draw. Here the same formulas
+    run over six independent draws with different spreads, so a branch that only
+    works when the residual is well behaved - a variance that is nearly zero, a
+    correlation that says nothing - fails instead of passing quietly.
+    """
+    rng = np.random.default_rng(seed)
+    scale = 0.2 + seed / 2.0
+    y_true = rng.gamma(2.0, 1.0, 300) * scale
+    y_pred = 0.7 * y_true + rng.normal(0.0, 0.6 * scale, 300) + 0.1
+    threshold = float(np.median(y_true))
+    true_class = (y_true > threshold).astype(int)
+    pred_class = (y_pred > threshold).astype(int)
+    probe = 1.0 / (1.0 + np.exp(-(y_pred - threshold)))
+
+    residual = engine._residual(y_true, y_pred)
+    centred = (y_pred - y_true) - (y_pred - y_true).mean()
+    second = float(np.mean(centred**2))
+    assert residual["RMSE"] == pytest.approx(
+        math.sqrt(float(np.mean((y_pred - y_true) ** 2))), rel=1e-9
+    )
+    assert residual["MSE"] == pytest.approx(float(np.mean((y_pred - y_true) ** 2)), rel=1e-9)
+    assert residual["MedAE"] == pytest.approx(float(np.median(np.abs(y_pred - y_true))), rel=1e-9)
+    assert residual["Skewness"] == pytest.approx(float(np.mean(centred**3) / second**1.5), rel=1e-9)
+    assert residual["Kurtosis"] == pytest.approx(
+        float(np.mean(centred**4) / second**2 - 3.0), rel=1e-9
+    )
+
+    binary = _binary(true_class, pred_class)
+    regression = engine._regression(y_true, y_pred, true_class, pred_class, threshold)
+    assert regression["Precision"] == pytest.approx(binary["precision"], rel=1e-9)
+    assert regression["Recall"] == pytest.approx(binary["recall"], rel=1e-9)
+    assert regression["F1"] == pytest.approx(binary["f1"], rel=1e-9)
+
+    labels = rng.integers(0, 2, 300)
+    classified = engine._classification(labels, pred_class, probe)
+    weighted = _weighted(labels, pred_class)
+    assert classified["Precision"] == pytest.approx(weighted["precision"], rel=1e-9)
+    assert classified["Recall"] == pytest.approx(weighted["recall"], rel=1e-9)
+    assert classified["F1"] == pytest.approx(weighted["f1"], rel=1e-9)
+    assert classified["ROC_AUC"] == pytest.approx(_auc(labels, probe), rel=1e-9)

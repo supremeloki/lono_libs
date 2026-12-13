@@ -1,9 +1,13 @@
 """The 1,000-algorithm catalogue, and which of them can actually be fitted here.
 
-``pasted-text.txt`` lists a thousand named algorithms in twenty categories.  This
-module keeps that list verbatim (``catalog.json``) and adds the only thing the
-list does not say: whether a class of algorithm can be fitted on one numeric
-table with a single target column.
+``pasted-text.txt`` lists a thousand named algorithms.  The parsed list carries
+nineteen category headings - the docstring used to say twenty, and the data has
+never had more than nineteen, so the text was wrong and the counts below are the
+record: 1000 entries, 19 categories, the largest Reinforcement Learning with 76
+and the smallest Data Preprocessing and Pattern Mining with 23.  This module
+keeps that list verbatim (``catalog.json``) and adds the only thing the list does
+not say: whether a class of algorithm can be fitted on one numeric table with a
+single target column.
 
 Every entry has one of three states:
 
