@@ -175,7 +175,17 @@ def coverage_error(y_true: Any, y_pred: Any) -> float:
     ranks = np.empty_like(order)
     rows = np.arange(yt.shape[0])[:, None]
     ranks[rows, order] = np.arange(yt.shape[1])[None, :]
-    worst = np.max(np.where(yt, ranks, -1), axis=1) + 1
+    # Ties in the scores must be broken by giving every tied label the maximal
+    # rank the group would have received, which is what the published definition
+    # (Tsoumakas et al. 2010, as implemented by scikit-learn) prescribes.  The
+    # argsort above hands out distinct positions instead, so with repeated
+    # scores - integers in any real use - the value depended on the sort order.
+    worst = np.zeros(yt.shape[0])
+    for row in range(yt.shape[0]):
+        if not yt[row].any():
+            continue
+        lowest = float(scores[row][yt[row]].min())
+        worst[row] = float(np.sum(scores[row] >= lowest))
     return float(np.mean(worst))
 
 
@@ -186,18 +196,22 @@ def label_ranking_average_precision(y_true: Any, y_pred: Any) -> float:
         raise ValueError("label ranking expects two (n_samples, n_labels) matrices")
     values = []
     for row in range(yt.shape[0]):
-        order = np.argsort(-scores[row], kind="mergesort")
-        hits = yt[row][order]
+        hits = yt[row]
         total = int(hits.sum())
-        if total == 0:
+        if total == 0 or total == yt.shape[1]:
+            # A row with no relevant label, or with every label relevant, says
+            # nothing about the ranking; the published definition scores it 1.
+            values.append(1.0)
             continue
-        found = 0
-        score = 0.0
-        for i, hit in enumerate(hits):
-            if hit:
-                found += 1
-                score += found / (i + 1.0)
-        values.append(score / total)
+        row_scores = scores[row]
+        positions = np.array(
+            [int(np.sum(row_scores >= value)) for value in row_scores], dtype=float
+        )
+        inside = np.array(
+            [int(np.sum(row_scores[hits] >= value)) for value in row_scores[hits]],
+            dtype=float,
+        )
+        values.append(float(np.mean(inside / positions[hits])))
     return float(np.mean(values)) if values else 0.0
 
 
@@ -206,16 +220,18 @@ def label_ranking_loss(y_true: Any, y_pred: Any) -> float:
     scores = np.asarray(y_pred, dtype=float)
     if yt.ndim != 2 or scores.shape != yt.shape:
         raise ValueError("label ranking loss expects two (n_samples, n_labels) matrices")
-    losses = []
+    losses = np.zeros(yt.shape[0])
     for row in range(yt.shape[0]):
         pos = scores[row][yt[row]]
         neg = scores[row][~yt[row]]
         if pos.size == 0 or neg.size == 0:
+            # No ranking to get wrong: the definition counts the step as 0, and
+            # dropping the row instead inflated the mean over the rest.
             continue
         pairs = pos.size * neg.size
         wrong = float(np.sum(pos[:, None] <= neg[None, :]))
-        losses.append(wrong / pairs)
-    return float(np.mean(losses)) if losses else 0.0
+        losses[row] = wrong / pairs
+    return float(np.mean(losses))
 
 
 # ---------------------------------------------------------------------------

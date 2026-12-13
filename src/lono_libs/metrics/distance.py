@@ -421,11 +421,21 @@ def levenshtein_distance(y_true: Any, y_pred: Any) -> float:
 def damerau_levenshtein_distance(y_true: Any, y_pred: Any) -> float:
     a, b = _strings(y_true, y_pred)
     da: dict[str, int] = {}
-    d = np.zeros((len(a) + 2, len(b) + 2), dtype=int)
+    # Initialisation of the unrestricted Damerau-Levenshtein matrix: the border
+    # carries maxdist, and only the first interior row and column carry the
+    # running index.  The previous version filled the whole first row and column
+    # with 0..n and every interior cell with maxdist, which also overwrote the
+    # two cells the recurrence reads at (1, 1); a single adjacent transposition
+    # then cost two edits instead of one - `("ba", "ab")` returned 2 and
+    # `("abc", "acb")` returned 2.
     maxdist = len(a) + len(b)
-    d[:, 0] = np.arange(len(a) + 2)
-    d[0, :] = np.arange(len(b) + 2)
-    d[1:, 1:] = maxdist
+    d = np.full((len(a) + 2, len(b) + 2), maxdist, dtype=int)
+    for i in range(len(a) + 1):
+        d[i + 1, 0] = maxdist
+        d[i + 1, 1] = i
+    for j in range(len(b) + 1):
+        d[0, j + 1] = maxdist
+        d[1, j + 1] = j
     for i in range(1, len(a) + 1):
         db = 0
         for j in range(1, len(b) + 1):

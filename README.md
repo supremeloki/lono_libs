@@ -61,19 +61,20 @@ gradient-boosting libraries are optional and only needed for the model zoo.
   normalises every metric to 0–100 in the right direction, and ranks models by
   the mean normalised score.
 - **No silent drift.** The suite executes all 1,000 metrics with fixtures that
-  match their declared input kind, and checks **973** of them against formulas
-  reimplemented from scikit-learn, scipy and NumPy alone to a relative tolerance
-  of 1e-7 (`tests/_references.py`, `tests/test_reference_values.py`). The
-  remaining 248 are executed but not value-checked; that count is asserted in
-  the suite so it cannot shrink quietly. The references have found eleven real
-  errors, each fixed and listed in the changelog: wrong signs in
+  match their declared input kind, and checks **all 1,000** of them against
+  formulas reimplemented from scikit-learn, scipy and NumPy alone to a relative
+  tolerance of 1e-7 (`tests/_references.py`, `tests/test_reference_values.py`).
+  That count is asserted in the suite, so a metric cannot lose its reference
+  quietly. The references have found real errors, each fixed and listed in the
+  changelog: wrong signs in
   `information_gain`, `nll_beta` and `nll_negative_binomial`, a `cronbach_alpha`
   that divided by zero and read 0 for every input, a Krippendorff coincidence
   matrix that dropped every agreeing pair, an AC2 that used disagreement weights
   as agreement, multi-rater coefficients that ignored raters, and an
-  `uncertainty_coefficient` that conditioned on the wrong variable.
-  The agreement, information, classification and regression families each have
-  a reference for all 100 coefficients, and
+  `uncertainty_coefficient` that conditioned on the wrong variable, a
+  `damerau_levenshtein_distance` that charged two edits for one transposition,
+  and three label-ranking metrics that mishandled tied scores.  Every family
+  now has a reference for all 100 of its metrics, and
   `tests/test_properties.py` adds 113 metamorphic checks (symmetry, triangle
   inequality, range, row-order and relabelling invariance, perfect agreement
   scoring exactly one) that a single hand-picked fixture cannot catch.

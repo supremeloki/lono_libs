@@ -4907,6 +4907,303 @@ for _ts_name, _ts_ref in _TS_CHECKS.items():
     add(_ts_name, "series", _ts_ref)
 
 
+# ---------------------------------------------------------------------------
+# String distances and the remaining ranking metrics
+#
+# The string fixture is one phrase with a three-letter word swapped, so every
+# alignment has a non-trivial edit script.  The edit distances are written as
+# full dynamic-programming tables rather than the rolling rows the library
+# keeps, so an indexing slip cannot agree with itself.  The gram and token
+# measures use the same *sets* of distinct units the catalog defines, and the
+# Soundex code is written from the census rule (keep the first letter, encode
+# the consonants, collapse adjacent equal digits, ignore h and w).
+# ---------------------------------------------------------------------------
+_ST_EPS = 1e-12
+
+
+def _st_levenshtein(a, b):
+    table = [[0] * (len(b) + 1) for _ in range(len(a) + 1)]
+    for i in range(len(a) + 1):
+        table[i][0] = i
+    for j in range(len(b) + 1):
+        table[0][j] = j
+    for i in range(1, len(a) + 1):
+        for j in range(1, len(b) + 1):
+            table[i][j] = min(
+                table[i - 1][j] + 1,
+                table[i][j - 1] + 1,
+                table[i - 1][j - 1] + (a[i - 1] != b[j - 1]),
+            )
+    return table[len(a)][len(b)]
+
+
+def _st_damerau(a, b):
+    la, lb = len(a), len(b)
+    inf = la + lb
+    table = [[inf] * (lb + 2) for _ in range(la + 2)]
+    for i in range(la + 1):
+        table[i + 1][0] = inf
+        table[i + 1][1] = i
+    for j in range(lb + 1):
+        table[0][j + 1] = inf
+        table[1][j + 1] = j
+    last = {}
+    for i in range(1, la + 1):
+        db = 0
+        for j in range(1, lb + 1):
+            i1 = last.get(b[j - 1], 0)
+            j1 = db
+            cost = 0 if a[i - 1] == b[j - 1] else 1
+            if cost == 0:
+                db = j
+            table[i + 1][j + 1] = min(
+                table[i][j] + cost,
+                table[i + 1][j] + 1,
+                table[i][j + 1] + 1,
+                table[i1][j1] + (i - i1 - 1) + 1 + (j - j1 - 1),
+            )
+        last[a[i - 1]] = i
+    return table[la + 1][lb + 1]
+
+
+def _st_jaro(a, b):
+    if a == b:
+        return 1.0
+    la, lb = len(a), len(b)
+    if la == 0 or lb == 0:
+        return 0.0
+    window = max(la, lb) // 2 - 1
+    matched_a = [False] * la
+    matched_b = [False] * lb
+    matches = 0
+    for i in range(la):
+        for j in range(max(0, i - window), min(i + window + 1, lb)):
+            if not matched_b[j] and b[j] == a[i]:
+                matched_a[i] = matched_b[j] = True
+                matches += 1
+                break
+    if matches == 0:
+        return 0.0
+    order_a = [a[i] for i in range(la) if matched_a[i]]
+    order_b = [b[j] for j in range(lb) if matched_b[j]]
+    half = sum(1 for x, y in zip(order_a, order_b) if x != y) // 2
+    return (matches / la + matches / lb + (matches - half) / matches) / 3.0
+
+
+def _st_lcs(a, b):
+    table = [[0] * (len(b) + 1) for _ in range(len(a) + 1)]
+    for i in range(1, len(a) + 1):
+        for j in range(1, len(b) + 1):
+            table[i][j] = (
+                table[i - 1][j - 1] + 1
+                if a[i - 1] == b[j - 1]
+                else max(table[i - 1][j], table[i][j - 1])
+            )
+    return table[len(a)][len(b)]
+
+
+def _st_longest_substring(a, b):
+    best = 0
+    table = [[0] * (len(b) + 1) for _ in range(len(a) + 1)]
+    for i in range(1, len(a) + 1):
+        for j in range(1, len(b) + 1):
+            if a[i - 1] == b[j - 1]:
+                table[i][j] = table[i - 1][j - 1] + 1
+                best = max(best, table[i][j])
+    return best
+
+
+def _st_needleman_wunsch(a, b):
+    la, lb = len(a), len(b)
+    table = [[0] * (lb + 1) for _ in range(la + 1)]
+    for i in range(1, la + 1):
+        table[i][0] = -i
+    for j in range(1, lb + 1):
+        table[0][j] = -j
+    for i in range(1, la + 1):
+        for j in range(1, lb + 1):
+            table[i][j] = max(
+                table[i - 1][j - 1] + (1 if a[i - 1] == b[j - 1] else -1),
+                table[i - 1][j] - 1,
+                table[i][j - 1] - 1,
+            )
+    return table[la][lb]
+
+
+def _st_smith_waterman(a, b):
+    la, lb = len(a), len(b)
+    table = [[0] * (lb + 1) for _ in range(la + 1)]
+    best = 0
+    for i in range(1, la + 1):
+        for j in range(1, lb + 1):
+            table[i][j] = max(
+                0,
+                table[i - 1][j - 1] + (2 if a[i - 1] == b[j - 1] else -1),
+                table[i - 1][j] - 1,
+                table[i][j - 1] - 1,
+            )
+            best = max(best, table[i][j])
+    return best
+
+
+def _st_grams(text, n):
+    if len(text) < n:
+        return {text} if text else set()
+    return {text[i : i + n] for i in range(len(text) - n + 1)}
+
+
+def _st_tokens(text):
+    return set(text.lower().split())
+
+
+_ST_SOUNDEX = {
+    **{c: "1" for c in "bfpv"},
+    **{c: "2" for c in "cgjkqsxz"},
+    **{c: "3" for c in "dt"},
+    "l": "4",
+    **{c: "5" for c in "mn"},
+    "r": "6",
+}
+
+
+def _st_soundex(text):
+    letters = [c for c in text.lower() if c.isalpha()]
+    if not letters:
+        return "0000"
+    code = letters[0].upper()
+    previous = _ST_SOUNDEX.get(letters[0], "")
+    for ch in letters[1:]:
+        digit = _ST_SOUNDEX.get(ch, "")
+        if digit and digit != previous:
+            code += digit
+        if ch not in "hw":
+            previous = digit
+    return (code + "000")[:4]
+
+
+def _st_pair(y, p):
+    return str(y), str(p)
+
+
+def _st_prefix_count(a, b):
+    return next((i for i, (x, y) in enumerate(zip(a, b)) if x != y), min(len(a), len(b)))
+
+
+_ST_CHECKS = {
+    "damerau_levenshtein_distance": lambda y, p: float(_st_damerau(*_st_pair(y, p))),
+    "jaro_distance": lambda y, p: float(1.0 - _st_jaro(*_st_pair(y, p))),
+    "jaro_winkler_distance": lambda y, p: (
+        lambda a, b, base: float(1.0 - (base + min(_st_prefix_count(a, b), 4) * 0.1 * (1.0 - base)))
+    )(*_st_pair(y, p), _st_jaro(*_st_pair(y, p))),
+    "lcs_distance": lambda y, p: (lambda a, b: float(len(a) + len(b) - 2.0 * _st_lcs(a, b)))(
+        *_st_pair(y, p)
+    ),
+    "longest_common_substring_distance": lambda y, p: (
+        lambda a, b: float(max(len(a), len(b)) - _st_longest_substring(a, b))
+    )(*_st_pair(y, p)),
+    "needleman_wunsch_distance": lambda y, p: (
+        lambda a, b: float(1.0 - _st_needleman_wunsch(a, b) / max(len(a), len(b), 1))
+    )(*_st_pair(y, p)),
+    "smith_waterman_distance": lambda y, p: (
+        lambda a, b: float(1.0 - _st_smith_waterman(a, b) / (2.0 * max(len(a), len(b), 1)))
+    )(*_st_pair(y, p)),
+    "prefix_distance": lambda y, p: (
+        lambda a, b: float(1.0 - _st_prefix_count(a, b) / max(len(a), len(b), 1))
+    )(*_st_pair(y, p)),
+    "suffix_distance": lambda y, p: (
+        lambda a, b: float(1.0 - _st_prefix_count(a[::-1], b[::-1]) / max(len(a), len(b), 1))
+    )(*_st_pair(y, p)),
+    "soundex_distance": lambda y, p: (
+        lambda a, b: float(0.0 if _st_soundex(a) == _st_soundex(b) else 1.0)
+    )(*_st_pair(y, p)),
+    "token_jaccard_distance": lambda y, p: (
+        lambda a, b: float(
+            1.0 - len(_st_tokens(a) & _st_tokens(b)) / len(_st_tokens(a) | _st_tokens(b))
+        )
+    )(*_st_pair(y, p)),
+    "token_dice_distance": lambda y, p: (
+        lambda a, b: float(
+            1.0
+            - 2.0 * len(_st_tokens(a) & _st_tokens(b)) / (len(_st_tokens(a)) + len(_st_tokens(b)))
+        )
+    )(*_st_pair(y, p)),
+    "token_cosine_distance": lambda y, p: (
+        lambda a, b: float(
+            1.0
+            - len(_st_tokens(a) & _st_tokens(b))
+            / math.sqrt(len(_st_tokens(a)) * len(_st_tokens(b)))
+        )
+    )(*_st_pair(y, p)),
+    "token_set_ratio_distance": lambda y, p: (
+        lambda a, b: float(
+            1.0
+            - 2.0 * len(_st_tokens(a) & _st_tokens(b)) / (len(_st_tokens(a)) + len(_st_tokens(b)))
+        )
+    )(*_st_pair(y, p)),
+    "token_sort_ratio_distance": lambda y, p: (
+        lambda a, b: float(
+            1.0
+            - 2.0
+            * _st_lcs(" ".join(sorted(a.split())), " ".join(sorted(b.split())))
+            / (len(a) + len(b))
+        )
+    )(*_st_pair(y, p)),
+}
+
+
+def _st_gram_ref(y, p, n, kind):
+    a, b = _st_pair(y, p)
+    ga, gb = _st_grams(a, n), _st_grams(b, n)
+    if kind == "cosine":
+        if not ga or not gb:
+            return 1.0
+        return float(1.0 - len(ga & gb) / math.sqrt(len(ga) * len(gb)))
+    if kind == "dice":
+        return float(1.0 - 2.0 * len(ga & gb) / (len(ga) + len(gb)))
+    if kind == "jaccard":
+        return float(1.0 - len(ga & gb) / len(ga | gb))
+    return float(len(ga ^ gb))
+
+
+for _st_size in (2, 3):
+    for _st_kind in ("cosine", "dice", "jaccard"):
+        _ST_CHECKS[f"ngram_{_st_kind}_{_st_size}"] = lambda y, p, n=_st_size, k=_st_kind: (
+            _st_gram_ref(y, p, n, k)
+        )
+    _ST_CHECKS[f"qgram_distance_{_st_size}"] = lambda y, p, n=_st_size: _st_gram_ref(
+        y, p, n, "qgram"
+    )
+
+
+for _st_name, _st_ref in _ST_CHECKS.items():
+    add(_st_name, "strings", _st_ref)
+
+add(
+    "harmonic_euclidean",
+    "vectors",
+    lambda y, p: float(
+        np.sqrt(
+            np.sum(
+                2.0
+                * (np.asarray(y, float).ravel() - np.asarray(p, float).ravel()) ** 2
+                / np.maximum(
+                    np.abs(np.asarray(y, float).ravel()) + np.abs(np.asarray(p, float).ravel()),
+                    1e-12,
+                )
+            )
+        )
+    ),
+)
+
+add("coverage_error", "multilabel", skm.coverage_error)
+add(
+    "label_ranking_average_precision",
+    "multilabel",
+    skm.label_ranking_average_precision_score,
+)
+add("label_ranking_loss", "multilabel", skm.label_ranking_loss)
+
+
 REFERENCE_CHECKS = list(CHECKS)
 
 
