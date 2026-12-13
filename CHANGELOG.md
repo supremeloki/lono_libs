@@ -58,6 +58,13 @@ what a metric costs.
   chi-square, Cramer's V and the chance-adjusted mutual information with
   the Vinh expectation. `clustering` joins the families at 100 of 100
   checked and the floor is 909.
+- **64 more references, all of `timeseries`.** Accuracy ratios from their
+  own denominators, Ljung-Box from the residual autocorrelations, the runs
+  test from its expected count and variance, DTW from the dynamic programme,
+  the Hurst exponent from the rescaled range, and the spectral terms from the
+  periodogram. The normal band gives the coverage, sharpness, Winkler and
+  interval score, and the pinball losses use the same quantile forecast.
+  `timeseries` joins the families at 100 of 100 checked and the floor is 973.
 
 ### Changed
 
@@ -83,6 +90,14 @@ what a metric costs.
 
 ### Fixed
 
+- **`ts_partial_autocorrelation_lag2` was not location invariant.** The
+  AR(2) regression behind it had no intercept column, so the estimate
+  depended on the mean of the residuals: raising the actual series by 1000
+  moved the value from 0.0613 to 0.5334. A partial autocorrelation is
+  defined on demeaned data - lag 1 already went through `_acf`, which
+  centres both halves - so the second lag now carries a constant and returns
+  0.0568 on the fixture, matching `statsmodels.tsa.pacf(method="ols")` to
+  1e-15.
 - **`cluster_precision_greedy`, `cluster_recall_greedy` and
   `cluster_f1_greedy` returned the point accuracy.** The shared helper
   counted agreeing points and then set `fp` and `fn` both to the number of
