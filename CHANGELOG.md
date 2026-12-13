@@ -90,6 +90,19 @@ what a metric costs.
   `tests/test_example_families.py` loads every file, calls `main()` and
   recomputes each value from the example's own `INPUTS`, so an example cannot
   print a stale figure.
+- **`tests/test_metamorphic_laws.py`: 72 laws over ten families.** A second
+  layer after `tests/test_properties.py`, aimed at the unit laws and the
+  cross-metric ties that a swapped argument breaks while every pinned
+  reference stays green: the remaining 37 symmetric distances vanish on
+  identical vectors, the norms are one-homogeneous and translation invariant,
+  and the statistics have to agree with their own definitions (RMSE = sqrt(MSE),
+  population variance = sample variance x (n-1)/n, Spearman = Pearson on ranks,
+  a wide-delta Huber loss = half the MSE, the median pinball loss = half the
+  MAE, F1 = the harmonic mean of precision and recall, ROC AUC = (J + 1) / 2,
+  PABAK = 2 x observed agreement - 1). The information section repeats the
+  identities that caught the uncertainty coefficient: MI = H - H(X|Y),
+  H(X,Y) = H(X) + H(Y|X), nats = bits x ln 2. The ranking and time-series
+  sections pin cutoff monotonicity and error homogeneity. 178 checks in all.
 
 ### Changed
 
@@ -235,6 +248,14 @@ what a metric costs.
   changed; `SPEC` metadata and the direction column of
   `docs/metrics-reference.md` did, which matters to any sweep that ranks
   metrics by what it declares.
+- **Two unit conventions the metamorphic laws now state instead of leaving
+  implicit.** `brier_score` adds the per-class errors, so on two classes it is
+  twice `brier_binary` while `brier_macro` equals it. `jensen_shannon_distance`
+  is the square root of the divergence in nats, the same value
+  `scipy.spatial.distance.jensenshannon` returns, while the unsuffixed
+  `jensen_shannon_divergence` is in bits like every other logarithm in the
+  catalog that carries no nats suffix; the `_nats` variant spells the
+  conversion out.
 
 ## [2.1.0] - 2026-12-07
 

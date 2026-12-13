@@ -78,6 +78,12 @@ gradient-boosting libraries are optional and only needed for the model zoo.
   `tests/test_properties.py` adds 113 metamorphic checks (symmetry, triangle
   inequality, range, row-order and relabelling invariance, perfect agreement
   scoring exactly one) that a single hand-picked fixture cannot catch.
+  `tests/test_metamorphic_laws.py` adds 178 more: the unit laws of every
+  distance, the ties between a statistic and its definition (RMSE against MSE,
+  population variance against sample variance, Spearman against Pearson on
+  ranks, F1 against the harmonic mean, ROC AUC against Youden J), the
+  information identities, cutoff monotonicity in ranking, and the paired-error
+  laws of the time-series family.
 - **Names that are the same function, said out loud.** Some names in the
   catalog are not independent measurements. On binary relevance, the only
   relevance the `ranking` family accepts, the ERR discount factor is one, so
