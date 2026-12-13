@@ -321,14 +321,14 @@ LONO 2.2.0 ships **1000** metrics.
 
 | Metric | Kind | Better | Formula |
 |---|---|---|---|
-| `ace_10` | proba | higher | adaptive calibration error with 10 bins |
-| `ace_15` | proba | higher | adaptive calibration error with 15 bins |
-| `ace_20` | proba | higher | adaptive calibration error with 20 bins |
-| `ace_25` | proba | higher | adaptive calibration error with 25 bins |
-| `ace_5` | proba | higher | adaptive calibration error with 5 bins |
-| `adaptive_ece_10` | proba | higher | adaptive calibration error with 10 frequency bins |
-| `adaptive_ece_15` | proba | higher | adaptive calibration error with 15 frequency bins |
-| `adaptive_ece_20` | proba | higher | adaptive calibration error with 20 frequency bins |
+| `ace_10` | proba | lower | adaptive calibration error with 10 bins |
+| `ace_15` | proba | lower | adaptive calibration error with 15 bins |
+| `ace_20` | proba | lower | adaptive calibration error with 20 bins |
+| `ace_25` | proba | lower | adaptive calibration error with 25 bins |
+| `ace_5` | proba | lower | adaptive calibration error with 5 bins |
+| `adaptive_ece_10` | proba | lower | adaptive calibration error with 10 frequency bins |
+| `adaptive_ece_15` | proba | lower | adaptive calibration error with 15 frequency bins |
+| `adaptive_ece_20` | proba | lower | adaptive calibration error with 20 frequency bins |
 | `brier_binary` | proba | lower | mean squared probability error for the positive class |
 | `brier_macro` | proba | lower | class-averaged squared probability error |
 | `brier_reliability` | proba | lower | reliability term of the Brier decomposition |
@@ -354,11 +354,11 @@ LONO 2.2.0 ships **1000** metrics.
 | `crps_normal` | distribution_real | lower | CRPS for a Normal forecast |
 | `crps_normal_unit_scale` | distribution_real | lower | CRPS for a Normal forecast with unit scale |
 | `discrimination_slope` | proba | higher | mean(p | y=1) - mean(p | y=0) |
-| `ece_10` | proba | higher | expected calibration error with 10 bins |
-| `ece_15` | proba | higher | expected calibration error with 15 bins |
-| `ece_20` | proba | higher | expected calibration error with 20 bins |
-| `ece_25` | proba | higher | expected calibration error with 25 bins |
-| `ece_5` | proba | higher | expected calibration error with 5 bins |
+| `ece_10` | proba | lower | expected calibration error with 10 bins |
+| `ece_15` | proba | lower | expected calibration error with 15 bins |
+| `ece_20` | proba | lower | expected calibration error with 20 bins |
+| `ece_25` | proba | lower | expected calibration error with 25 bins |
+| `ece_5` | proba | lower | expected calibration error with 5 bins |
 | `focal_loss_gamma_0_5` | proba | lower | focal loss with gamma=0.5 |
 | `focal_loss_gamma_1_0` | proba | lower | focal loss with gamma=1.0 |
 | `focal_loss_gamma_2_0` | proba | lower | focal loss with gamma=2.0 |
