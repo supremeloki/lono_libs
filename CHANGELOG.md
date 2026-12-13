@@ -65,6 +65,15 @@ what a metric costs.
   periodogram. The normal band gives the coverage, sharpness, Winkler and
   interval score, and the pinball losses use the same quantile forecast.
   `timeseries` joins the families at 100 of 100 checked and the floor is 973.
+- **The last 27 references, which close the catalog.** The 23 string
+  distances are written as full dynamic-programming tables (Levenshtein,
+  unrestricted Damerau, LCS, longest common substring, Needleman-Wunsch,
+  Smith-Waterman), the Jaro match window, the gram and token set measures
+  and the census Soundex rule; `harmonic_euclidean` is the harmonic-weighted
+  sum of squared differences. `coverage_error`,
+  `label_ranking_average_precision` and `label_ranking_loss` are compared
+  with scikit-learn. All 1,000 metrics now carry a checked reference and the
+  asserted floor is 1,000.
 
 ### Changed
 
@@ -90,6 +99,24 @@ what a metric costs.
 
 ### Fixed
 
+- **`damerau_levenshtein_distance` charged two edits for one transposition.**
+  The matrix was initialised with `0..n` along the whole first row and column
+  and `maxdist` in every interior cell, which overwrote the two cells the
+  recurrence reads at `(1, 1)`. `("ba", "ab")` returned 2 instead of 1 and
+  `("abc", "acb")` returned 2 instead of 1, so the one operation the name
+  promises was never cheaper than two substitutions. The border now carries
+  `maxdist` and only the first interior row and column carry the index, as in
+  the published algorithm; both cases return 1 and the fixture drops from 4
+  to 3.
+- **The three label-ranking metrics mishandled ties and empty rows.**
+  `coverage_error` handed out distinct positions from `argsort`, where the
+  definition gives every tied label the maximal rank of its group;
+  `label_ranking_average_precision` did the same inside each row and dropped
+  rows with no relevant label instead of scoring them 1;
+  `label_ranking_loss` skipped those rows instead of counting them as zero.
+  On the integer-scored fixture the values move from 3.06 to 3.40, from
+  0.8200 to 0.7937 and from 0.2953 to 0.2717, all matching scikit-learn to
+  1e-15.
 - **`ts_partial_autocorrelation_lag2` was not location invariant.** The
   AR(2) regression behind it had no intercept column, so the estimate
   depended on the mean of the residuals: raising the actual series by 1000
