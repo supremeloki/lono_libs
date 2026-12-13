@@ -40,9 +40,30 @@ def fixture(kind: str) -> Tuple[Any, Any]:
         flip = rng.random(truth.shape) < 0.15
         prediction[flip] = 1 - prediction[flip]
         return truth, prediction
+    if kind in ("multilabel_wide", "multilabel_wide_ranked"):
+        # Five labels cannot separate a cutoff of ten from the whole list: every
+        # ``@10`` metric would silently be a label-wide measure.  Twelve labels
+        # leave room above the cutoffs.  The plain variant keeps hard indicators
+        # for the classification coefficients, the ranked variant carries graded
+        # scores with a few deliberate ties for the ranking coefficients.
+        truth = (rng.random((60, 12)) < 0.3).astype(int)
+        truth[truth.sum(axis=1) == 0, 0] = 1
+        if kind == "multilabel_wide":
+            prediction = truth.copy()
+            flip = rng.random(truth.shape) < 0.15
+            prediction[flip] = 1 - prediction[flip]
+            return truth, prediction
+        scores = rng.random((60, 12)) + truth * 1.5
+        scores[rng.random(scores.shape) < 0.05] = 1.5
+        return truth, scores
     if kind == "scores":
+        # A signal strong enough to saturate every cutoff would make the whole
+        # ranking family read 1.0: with the positives always on top, precision,
+        # recall, MRR and ERR at any k all equal one and prove nothing.  The
+        # weights below leave the list genuinely mixed, so each cutoff has to
+        # return the value its own definition gives.
         truth = rng.integers(0, 2, 80)
-        return truth, rng.normal(size=80) + truth * 1.5
+        return truth, rng.normal(size=80) + truth * 0.2
     if kind == "proba":
         truth = rng.integers(0, 3, 80)
         logits = rng.normal(size=(80, 3)) + np.eye(3)[truth] * 1.5

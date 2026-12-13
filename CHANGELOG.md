@@ -74,6 +74,15 @@ what a metric costs.
   `label_ranking_average_precision` and `label_ranking_loss` are compared
   with scikit-learn. All 1,000 metrics now carry a checked reference and the
   asserted floor is 1,000.
+- **Fixtures that no longer saturate their family.** The ranking fixture put
+  every positive above every negative, so precision, recall, MRR, ERR and
+  NDCG at every cutoff returned exactly 1.0 and agreed with their references
+  for that reason alone. The scores are now weak enough that the first item
+  is not relevant, so each cutoff returns a value between 0 and 1. The
+  multilabel fixture grew from five labels to twelve in
+  `tests/test_reference_wide.py`, where every multilabel reference is run a
+  second time over the same truth. Both changes touch the fixtures only; all
+  1,000 references still agree.
 
 ### Changed
 
