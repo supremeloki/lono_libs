@@ -18,7 +18,7 @@ import lono_libs
 from ._fixtures import fixture
 from ._references import REFERENCE_CHECKS, reference_names
 
-MIN_REFERENCED = 909
+MIN_REFERENCED = 973
 
 _CACHE: dict[str, tuple] = {}
 

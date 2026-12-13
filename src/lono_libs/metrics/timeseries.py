@@ -348,9 +348,16 @@ def _pacf(values: np.ndarray, lag: int) -> float:
         return 0.0
     if lag == 1:
         return _acf(values, 1)
+    # The regression behind a partial autocorrelation carries a constant, which
+    # is the same demeaning the autocorrelation at lag 1 already applies.  The
+    # earlier design matrix had no intercept column, so the estimate drifted
+    # with the mean level: shifting the residuals by a constant moved the lag-2
+    # value from 0.0613 to 0.5334.
+    size = values.size - lag
     y = values[lag:]
-    X = np.column_stack([values[lag - i : -i] for i in range(1, lag + 1)])
-    beta, *_ = np.linalg.lstsq(X, y, rcond=None)
+    columns = [np.ones(size)]
+    columns += [values[lag - i : size + lag - i] for i in range(1, lag + 1)]
+    beta, *_ = np.linalg.lstsq(np.column_stack(columns), y, rcond=None)
     return float(beta[-1])
 
 

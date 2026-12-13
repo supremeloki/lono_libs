@@ -4517,6 +4517,396 @@ for _cl_name in _CL_CLUSTER_NAMES:
     )
 
 
+# ---------------------------------------------------------------------------
+# Time series: accuracy, direction, residual structure and forecast intervals
+#
+# The series fixture is a random walk with a noisy forecast, so the error series
+# has structure and the interval metrics are not degenerate.  The residual
+# autocorrelation is the mean-centred Pearson correlation of the two lagged
+# halves; the partial autocorrelation at lag two is the last coefficient of an
+# AR(2) regression with a constant, which is what makes it location invariant.
+# The spectral terms use the periodogram of the demeaned residuals, the Hurst
+# exponent the rescaled range over scales 4, 8, 16 and 32, and the interval
+# scores a normal band around the forecast with the sample standard deviation of
+# the errors.
+# ---------------------------------------------------------------------------
+_TS_EPS = 1e-12
+
+
+def _tsr_series(y, p):
+    a = np.asarray(y, float).ravel()
+    b = np.asarray(p, float).ravel()
+    return a, b, b - a
+
+
+def _tsr_acf(v, lag):
+    x = v[:-lag] - v[:-lag].mean()
+    y = v[lag:] - v[lag:].mean()
+    return float(np.sum(x * y) / math.sqrt(np.sum(x * x) * np.sum(y * y)))
+
+
+def _tsr_ols(x, y):
+    xm, ym = x.mean(), y.mean()
+    slope = float(np.sum((x - xm) * (y - ym)) / np.sum((x - xm) ** 2))
+    return slope, float(ym - slope * xm)
+
+
+def _tsr_sigma(a, b):
+    return float(np.std(b - a, ddof=1))
+
+
+def _tsr_band(a, b, alpha=0.1):
+    half = stats.norm.ppf(1.0 - alpha / 2.0) * _tsr_sigma(a, b)
+    return b - half, b + half
+
+
+def _tsr_pinball(a, b, q):
+    forecast = b + stats.norm.ppf(q) * _tsr_sigma(a, b)
+    error = a - forecast
+    return float(np.mean(np.maximum(q * error, (q - 1.0) * error)))
+
+
+def _tsr_spectrum(e):
+    return np.abs(np.fft.rfft(e - e.mean())) ** 2
+
+
+def _tsr_entropy(values):
+    _, counts = np.unique(values, return_counts=True)
+    q = counts / counts.sum()
+    return float(-np.sum(q * np.log2(q)))
+
+
+def _tsr_lz(values):
+    text = "".join(str(int(v)) for v in (values > np.median(values)).astype(int))
+    i, length, runs = 0, 1, 1
+    while True:
+        if i + length > len(text):
+            runs += 1
+            break
+        if text[i : i + length] in text[:i]:
+            length += 1
+        else:
+            runs += 1
+            i += length
+            length = 1
+        if i >= len(text):
+            break
+    n = len(text)
+    return runs * math.log2(max(n, 2)) / max(n, 1)
+
+
+def _tsr_dtw(a, b):
+    cost = np.full((a.size + 1, b.size + 1), np.inf)
+    cost[0, 0] = 0.0
+    for i in range(1, a.size + 1):
+        for j in range(1, b.size + 1):
+            cost[i, j] = abs(a[i - 1] - b[j - 1]) + min(
+                cost[i - 1, j], cost[i, j - 1], cost[i - 1, j - 1]
+            )
+    return float(cost[a.size, b.size])
+
+
+def _tsr_hurst(values):
+    pairs = []
+    for scale in (4, 8, 16, 32):
+        chunks = [values[i : i + scale] for i in range(0, values.size - scale + 1, scale)]
+        ratios = []
+        for chunk in chunks:
+            deviation = np.cumsum(chunk - chunk.mean())
+            spread = deviation.max() - deviation.min()
+            if chunk.std() > 0:
+                ratios.append(spread / chunk.std())
+        if ratios:
+            pairs.append((math.log(scale), math.log(float(np.mean(ratios)))))
+    x = np.array([pair[0] for pair in pairs])
+    y = np.array([pair[1] for pair in pairs])
+    return float(np.polyfit(x, y, 1)[0])
+
+
+def _tsr_runs(e):
+    signs = (e > 0).astype(int)
+    runs = 1 + int(np.sum(np.diff(signs) != 0))
+    n1 = int(signs.sum())
+    n0 = signs.size - n1
+    expected = 1.0 + 2.0 * n1 * n0 / signs.size
+    variance = 2.0 * n1 * n0 * (2.0 * n1 * n0 - signs.size) / (signs.size**2 * (signs.size - 1.0))
+    return float((runs - expected) / math.sqrt(max(variance, _TS_EPS)))
+
+
+def _tsr_pacf2(e):
+    size = e.size - 2
+    design = np.column_stack([np.ones(size), e[1:-1], e[:-2]])
+    return float(np.linalg.solve(design.T @ design, design.T @ e[2:])[2])
+
+
+def _tsr_seasonal(a):
+    period = max(2, a.size // 5)
+    return np.array([a[i::period].mean() for i in range(period)]), period
+
+
+def _tsr_interval_mean(a, b):
+    lower, upper = _tsr_band(a, b)
+    return float(
+        np.mean(
+            (upper - lower)
+            + 20.0 * np.where(a < lower, lower - a, 0.0)
+            + 20.0 * np.where(a > upper, a - upper, 0.0)
+        )
+    )
+
+
+def _tsr_trend(a):
+    slope, intercept = _tsr_ols(np.arange(a.size), a)
+    return a - (intercept + slope * np.arange(a.size))
+
+
+def _tsr_probabilities(a, b):
+    labels = (a > np.median(a)).astype(float)
+    logits = (b - np.median(b)) / max(np.std(b), _TS_EPS)
+    return labels, 1.0 / (1.0 + np.exp(-logits))
+
+
+_TS_CHECKS = {
+    "ts_acf_first_negative": lambda y, p: float(
+        next(
+            (
+                lag
+                for lag in range(1, min(30, np.asarray(y).size))
+                if _tsr_acf(_tsr_series(y, p)[2], lag) < 0
+            ),
+            0,
+        )
+    ),
+    "ts_actual_volatility_ratio": lambda y, p: (lambda a, b, e: float(np.std(a) / np.std(b)))(
+        *_tsr_series(y, p)
+    ),
+    "ts_autocorrelation_lag5": lambda y, p: _tsr_acf(_tsr_series(y, p)[2], 5),
+    "ts_autocorrelation_peak": lambda y, p: float(
+        max(_tsr_acf(_tsr_series(y, p)[2], lag) for lag in range(1, min(11, np.asarray(y).size)))
+    ),
+    "ts_brier_forecast": lambda y, p: (
+        lambda a, b, e: float(
+            np.mean((_tsr_probabilities(a, b)[1] - _tsr_probabilities(a, b)[0]) ** 2)
+        )
+    )(*_tsr_series(y, p)),
+    "ts_calibration_error": lambda y, p: (
+        lambda a, b, e: float(
+            abs(np.mean((a >= _tsr_band(a, b)[0]) & (a <= _tsr_band(a, b)[1])) - 0.9)
+        )
+    )(*_tsr_series(y, p)),
+    "ts_complexity_ratio": lambda y, p: (
+        lambda a, b, e: float(_tsr_lz(b) / max(_tsr_lz(a), _TS_EPS))
+    )(*_tsr_series(y, p)),
+    "ts_cosine_similarity": lambda y, p: (
+        lambda a, b, e: float(np.sum(a * b) / np.sqrt(np.sum(a * a) * np.sum(b * b)))
+    )(*_tsr_series(y, p)),
+    "ts_coverage_90": lambda y, p: (
+        lambda a, b, e: float(np.mean((a >= _tsr_band(a, b)[0]) & (a <= _tsr_band(a, b)[1])))
+    )(*_tsr_series(y, p)),
+    "ts_crps_normal_approx": lambda y, p: (
+        lambda a, b, e: float(
+            np.mean(
+                (
+                    lambda sigma, z: (
+                        sigma
+                        * (
+                            z * (2.0 * stats.norm.cdf(z) - 1.0)
+                            + 2.0 * stats.norm.pdf(z)
+                            - 1.0 / math.sqrt(math.pi)
+                        )
+                    )
+                )(_tsr_sigma(a, b), (a - b) / _tsr_sigma(a, b))
+            )
+        )
+    )(*_tsr_series(y, p)),
+    "ts_detrended_fluctuation": lambda y, p: (
+        lambda a, b, e: float(np.sqrt(np.mean(_tsr_trend(a) ** 2)))
+    )(*_tsr_series(y, p)),
+    "ts_directional_accuracy": lambda y, p: (
+        lambda a, b, e: float(np.mean(np.sign(np.diff(a)) == np.sign(np.diff(b))))
+    )(*_tsr_series(y, p)),
+    "ts_directional_accuracy_weighted": lambda y, p: (
+        lambda a, b, e: float(
+            np.sum((np.sign(np.diff(a)) == np.sign(np.diff(b))) * np.abs(np.diff(a)))
+            / np.sum(np.abs(np.diff(a)))
+        )
+    )(*_tsr_series(y, p)),
+    "ts_dominant_frequency": lambda y, p: float(
+        np.argmax(_tsr_spectrum(_tsr_series(y, p)[2])[1:]) + 1
+    ),
+    "ts_dtw_distance": lambda y, p: (lambda a, b, e: _tsr_dtw(a, b))(*_tsr_series(y, p)),
+    "ts_error_autocorrelation": lambda y, p: _tsr_acf(_tsr_series(y, p)[2], 1),
+    "ts_error_entropy": lambda y, p: _tsr_entropy(np.sign(_tsr_series(y, p)[2])),
+    "ts_explained_variance_forecast": lambda y, p: (
+        lambda a, b, e: float(1.0 - np.var(b - a) / np.var(a))
+    )(*_tsr_series(y, p)),
+    "ts_forecast_bias_probability": lambda y, p: (lambda a, b, e: float(np.mean(e > 0)))(
+        *_tsr_series(y, p)
+    ),
+    "ts_forecast_bias_ratio": lambda y, p: (lambda a, b, e: float(np.sum(b) / np.sum(a)))(
+        *_tsr_series(y, p)
+    ),
+    "ts_forecast_smoothness": lambda y, p: (
+        lambda a, b, e: float(np.mean(np.abs(np.diff(b, n=2))) / np.mean(np.abs(np.diff(a, n=2))))
+    )(*_tsr_series(y, p)),
+    "ts_forecast_volatility_ratio": lambda y, p: (
+        lambda a, b, e: float(np.std(np.diff(b)) / np.std(np.diff(a)))
+    )(*_tsr_series(y, p)),
+    "ts_hit_rate": lambda y, p: (lambda a, b, e: float(np.mean(np.abs(e) <= np.median(np.abs(a)))))(
+        *_tsr_series(y, p)
+    ),
+    "ts_hurst_exponent": lambda y, p: _tsr_hurst(_tsr_series(y, p)[0]),
+    "ts_intercept": lambda y, p: _tsr_ols(np.arange(np.asarray(y).size), _tsr_series(y, p)[0])[1],
+    "ts_interval_score_90": lambda y, p: _tsr_interval_mean(*_tsr_series(y, p)[:2]),
+    "ts_ljung_box_lag10": lambda y, p: (
+        lambda e: float(
+            e.size * (e.size + 2.0) * sum(_tsr_acf(e, k) ** 2 / (e.size - k) for k in range(1, 11))
+        )
+    )(_tsr_series(y, p)[2]),
+    "ts_ljung_box_lag5": lambda y, p: (
+        lambda e: float(
+            e.size * (e.size + 2.0) * sum(_tsr_acf(e, k) ** 2 / (e.size - k) for k in range(1, 6))
+        )
+    )(_tsr_series(y, p)[2]),
+    "ts_log_score_forecast": lambda y, p: (
+        lambda a, b, e: (
+            -float(
+                np.mean(
+                    (
+                        lambda labels, prob: (
+                            labels * np.log(prob) + (1.0 - labels) * np.log(1.0 - prob)
+                        )
+                    )(
+                        _tsr_probabilities(a, b)[0],
+                        np.clip(_tsr_probabilities(a, b)[1], _TS_EPS, 1.0 - _TS_EPS),
+                    )
+                )
+            )
+        )
+    )(*_tsr_series(y, p)),
+    "ts_mae_relative": lambda y, p: (
+        lambda a, b, e: float(np.mean(np.abs(e)) / np.mean(np.abs(a)))
+    )(*_tsr_series(y, p)),
+    "ts_no_change_accuracy": lambda y, p: (
+        lambda a, b, e: float(
+            np.mean((np.abs(np.diff(a)) <= _TS_EPS) == (np.abs(b[1:] - a[:-1]) <= _TS_EPS))
+        )
+    )(*_tsr_series(y, p)),
+    "ts_nrmse_iqr": lambda y, p: (
+        lambda a, b, e: float(
+            np.sqrt(np.mean(e**2)) / (np.percentile(a, 75) - np.percentile(a, 25))
+        )
+    )(*_tsr_series(y, p)),
+    "ts_nrmse_range": lambda y, p: (lambda a, b, e: float(np.sqrt(np.mean(e**2)) / np.ptp(a)))(
+        *_tsr_series(y, p)
+    ),
+    "ts_nrmse_std": lambda y, p: (lambda a, b, e: float(np.sqrt(np.mean(e**2)) / np.std(a)))(
+        *_tsr_series(y, p)
+    ),
+    "ts_partial_autocorrelation_lag1": lambda y, p: _tsr_acf(_tsr_series(y, p)[2], 1),
+    "ts_partial_autocorrelation_lag2": lambda y, p: _tsr_pacf2(_tsr_series(y, p)[2]),
+    "ts_peak_distance": lambda y, p: (
+        lambda a, b, e: float(abs(int(np.argmax(a)) - int(np.argmax(b))))
+    )(*_tsr_series(y, p)),
+    "ts_peak_magnitude_error": lambda y, p: (lambda a, b, e: float(abs(np.max(a) - np.max(b))))(
+        *_tsr_series(y, p)
+    ),
+    "ts_peak_timing_error": lambda y, p: (
+        lambda a, b, e: float(abs(int(np.argmax(a)) - int(np.argmax(b))))
+    )(*_tsr_series(y, p)),
+    "ts_pinball_loss_q10": lambda y, p: (lambda a, b, e: _tsr_pinball(a, b, 0.1))(
+        *_tsr_series(y, p)
+    ),
+    "ts_pinball_loss_q90": lambda y, p: (lambda a, b, e: _tsr_pinball(a, b, 0.9))(
+        *_tsr_series(y, p)
+    ),
+    "ts_pocid": lambda y, p: (
+        lambda a, b, e: float(np.mean(np.sign(np.diff(a)) == np.sign(b[1:] - a[:-1])))
+    )(*_tsr_series(y, p)),
+    "ts_prediction_interval_width": lambda y, p: (
+        lambda a, b, e: float(2.0 * stats.norm.ppf(0.975) * _tsr_sigma(a, b))
+    )(*_tsr_series(y, p)),
+    "ts_quantile_loss_05": lambda y, p: (lambda a, b, e: _tsr_pinball(a, b, 0.05))(
+        *_tsr_series(y, p)
+    ),
+    "ts_quantile_loss_95": lambda y, p: (lambda a, b, e: _tsr_pinball(a, b, 0.95))(
+        *_tsr_series(y, p)
+    ),
+    "ts_relative_bias": lambda y, p: (lambda a, b, e: float(np.sum(e) / np.sum(a)))(
+        *_tsr_series(y, p)
+    ),
+    "ts_runs_test": lambda y, p: _tsr_runs(_tsr_series(y, p)[2]),
+    "ts_seasonal_amplitude": lambda y, p: float(np.ptp(_tsr_seasonal(_tsr_series(y, p)[0])[0])),
+    "ts_seasonal_phase": lambda y, p: float(np.argmax(_tsr_seasonal(_tsr_series(y, p)[0])[0])),
+    "ts_seasonality_strength": lambda y, p: (
+        lambda a: float(
+            1.0
+            - np.var(
+                a
+                - np.tile(_tsr_seasonal(a)[0], int(np.ceil(a.size / _tsr_seasonal(a)[1])))[: a.size]
+            )
+            / np.var(a)
+        )
+    )(_tsr_series(y, p)[0]),
+    "ts_sharpness": lambda y, p: (
+        lambda a, b, e: float(2.0 * stats.norm.ppf(0.95) * _tsr_sigma(a, b))
+    )(*_tsr_series(y, p)),
+    "ts_slope": lambda y, p: _tsr_ols(np.arange(np.asarray(y).size), _tsr_series(y, p)[0])[0],
+    "ts_spectral_entropy_ts": lambda y, p: (
+        lambda spectrum: float(
+            -np.sum((lambda q: q[q > 0] * np.log2(q[q > 0]))(spectrum / spectrum.sum()))
+            / math.log2(np.count_nonzero(spectrum))
+        )
+    )(_tsr_spectrum(_tsr_series(y, p)[2])),
+    "ts_spectral_flatness": lambda y, p: (
+        lambda spectrum: float(
+            np.exp(np.mean(np.log(spectrum[spectrum > 0]))) / np.mean(spectrum[spectrum > 0])
+        )
+    )(_tsr_spectrum(_tsr_series(y, p)[2])),
+    "ts_theil_u1": lambda y, p: (
+        lambda a, b, e: float(
+            np.sqrt(np.mean(e**2)) / (np.sqrt(np.mean(a**2)) + np.sqrt(np.mean(b**2)))
+        )
+    )(*_tsr_series(y, p)),
+    "ts_theil_u2": lambda y, p: (
+        lambda a, b, e: float(
+            np.sqrt(np.mean((b[1:] - a[1:]) ** 2)) / np.sqrt(np.mean(np.diff(a) ** 2))
+        )
+    )(*_tsr_series(y, p)),
+    "ts_theil_u2_naive": lambda y, p: (
+        lambda a, b, e: float(
+            np.sqrt(np.mean((b[1:] - a[1:]) ** 2)) / np.sqrt(np.mean((a[:-1] - a[1:]) ** 2))
+        )
+    )(*_tsr_series(y, p)),
+    "ts_tracking_signal_smoothed": lambda y, p: (
+        lambda e: (lambda smoothed: float(np.sum(smoothed) / np.mean(np.abs(smoothed))))(
+            np.convolve(e, np.ones(3) / 3.0, mode="valid")
+        )
+    )(_tsr_series(y, p)[2]),
+    "ts_trend_strength": lambda y, p: (lambda a: float(1.0 - np.var(_tsr_trend(a)) / np.var(a)))(
+        _tsr_series(y, p)[0]
+    ),
+    "ts_trough_distance": lambda y, p: (
+        lambda a, b, e: float(abs(int(np.argmin(a)) - int(np.argmin(b))))
+    )(*_tsr_series(y, p)),
+    "ts_turning_point_accuracy": lambda y, p: (
+        lambda a, b, e: float(
+            np.mean((np.diff(np.sign(np.diff(a))) != 0) == (np.diff(np.sign(np.diff(b))) != 0))
+        )
+    )(*_tsr_series(y, p)),
+    "ts_white_noise_ratio": lambda y, p: (lambda e: float(np.var(e) / np.var(np.diff(e))))(
+        _tsr_series(y, p)[2]
+    ),
+    "ts_winkler_score": lambda y, p: _tsr_interval_mean(*_tsr_series(y, p)[:2]),
+    "ts_zero_crossing_rate": lambda y, p: (
+        lambda e: float(np.mean(np.sign(e[1:]) != np.sign(e[:-1])))
+    )(_tsr_series(y, p)[2]),
+}
+
+for _ts_name, _ts_ref in _TS_CHECKS.items():
+    add(_ts_name, "series", _ts_ref)
+
+
 REFERENCE_CHECKS = list(CHECKS)
 
 
