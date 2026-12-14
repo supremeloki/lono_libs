@@ -114,15 +114,19 @@ def walk(base: str, proxy: str | None, shots: Path | None) -> tuple[dict, list[s
         # requirement this build is measured against.
         report["landing_names"] = page.locator(".cat-name").count()
         report["landing_blocks"] = page.locator(".cat-block").count()
-        report["landing_scored"] = page.locator(".cat-name.scored").count()
+        # No name is left without the kind of data it learns from: that tag is the
+        # replacement for the old scored/blocked verdict, so every row must carry it.
+        report["landing_tasks"] = page.locator(".cat-name .task").count()
         if report["landing_names"] != 1000:
             shortfalls.append(f"{report['landing_names']} names on the landing page, expected 1000")
         if report["landing_blocks"] != 19:
             shortfalls.append(
                 f"{report['landing_blocks']} category blocks on the landing page, expected 19"
             )
-        if not report["landing_scored"]:
-            shortfalls.append("no scored name on the landing page")
+        if report["landing_tasks"] != report["landing_names"]:
+            shortfalls.append(
+                f"{report['landing_tasks']} names carry a task tag, expected {report['landing_names']}"
+            )
 
         page.click(".shelf-go")
         page.wait_for_selector(".cat-cards", timeout=30000)

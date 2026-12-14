@@ -25,10 +25,11 @@ const isStaticBuild = () =>
 export const isStaticHost = () => isStaticBuild();
 
 /* One probe per page load: a JSON `{ok:true}` from /api/health means the arena
- * server is in front of the page. A static host answers unknown paths with the
- * HTML shell, so anything that does not parse as that JSON counts as "no API". */
+ * server is in front of the page. A marked static copy skips the probe, so a
+ * plain file host never answers it with a 404 in the console. */
 let apiProbe = null;
 export async function hasApi() {
+  if (isStaticBuild()) return false;
   if (apiProbe === null) {
     apiProbe = fetch("/api/health", { cache: "no-store" })
       .then((response) => response.json())

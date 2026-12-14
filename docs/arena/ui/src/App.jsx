@@ -133,8 +133,8 @@ function Fitting({ dataset, target, job }) {
       <p className="kicker"><span>02</span> fitting · {job.phase || "queued"}</p>
       <h1 className="display">Fitting <em>the field.</em></h1>
       <p className="lede">
-        Every one of the thousand configurations is being fitted on this table, right now, in
-        this process. The page will move on its own when the last slot is scored.
+        Every one of the thousand configurations is being fitted on this table, right now, by the
+        arena server. The page will move on its own when the last slot is scored.
       </p>
 
       <div className="fit-card">
@@ -169,7 +169,7 @@ function Fitting({ dataset, target, job }) {
       <div className="fit-steps">
         {[
           ["prepare", "standardise, expand, split 80/20"],
-          ["fit", "six workers, one queue"],
+          ["fit", "batches of 25, three at a time"],
           ["score", "twenty columns on the hold-out"],
           ["synthesis", "all thousand, one picture"],
         ].map(([name, copy], i) => (

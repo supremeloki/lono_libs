@@ -271,7 +271,9 @@ def catalog_endpoint():
     if slug:
         path = RUNS / f"{slug}.json"
         if not path.exists():
-            # The page ships the same file under ./data/; let the caller use it.
+            # A serverless copy carries the run under data/, not runs/.
+            path = DATA / f"{slug}.json"
+        if not path.exists():
             return jsonify({"error": "unknown run"}), 404
         payload = json.loads(path.read_text(encoding="utf-8"))
         for row in payload["results"]:
