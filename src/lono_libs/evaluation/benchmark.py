@@ -312,10 +312,6 @@ class ModelBenchmark:
                 pass
         return labels, scores
 
-    def _metrics_accept_proba(self) -> bool:
-        kind = registry.get_spec(self.metrics[0]).kind if self.metrics else "labels"
-        return kind in ("proba", "scores")
-
     def _compute(self, y_true: Any, labels: Any, scores: Any) -> Dict[str, float]:
         values: Dict[str, float] = {}
         for name in self.metrics:

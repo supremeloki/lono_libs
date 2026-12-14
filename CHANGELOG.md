@@ -38,13 +38,46 @@ All notable changes to `lono_libs` are documented here.  The format follows
 - **`tests/test_cli.py`** - the `demo` command on both tasks with and without a
   JSON export, `info --json`, `--version`, the category-restricted search and a
   metric that has notes.
+- **`tests/test_agreement_matrices.py`** (401 tests) - the ratings family driven
+  with real multi-rater tables instead of only the two-column fixture the
+  reference suite uses: three- and four-rater matrices for all 98 `ratings`
+  metrics, the mean/max/min/std of the pairwise kappas asserted against the
+  kappas they average, two-column tables asserted to equal the flat-vector
+  answer, Fleiss on four raters asserted lower than on its first two, the weight
+  schemes asserted to disagree, and a one-rater table asserted to be rejected by
+  name.
+- **`tests/test_benchmark.py`** - `ModelScore.as_dict`, `Leaderboard.top`/`best`,
+  the empty board's markdown, `evaluate_predictions`, `ignore_errors=False`
+  re-raising the model failure, an all-failing run, and the three-class
+  `predict_proba` path that keeps the probability matrix.
+
+### Fixed
+
+- **`mcdonald_omega` no longer leaks a NumPy `RuntimeWarning`.** A constant item
+  was handled by substituting `1.0` for its zero standard deviation, which still
+  let `np.corrcoef` divide by zero; the NaN was then discarded by `nan_to_num`.
+  The caller saw `0.0` plus "invalid value encountered in divide" pointing inside
+  NumPy. The degenerate item is now detected before the correlation and `0.0`
+  is returned without a warning (the documented degenerate value).
+- **A one-rater agreement table now fails with a message, not an `IndexError`.**
+  Twenty-one of the 98 `ratings` metrics index `mat[:, 1]` directly, so a
+  `(n, 1)` table reached NumPy and raised "index 1 is out of bounds", or leaked
+  "mean of empty slice" from a variance. `check_metric_inputs` rejects the shape
+  before the metric runs and names the metric and the argument.
+
+### Removed
+
+- **`ModelBenchmark._metrics_accept_proba`** - a private helper that nothing
+  called (the per-metric `kind` lookup inside `_compute` replaced it). Dead code
+  with no test is a liability, not an API.
 
 ### Changed
 
 - **Coverage gate raised by measurement, not by configuration.** The suite now
-  covers 92.1% of `src/lono_libs` (branches included) against 88.4% before; the
-  remaining uncovered lines are defensive branches (`total == 0` after an empty
-  input has already been rejected) and 1.x duplicate paths.
+  covers 92.46% of `src/lono_libs` (branches included) against 88.4% before,
+  across 4,218 tests; the remaining uncovered lines are defensive branches
+  (`total == 0` after an empty input has already been rejected), the internal
+  `k < 2` guards the input validator now runs ahead of, and 1.x duplicate paths.
 
 ## [2.2.0] - 2026-12-10
 

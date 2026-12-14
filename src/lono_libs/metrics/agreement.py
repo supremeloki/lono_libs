@@ -33,6 +33,16 @@ CAT = Category("agreement", kind="ratings")
 # Helpers
 # ---------------------------------------------------------------------------
 def _matrix(y_true: Any, y_pred: Any) -> np.ndarray:
+    """Return the items-by-raters table the agreement formulas expect.
+
+    A 2-D argument is already a complete table — items down the rows, raters
+    across the columns — and is used as-is. The registry's shared signature
+    still takes two arrays, so when a table is supplied the other argument is
+    not read; ``check_metric_inputs`` has already rejected the shape mismatch
+    that would make the choice ambiguous. Two flat vectors are the two-rater
+    case and are stacked into two columns.
+    """
+
     a = np.asarray(y_true)
     b = np.asarray(y_pred)
     if a.ndim == 2:
@@ -549,7 +559,14 @@ def _omega(mat: np.ndarray) -> float:
         return 0.0
     centered = mat - mat.mean(axis=0)
     std = centered.std(axis=0, ddof=1)
-    std[std == 0] = 1.0
+    if not np.all(std > 0):
+        # A constant item has no variance, so its correlation with every other
+        # item is undefined and omega is not identified.  Substituting 1.0 for
+        # the zero std still made ``np.corrcoef`` divide by zero: it printed a
+        # RuntimeWarning and the NaN it produced was discarded by
+        # ``nan_to_num``, so the caller saw 0.0 and a warning pointing inside
+        # NumPy.  Return the same 0.0 without the warning.
+        return 0.0
     Z = centered / std
     R = np.corrcoef(Z, rowvar=False)
     R = np.nan_to_num(R)

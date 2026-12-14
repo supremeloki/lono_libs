@@ -107,6 +107,19 @@ def check_metric_inputs(name: str, kind: str, y_true: Any, y_pred: Any) -> None:
                 f"{name} compares two arrays of the same shape; got {a.shape} and "
                 f"{b.shape}. Both arguments must describe the same observations."
             )
+        if kind == "ratings":
+            # Every agreement formula is a formula *between* raters: kappa
+            # contrasts at least two columns of the items-by-raters table.  A
+            # single-rater table used to reach the metric and fail with an
+            # ``IndexError`` from ``mat[:, 1]``, or leak "mean of empty slice"
+            # from NumPy, neither of which named the argument at fault.
+            for arr, which in ((a, "the first input"), (b, "the second input")):
+                if arr.ndim == 2 and arr.shape[1] < 2:
+                    raise ValueError(
+                        f"{name} needs at least two raters; {which} is {arr.shape}, "
+                        "so there is no second column to agree with. Pass an "
+                        "items-by-raters table with two or more columns."
+                    )
     elif a.shape[0] != b.shape[0]:
         raise ValueError(
             f"{name} compares rows, so both inputs need the same number of them; "
