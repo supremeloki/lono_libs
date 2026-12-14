@@ -9,7 +9,7 @@
  */
 
 import {
-  countsOf, fittedNames, isLocalRun, statesFor, unlistedNames,
+  countsOf, fittedNames, isLocalRun, statesFor, TASK_BY_CATEGORY, taskFor, unlistedNames,
 } from "../src/catalog-view.js";
 
 const failures = [];
@@ -67,6 +67,18 @@ check("a saved run keeps the list's own extras",
   same(unlistedNames(withExtra, extraRun, false, ["ExtraTree"]), ["ExtraTree"]));
 check("no entries yet means no extras",
   same(unlistedNames([], extraRun, true, ["ExtraTree"]), []));
+
+check("all nineteen categories carry a task", Object.keys(TASK_BY_CATEGORY).length === 19,
+  String(Object.keys(TASK_BY_CATEGORY).length));
+check("a category resolves to the data it learns from",
+  taskFor({ category: "Computer Vision" }) === "images", taskFor({ category: "Computer Vision" }));
+check("an explicit task on the entry wins",
+  taskFor({ category: "Regression", task: "images" }) === "images");
+check("an unknown category still gets a neutral tag",
+  taskFor({ category: "Not a category" }) === "table");
+check("the one-table families are the classifier/regressor ones",
+  taskFor({ category: "Classification" }) === "numeric table"
+  && taskFor({ category: "Regression" }) === "numeric table");
 
 if (failures.length) {
   console.error(`\n${failures.length} check(s) failed:\n  ${failures.join("\n  ")}`);

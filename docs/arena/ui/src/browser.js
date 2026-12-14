@@ -215,7 +215,9 @@ export function prepare(frame, target, { testSize = 0.2 } = {}) {
   const kept = frame.rows
     .map((row) => ({ row, y: Number(row[targetIndex]) }))
     .filter((item) => Number.isFinite(item.y));
-  if (kept.length < 40) throw new Error("need at least 40 rows with a target value");
+  if (kept.length < 6) {
+    throw new Error(`need at least 6 rows with a target value; this table has ${kept.length} with ${target} filled in`);
+  }
   const limited = kept.length > 20000 ? kept.filter((_, i) => i % Math.ceil(kept.length / 20000) === 0) : kept;
 
   // median fill, as the Python engine does
@@ -230,7 +232,8 @@ export function prepare(frame, target, { testSize = 0.2 } = {}) {
   const y = limited.map((item) => item.y);
 
   const order = shuffled(x.length, 42);
-  const cut = Math.max(1, Math.round(x.length * testSize));
+  const split = x.length < 20 ? 0.34 : testSize;
+  const cut = Math.max(x.length < 20 ? 2 : 1, Math.round(x.length * split));
   const testIdx = order.slice(0, cut);
   const trainIdx = order.slice(cut);
 
@@ -240,7 +243,7 @@ export function prepare(frame, target, { testSize = 0.2 } = {}) {
     return s <= EPS ? 1 : s;
   });
   const scale = (rows) => rows.map((i) => x[i].map((v, k) => (v - mu[k]) / sigma[k]));
-  const poly = features.length <= 8 ? 2 : 1;
+  const poly = features.length <= 8 && trainIdx.length >= 50 ? 2 : 1;
   const expand = (rows) => designMatrix(rows, poly === 2);
 
   const xTrain = expand(scale(trainIdx));

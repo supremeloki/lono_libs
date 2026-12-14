@@ -338,8 +338,11 @@ def prepare(frame: pd.DataFrame, target: str, test_size: float = 0.2) -> Dict[st
         raise ValueError(f"{target!r} is not a numeric column")
     features = [c for c in numeric.columns if c != target]
     data = frame[features + [target]].dropna(subset=[target]).copy()
-    if len(data) < 40:
-        raise ValueError("need at least 40 rows with a target value")
+    if len(data) < 6:
+        raise ValueError(
+            "need at least 6 rows with a target value; "
+            f"this table has {len(data)} with {target!r} filled in"
+        )
     if len(data) > 20000:
         data = data.sample(20000, random_state=42)
     for column in features:
@@ -348,11 +351,14 @@ def prepare(frame: pd.DataFrame, target: str, test_size: float = 0.2) -> Dict[st
 
     x = data[features].to_numpy(dtype=float)
     y = data[target].to_numpy(dtype=float)
-    x_train, x_test, y_train, y_test = train_test_split(x, y, test_size=test_size, random_state=42)
+    # Small tables get a larger hold-out so the test side is never a single row.
+    split = 0.34 if len(data) < 20 else test_size
+    x_train, x_test, y_train, y_test = train_test_split(x, y, test_size=split, random_state=42)
     scaler = StandardScaler().fit(x_train)
     x_train = scaler.transform(x_train)
     x_test = scaler.transform(x_test)
-    poly_degree = 2 if len(features) <= 8 else 1
+    # Expanding a handful of rows into interactions only fits noise.
+    poly_degree = 2 if len(features) <= 8 and x_train.shape[0] >= 50 else 1
     if poly_degree == 2:
         poly = PolynomialFeatures(degree=2, include_bias=False).fit(x_train)
         x_train = poly.transform(x_train)

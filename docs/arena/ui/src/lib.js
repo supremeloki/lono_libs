@@ -24,12 +24,29 @@ const isStaticBuild = () =>
 /** True when the page is the pre-built copy, before any fetch has resolved. */
 export const isStaticHost = () => isStaticBuild();
 
+/* One probe per page load: a JSON `{ok:true}` from /api/health means the arena
+ * server is in front of the page. A static host answers unknown paths with the
+ * HTML shell, so anything that does not parse as that JSON counts as "no API". */
+let apiProbe = null;
 export async function hasApi() {
-  return !isStaticBuild();
+  if (apiProbe === null) {
+    apiProbe = fetch("/api/health", { cache: "no-store" })
+      .then((response) => response.json())
+      .then((body) => Boolean(body && body.ok))
+      .catch(() => false);
+  }
+  return apiProbe;
 }
 
+/** API first, then the copy that shipped with the page. */
 export async function getData(apiUrl, staticUrl) {
-  if (await hasApi()) return getJSON(apiUrl);
+  if (await hasApi()) {
+    try {
+      return await getJSON(apiUrl);
+    } catch (err) {
+      if (!staticUrl) throw err;
+    }
+  }
   if (staticUrl) return getJSON(staticUrl);
   return getJSON(apiUrl);
 }

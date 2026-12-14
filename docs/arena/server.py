@@ -34,8 +34,12 @@ ROOT = Path(__file__).resolve().parent
 STATIC = ROOT / "static"
 RUNS = ROOT / "runs"
 DATA = ROOT / "data"
-RUNS.mkdir(exist_ok=True)
-DATA.mkdir(exist_ok=True)
+# The same module runs as a local server and as a read-only serverless function.
+for _folder in (RUNS, DATA):
+    try:
+        _folder.mkdir(exist_ok=True)
+    except OSError:
+        pass
 
 app = Flask(__name__, static_folder=str(STATIC), static_url_path="/static")
 
@@ -159,16 +163,56 @@ def dataset():
 @app.post("/api/preview")
 def preview():
     body = request.get_json(force=True)
-    dataset_id = body.get("datasetId")
     target = body.get("target")
-    entry = DATASETS.get(dataset_id)
-    if not entry:
-        return jsonify({"error": "unknown dataset"}), 404
+    raw = (body.get("csv") or "").encode("utf-8")
     try:
-        prepared = engine.prepare(entry["frame"], target)
+        if raw:
+            frame = engine.describe_bytes(raw, "table.csv").frame
+        else:
+            entry = DATASETS.get(body.get("datasetId"))
+            if not entry:
+                return jsonify({"error": "unknown dataset"}), 404
+            frame = entry["frame"]
+        prepared = engine.prepare(frame, target)
     except Exception as exc:  # noqa: BLE001
         return jsonify({"error": f"{type(exc).__name__}: {exc}"}), 400
     return jsonify({k: v for k, v in prepared.items() if not isinstance(v, np.ndarray)})
+
+
+@app.get("/api/meta")
+def meta():
+    """Everything the browser needs to score a batch, and nothing about a dataset."""
+    return jsonify(
+        {
+            "zoo": len(ZOO),
+            "metrics": engine.METRICS,
+            "combine_keys": engine.COMBINE_KEYS,
+            "schemes": engine.SCHEMES,
+        }
+    )
+
+
+@app.post("/api/fit")
+def fit():
+    """Stateless batch: fit ``ZOO[offset:offset+limit]`` for one table.
+
+    The wizard calls this in parallel batches, so nothing here depends on an
+    earlier request having run in the same process.
+    """
+    body = request.get_json(force=True)
+    raw = (body.get("csv") or "").encode("utf-8")
+    if not raw:
+        return jsonify({"error": "no csv in the request"}), 400
+    target = body.get("target")
+    offset = max(0, int(body.get("offset") or 0))
+    limit = max(1, min(100, int(body.get("limit") or 25)))
+    try:
+        described = engine.describe_bytes(raw, "table.csv")
+        prepared = engine.prepare(described.frame, target)
+    except Exception as exc:  # noqa: BLE001
+        return jsonify({"error": f"{type(exc).__name__}: {exc}"}), 400
+    results = engine.run_zoo(ZOO[offset : offset + limit], prepared, workers=6)
+    return jsonify({"results": results, "total": len(ZOO)})
 
 
 @app.post("/api/run")
@@ -226,11 +270,13 @@ def catalog_endpoint():
     scored = set()
     if slug:
         path = RUNS / f"{slug}.json"
-        if path.exists():
-            payload = json.loads(path.read_text(encoding="utf-8"))
-            for row in payload["results"]:
-                if not row.get("error"):
-                    scored.add(row.get("catalog") or row["algorithm"])
+        if not path.exists():
+            # The page ships the same file under ./data/; let the caller use it.
+            return jsonify({"error": "unknown run"}), 404
+        payload = json.loads(path.read_text(encoding="utf-8"))
+        for row in payload["results"]:
+            if not row.get("error"):
+                scored.add(row.get("catalog") or row["algorithm"])
     available = set()
     for name in ("regression", "classification"):
         available.update(catalog_names().get(name, []))

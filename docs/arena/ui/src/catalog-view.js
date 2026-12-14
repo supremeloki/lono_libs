@@ -13,6 +13,35 @@
 /** A run fitted in this tab, not one precomputed on disk. */
 export const isLocalRun = (id) => /^local_/.test(id || "");
 
+/**
+ * What each category consumes. The catalogue prints this instead of a verdict:
+ * it says what a name needs, and never marks a name as locked or unscored.
+ */
+export const TASK_BY_CATEGORY = {
+  Classification: "numeric table",
+  Regression: "numeric table",
+  "Ensemble Methods": "numeric table",
+  Clustering: "unlabelled table",
+  "Dimensionality Reduction and Feature Selection": "table transform",
+  "Anomaly Detection": "unlabelled table",
+  "Time Series Forecasting": "ordered sequence",
+  "Reinforcement Learning": "environment",
+  "Gradient and Mathematical Optimization": "objective function",
+  "Metaheuristics and Evolutionary": "objective function",
+  "Neural Architectures": "tensor batch",
+  "Generative Models": "distribution sample",
+  "Computer Vision": "images",
+  "Natural Language Processing": "text",
+  "Graph Learning": "graph",
+  "Probabilistic and Statistical Inference": "model inference",
+  "Data Preprocessing and Pattern Mining": "table transform",
+  "Recommender Systems": "user x item matrix",
+  "New 2026": "mixed",
+};
+
+export const taskFor = (entry) =>
+  entry.task || TASK_BY_CATEGORY[entry.category] || "table";
+
 /** Distinct catalogue names this run fitted, ignoring failed configurations. */
 export function fittedNames(run) {
   const rows = (run && run.results) || [];

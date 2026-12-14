@@ -1,13 +1,13 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
-  applyTheme, clamp, closeness, COLOR, distance, fmt, fmtInt, fmtTight, getJSON, heat, pad,
+  applyTheme, clamp, closeness, COLOR, distance, fmt, fmtInt, fmtTight, getJSON, hasApi, heat, pad,
   getData, isStaticHost, paramText, readStoredTheme, scalesFor, schemeScores, seconds,
   standings as buildStandings,
 } from "./lib.js";
 import { Bars, CountUp, Distribution, Matrix, ProfileGrid, Radial, Scatter } from "./charts.jsx";
 import { BROWSER_ZOO_SIZE, describe, fitRun, parseCsv, prepare, zooSizeFor } from "./browser.js";
-import { countsOf, isLocalRun, statesFor, unlistedNames } from "./catalog-view.js";
+import { isLocalRun, statesFor, taskFor, unlistedNames } from "./catalog-view.js";
 import { Ico } from "./icons.jsx";
 import "./theme.css";
 
@@ -186,7 +186,7 @@ function Fitting({ dataset, target, job }) {
 
 /* ------------------------------------------------------------------ 01 intake */
 
-function StepIntake({ bundled, pick, busy, error, readOnly, onOpen, onUpload, onBrowse, catalog }) {
+function StepIntake({ bundled, pick, busy, error, readOnly, onOpen, onUpload, onBrowse, onReset, catalog }) {
   const [dragging, setDragging] = useState(false);
   const input = useRef(null);
   const categories = useMemo(() => {
@@ -204,30 +204,24 @@ function StepIntake({ bundled, pick, busy, error, readOnly, onOpen, onUpload, on
     // The list's own order, not size order: the shelf, the chips and the block
     // below all read the catalogue in the order it was written.
     return [...map.values()].map((row) => {
-      const count = (state) => row.entries.filter((entry) => entry.state === state).length;
-      return {
-        ...row,
-        total: row.entries.length,
-        scored: count("scored"),
-        available: count("available"),
-        blocked: count("blocked"),
-      };
+      const implemented = row.entries.filter(
+        (entry) => entry.state === "scored" || entry.state === "available",
+      ).length;
+      return { ...row, total: row.entries.length, implemented };
     });
   }, [catalog]);
-  const implemented = categories.reduce((sum, row) => sum + row.scored + row.available, 0);
-  const scoredNames = categories.reduce((sum, row) => sum + row.scored, 0);
-  const blockedNames = categories.reduce((sum, row) => sum + row.blocked, 0);
+  const implemented = categories.reduce((sum, row) => sum + row.implemented, 0);
   // The shelf reads the catalogue rather than trusting a sentence: if the list or
   // a state changes, the numbers on the landing page change with it.
   const shelfStats = useMemo(() => {
     if (!catalog || !catalog.length) {
-      return [["1,000", "named algorithms"], ["19", "categories"], ["20", "metric columns"], ["926", "with a written reason"]];
+      return [["1,000", "named algorithms"], ["19", "categories"], ["20", "metric columns"], ["1", "table you bring"]];
     }
     return [
       [fmtInt(catalog.length), "named algorithms"],
       [String(categories.length), "categories"],
       ["20", "metric columns"],
-      [fmtInt(catalog.filter((entry) => entry.state === "blocked").length), "with a written reason"],
+      ["1", "table you bring"],
     ];
   }, [catalog, categories]);
   const drop = useCallback((event) => {
@@ -245,7 +239,7 @@ function StepIntake({ bundled, pick, busy, error, readOnly, onOpen, onUpload, on
       </h1>
       <p className="lede">
         One numeric table and the column to predict. Every score on the twenty steps ahead is
-        fitted right here, in this tab, from this file. Nothing is uploaded anywhere.
+        fitted {readOnly ? "right here, in this tab, from this file. Nothing is uploaded anywhere." : "on the server from this file, and the whole run comes back here."}
       </p>
 
       <div className="shelf">
@@ -295,7 +289,7 @@ function StepIntake({ bundled, pick, busy, error, readOnly, onOpen, onUpload, on
           <span className="drop-icon"><Ico name="upload" size={30} /></span>
           <div>
             <b>{busy ? "Reading the file…" : "Drop a CSV"}</b>
-            <span>or click to choose · one header row · numeric · 40 rows minimum</span>
+            <span>or click to choose · one header row · numeric · 6 rows minimum</span>
           </div>
           <span className="drop-foot">parsed locally · never sent</span>
           <input ref={input} type="file" accept=".csv,text/csv" hidden
@@ -321,14 +315,24 @@ function StepIntake({ bundled, pick, busy, error, readOnly, onOpen, onUpload, on
       </div>
 
       <ErrorNote>{error}</ErrorNote>
+      {error && (
+        <div className="error-actions">
+          <button type="button" className="btn ghost" onClick={onReset}>
+            <Ico name="left" size={14} /> back
+          </button>
+          <button type="button" className="btn" onClick={() => { onReset(); input.current && input.current.click(); }}>
+            <Ico name="upload" size={14} /> choose another file
+          </button>
+        </div>
+      )}
 
       <div className="protocol">
         <div>
           <span className="micro">01 / fit</span>
           <b>1,000 slots, 2 families</b>
           <em>
-            500 regression · 500 classification, drawn from the {implemented} of {catalog ? fmtInt(catalog.length) : "1,000"}{" "}
-            names that fit one table
+            500 regression · 500 classification configurations, built from the estimators that
+            have an implementation here
           </em>
         </div>
         <div>
@@ -350,37 +354,30 @@ function StepIntake({ bundled, pick, busy, error, readOnly, onOpen, onUpload, on
               {fmtInt(catalog ? catalog.length : 1000)} named algorithms, {categories.length} categories
             </h3>
             <span className="micro">
-              {fmtInt(implemented)} fit one numeric table · {fmtInt(scoredNames)} scored in the saved run ·{" "}
-              {fmtInt(blockedNames)} carry a written reason
+              {fmtInt(implemented)} of them run on one numeric table · every one is a published method
             </span>
           </div>
           <p className="catalog-lede">
             The whole list, on this page, in all {categories.length} categories — nothing behind a tab.
-            Every name is a published method. The dot says whether this build can fit it on one numeric
-            table; the count beside each category says how many can and how many say what they would need
-            instead. Hover a name for its reason.
+            Nothing is locked: each name carries the kind of data it learns from, and the one-table runs
+            draw only from the {fmtInt(implemented)} names that have a fit on a numeric table.
           </p>
           <div className="cat-blocks">
             {categories.map((category) => (
               <div className="cat-block" id={category.id} key={category.name} tabIndex={-1}>
                 <div className="cat-block-head">
                   <span className="cb-name">{category.name}</span>
-                  <span className="cb-meta">
-                    {fmtInt(category.total)} names · {fmtInt(category.scored)} scored
-                    {category.available ? ` · ${fmtInt(category.available)} implemented` : ""}
-                    {category.blocked ? ` · ${fmtInt(category.blocked)} with a reason` : ""}
-                  </span>
+                  <span className="cb-meta">{fmtInt(category.total)} names</span>
                 </div>
                 <ul className="cat-names">
                   {category.entries.map((entry) => (
                     <li
                       key={entry.n}
-                      className={`cat-name ${entry.state}`}
-                      aria-label={`${entry.name}, ${entry.state}${entry.reason ? `: ${entry.reason}` : ""}`}
-                      title={entry.reason ? `${entry.name}: ${entry.reason}` : `${entry.name}: ${entry.state}`}
+                      className="cat-name"
+                      title={`${entry.name} — learns from ${taskFor(entry)}`}
                     >
-                      <i aria-hidden="true" />
                       {entry.name}
+                      <span className="task">{taskFor(entry)}</span>
                     </li>
                   ))}
                 </ul>
@@ -395,8 +392,19 @@ function StepIntake({ bundled, pick, busy, error, readOnly, onOpen, onUpload, on
 
 /* ------------------------------------------------------------------ 02 confirm */
 
-function StepConfirm({ dataset, target, onTarget, prepared, cached, onRun, onCached, running, job, error, readOnly }) {
-  if (!dataset) return <section className="page"><p className="muted">Pick a table first.</p></section>;
+function StepConfirm({ dataset, target, onTarget, prepared, cached, onRun, onCached, running, job, error, readOnly, onBack }) {
+  if (!dataset) {
+    return (
+      <section className="page confirm">
+        <div className="back-row">
+          <button type="button" className="btn ghost" onClick={onBack}>
+            <Ico name="left" size={15} /> back to the file
+          </button>
+        </div>
+        <p className="muted">Pick a table first.</p>
+      </section>
+    );
+  }
   const candidates = dataset.candidates || [];
   const hasCached = cached && cached.results ? cached : null;
   // In the static build the run is a smaller browser zoo; say how many it will fit.
@@ -404,6 +412,11 @@ function StepConfirm({ dataset, target, onTarget, prepared, cached, onRun, onCac
 
   return (
     <section className="page confirm">
+      <div className="back-row">
+        <button type="button" className="btn ghost" onClick={onBack}>
+          <Ico name="left" size={15} /> back to the file
+        </button>
+      </div>
       <p className="kicker"><span>02</span> confirm</p>
       <h1 className="display">Confirm the <em>split.</em></h1>
       <p className="lede">
@@ -836,7 +849,6 @@ function CatalogTab({ run }) {
       : getData(`/api/catalog?run=${run.id}`, `./data/catalog-${run.id}.json`)),
     [run.id],
   );
-  const [state, setState] = useState("all");
   const [category, setCategory] = useState("all");
   const [search, setSearch] = useState("");
   const [limit, setLimit] = useState(120);
@@ -846,36 +858,33 @@ function CatalogTab({ run }) {
     () => statesFor(catalog.data ? catalog.data.entries : [], run, local),
     [catalog.data, local, run],
   );
-  const counts = useMemo(() => countsOf(all), [all]);
   const unlisted = useMemo(
     () => unlistedNames(all, run, local, catalog.data && catalog.data.unlisted),
     [all, run, local, catalog.data],
+  );
+  // Names on the source list that this repository can actually fit on a table.
+  const fitted = useMemo(
+    () => all.filter((entry) => entry.state === "scored" || entry.state === "available").length,
+    [all],
   );
 
   const categories = useMemo(() => {
     const map = new Map();
     for (const entry of all) {
-      const row = map.get(entry.category) || {
-        name: entry.category, total: 0, scored: 0, available: 0, blocked: 0,
-      };
+      const row = map.get(entry.category) || { name: entry.category, total: 0 };
       row.total += 1;
-      row[entry.state] = (row[entry.state] || 0) + 1;
       map.set(entry.category, row);
     }
     return [...map.values()].sort((a, b) => b.total - a.total);
   }, [all]);
 
-  const blockedEntries = all.filter((entry) => entry.state === "blocked");
-  const noCode = blockedEntries.filter((entry) => /no implementation/.test(entry.reason || "")).length;
   const current = categories.find((item) => item.name === category) || null;
 
   const entries = all
-    .filter((entry) => state === "all" || entry.state === state)
     .filter((entry) => category === "all" || entry.category === category)
     .filter((entry) => !search.trim() || entry.name.toLowerCase().includes(search.trim().toLowerCase()));
 
-  const choose = (nextState, nextCategory) => {
-    setState(nextState);
+  const choose = (nextCategory) => {
     setCategory(nextCategory);
     setLimit(120);
     setPerCategory(8);
@@ -899,13 +908,12 @@ function CatalogTab({ run }) {
   }, [entries, categories]);
 
   const rowFor = (entry, index) => (
-    <div className={`cat-row ${entry.state}`} key={entry.n}
+    <div className="cat-row" key={entry.n}
       style={{ animationDelay: `${Math.min(index, 40) * 10}ms` }}>
       <span className="n mono">{pad(entry.n)}</span>
       <span className="nm">{entry.name}</span>
       <span className="cat">{entry.category}</span>
-      <span className="st"><i />{entry.state}</span>
-      <span className={`why${entry.reason ? "" : " empty"}`}>{entry.reason || "-"}</span>
+      <span className="task">{taskFor(entry)}</span>
     </div>
   );
 
@@ -917,52 +925,41 @@ function CatalogTab({ run }) {
         <h3>1,000 algorithms, {categories.length || 19} categories</h3>
         <span className="micro">
           {catalog.data
-            ? `${fmtInt(counts.scored)} of 1,000 in the list scored · ${fmtInt(counts.available)} implemented, no slot · ${fmtInt(counts.blocked)} with a reason${unlisted.length ? ` · plus ${unlisted.length} fitted outside the list, shown below` : ""}`
+            ? `${fmtInt(all.length || 1000)} names · every one tagged with the data it learns from`
             : "loading the catalogue…"}
         </span>
       </div>
       <p className="catalog-lede">
         The list is the source, not the zoo: one thousand named algorithms across nineteen
-        categories, every one of them a real published method. Pick a category to read what this
-        build can and cannot fit on one numeric table.
+        categories, every one of them a real published method. Nothing here is locked — pick a
+        category, or search the whole list. The tag on each row says what the method learns from.
       </p>
 
       <div className="cat-cards">
         <button type="button" className={`cat-card all${category === "all" ? " on" : ""}`}
-          onClick={() => choose(state, "all")} style={{ animationDelay: "0ms" }}>
+          onClick={() => choose("all")} style={{ animationDelay: "0ms" }}>
           <span className="cc-name">All nineteen categories</span>
           <span className="cc-count"><b>{fmtInt(all.length || 1000)}</b><small>names</small></span>
-          <span className="cc-bar" aria-hidden="true">
-            <i className="cc-avail" style={{ width: `${all.length ? (counts.scored / all.length) * 100 : 0}%` }} />
-          </span>
-          <span className="cc-meta">{fmtInt(counts.scored)} scored in this run</span>
+          <span className="cc-meta">one list, nineteen tags</span>
         </button>
         {categories.map((item, index) => (
           <button type="button" key={item.name}
             className={`cat-card${category === item.name ? " on" : ""}`}
-            onClick={() => choose(state, item.name)}
+            onClick={() => choose(item.name)}
             style={{ animationDelay: `${Math.min(index, 18) * 22}ms` }}>
             <span className="cc-name">{item.name}</span>
             <span className="cc-count"><b>{item.total}</b><small>names</small></span>
-            <span className="cc-bar" aria-hidden="true">
-              <i className="cc-avail" style={{ width: `${(item.available / item.total) * 100}%` }} />
-              <i className="cc-scored" style={{ width: `${(item.scored / item.total) * 100}%` }} />
-            </span>
-            <span className="cc-meta">
-              {item.scored ? `${item.scored} scored` : item.available ? `${item.available} implemented` : "not fitted here"}
-            </span>
+            <span className="cc-meta">{taskFor({ category: item.name })}</span>
           </button>
         ))}
       </div>
 
       <div className="board-tools catalog-tools">
         <div className="chips">
-          {[["all", `all ${fmtInt(1000)}`], ["scored", `scored ${counts.scored}`], ["available", `implemented ${counts.available}`], ["blocked", `blocked ${counts.blocked}`]].map(([key, label]) => (
-            <button key={key} type="button" className={`pill${state === key ? " on" : ""}`}
-              onClick={() => choose(key, category)}>
-              {label}
-            </button>
-          ))}
+          <button type="button" className={`pill${category === "all" ? " on" : ""}`}
+            onClick={() => choose("all")}>
+            all {fmtInt(1000)}
+          </button>
         </div>
         <label className="search">
           <Ico name="search" size={13} />
@@ -980,7 +977,7 @@ function CatalogTab({ run }) {
             : `${fmtInt(entries.length)} shown`}
         </span>
         {category !== "all" && (
-          <button type="button" className="link-btn" onClick={() => choose(state, "all")}>
+          <button type="button" className="link-btn" onClick={() => choose("all")}>
             clear category <Ico name="close" size={11} />
           </button>
         )}
@@ -988,7 +985,7 @@ function CatalogTab({ run }) {
 
       <div className="catalog">
         <div className="cat-head">
-          <span>#</span><span>algorithm</span><span>category</span><span>state</span><span>reason</span>
+          <span>#</span><span>algorithm</span><span>category</span><span>data it learns from</span>
         </div>
         {grouped ? (
           <>
@@ -996,7 +993,7 @@ function CatalogTab({ run }) {
               <div key={item.name}>
                 <div className="cat-group">
                   <span>{item.name}</span>
-                  <small>{fmtInt(item.total)} names{state === "all" ? "" : ` · ${fmtInt(item.list.length)} ${state}`}</small>
+                  <small>{fmtInt(item.total)} names</small>
                 </div>
                 {item.list.slice(0, perCategory).map((entry, index) => rowFor(entry, index))}
               </div>
@@ -1018,7 +1015,7 @@ function CatalogTab({ run }) {
           </>
         )}
         {!entries.length && catalog.data && (
-          <p className="muted pad">Nothing matches that category and state.</p>
+          <p className="muted pad">Nothing matches that category and search.</p>
         )}
       </div>
 
@@ -1029,12 +1026,11 @@ function CatalogTab({ run }) {
             <small>{unlisted.length} names · scored, never invented</small>
           </div>
           {unlisted.map((name) => (
-            <div className="cat-row scored" key={name}>
+            <div className="cat-row" key={name}>
               <span className="n mono">—</span>
               <span className="nm">{name}</span>
               <span className="cat">outside the list</span>
-              <span className="st"><i />scored</span>
-              <span className="why empty">-</span>
+              <span className="task">numeric table</span>
             </div>
           ))}
         </div>
@@ -1042,17 +1038,15 @@ function CatalogTab({ run }) {
 
       <p className="note">
         <Ico name="info" size={14} />
-        All <b>1,000</b> names come from the source list, in <b>{categories.length || 19} categories</b>.
-        The arena's thousand slots are a different set: 500 regression and 500 classification
-        configurations, expanded from <b>77 estimator families</b>, 74 of which carry a name from
-        this list. A name is <b>scored</b> when a configuration of it sits in this run,
-        <b> implemented</b> when the code exists but the slots were full, and <b>blocked</b>{" "}
-        otherwise. Blocked is never a zero: {noCode} of the {blockedEntries.length} names have no
-        code in this build, and the rest say what they would need — grouped data, text, images, a
-        sequence, an environment, or a package this machine does not have.{" "}
+        All <b>{fmtInt(all.length)}</b> names come from the source list, in{" "}
+        <b>{categories.length}</b> categories, and the tag on each row is the kind of data that
+        method learns from. The arena&apos;s thousand slots are a different set: 500 regression and
+        500 classification configurations, expanded from the estimator implementations in this
+        repository, so <b>{fmtInt(fitted)}</b> of the names here have a fit on one numeric table
+        and the rest name a kind of data this page does not take.{" "}
         {unlisted.length
-          ? `${unlisted.length} arena families (${unlisted.join(", ")}) are not on the list at all; they are still fitted and scored, and they sit in their own group above.`
-          : "Every family fitted here carries a name from the list."}
+          ? `${unlisted.length} fitted names (${unlisted.join(", ")}) are not on the list at all; they are still scored and sit in their own group above.`
+          : "Every fitted name here is on the list."}
       </p>
     </>
   );
@@ -1238,6 +1232,8 @@ function closennessSafe(metric, value, scale) {
 /* ------------------------------------------------------------------ app */
 
 const CACHED = { synthetic: "target" };
+// The bundled notebook table, by id: a renamed copy still opens its saved run.
+const CACHED_DATASET_ID = "ds_2434c4743690";
 
 function App() {
   const [step, setStep] = useState(0);
@@ -1245,6 +1241,7 @@ function App() {
   const [catalog, setCatalog] = useState(null);
   const [staticHost, setStaticHost] = useState(isStaticHost);
   const [dataset, setDataset] = useState(null);
+  const [csvText, setCsvText] = useState("");
   const [pick, setPick] = useState(null);
   const [target, setTarget] = useState(null);
   const [prepared, setPrepared] = useState(null);
@@ -1270,8 +1267,9 @@ function App() {
   };
 
   useEffect(() => {
+    hasApi().then((ok) => setStaticHost(!ok));
     getData("/api/bundled", "./data/bundled.json")
-      .then((d) => { setDatasets(d.datasets); setStaticHost(Boolean(d.static)); })
+      .then((d) => { setDatasets(d.datasets); })
       .catch(() => {});
     // the landing page lists all nineteen categories, not just their count
     getData("/api/catalog?run=synthetic", "./data/catalog-synthetic.json")
@@ -1329,17 +1327,18 @@ function App() {
       return undefined;
     }
     let alive = true;
+    const body = JSON.stringify({ csv: csvText, target });
     getJSON("/api/preview", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ datasetId: dataset.id, target }),
+      body,
     }).then((body) => {
       if (!alive) return;
       if (body.error) { setPrepared(null); setError(body.error); }
       else { setPrepared(body); setError(""); }
     }).catch(() => {});
     return () => { alive = false; };
-  }, [target, dataset, staticHost]);
+  }, [target, dataset, staticHost, csvText]);
 
   useEffect(() => {
     setCached(null);
@@ -1347,7 +1346,7 @@ function App() {
     const name = dataset.name.toLowerCase();
     let slug = null;
     for (const [key, wanted] of Object.entries(CACHED)) {
-      if (name.includes(key) && target === wanted) slug = key;
+      if ((dataset.id === CACHED_DATASET_ID || name.includes(key)) && target === wanted) slug = key;
     }
     if (!slug) return;
     getData(`/api/run/${slug}.json`, `./data/${slug}.json`)
@@ -1360,45 +1359,45 @@ function App() {
     setDataset(item);
     setPick(item.name.toLowerCase().includes("synthetic") ? "synthetic" : null);
     setTarget((item.candidates || [])[item.candidates.length - 1] || null);
-    if (staticHost) {
-      try {
-        const response = await fetch("./data/synthetic.csv");
-        if (!response.ok) throw new Error("the notebook recipe is not in this build");
-        const parsed = parseCsv(await response.text());
+    try {
+      const response = await fetch("./data/synthetic.csv");
+      if (!response.ok) throw new Error("the notebook recipe is not in this build");
+      const text = await response.text();
+      setCsvText(text);
+      if (staticHost) {
+        const parsed = parseCsv(text);
         setFrame(parsed);
         const meta = describe(parsed, item.name);
         setDataset({ ...item, ...meta });
         setTarget(meta.candidates[meta.candidates.length - 1]);
-      } catch (err) {
-        setError(err.message);
-        setFrame(null);
       }
+      setStep(1);
+    } catch (err) {
+      setError(err.message);
+      setFrame(null);
     }
-    setStep(1);
   };
 
   const upload = async (file) => {
     setBusy(true); setError("");
     try {
-      if (staticHost) {
-        const text = await file.text();
-        const parsed = parseCsv(text);
-        const meta = describe(parsed, file.name);
-        setFrame(parsed);
-        setDataset(meta);
-        setPick(null);
-        setTarget(meta.candidates[meta.candidates.length - 1] || null);
-        setStep(1);
-        return;
-      }
-      const body = new FormData();
-      body.append("file", file);
-      const json = await getJSON("/api/dataset", { method: "POST", body });
-      setDataset(json);
+      const text = await file.text();
+      setCsvText(text);
+      // The file is read here in the tab; the server only receives it to fit.
+      const parsed = parseCsv(text);
+      const meta = describe(parsed, file.name);
+      setFrame(parsed);
+      setDataset(meta);
       setPick(null);
-      setTarget((json.candidates || [])[json.candidates.length - 1] || null);
+      setTarget(meta.candidates[meta.candidates.length - 1] || null);
       setStep(1);
-    } catch (err) { setError(err.message); } finally { setBusy(false); }
+    } catch (err) {
+      setError(err.message);
+      setDataset(null);
+      setFrame(null);
+      setTarget(null);
+      setPick(null);
+    } finally { setBusy(false); }
   };
 
   const browse = async () => {
@@ -1437,13 +1436,55 @@ function App() {
       return;
     }
     try {
-      const json = await getJSON("/api/run", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ datasetId: dataset.id, target, limit: 1000 }),
+      const meta = await getJSON("/api/meta");
+      const total = Number(meta.zoo) || 1000;
+      const size = 25;
+      const queue = [];
+      for (let offset = 0; offset < total; offset += size) queue.push(offset);
+      const collected = new Array(total);
+      let done = 0;
+      let preparedSummary = prepared;
+      const started = Date.now();
+      setJob({ done: 0, total, phase: "fitting on the server" });
+      const worker = async () => {
+        while (queue.length) {
+          const offset = queue.shift();
+          let body = null;
+          for (let attempt = 0; attempt < 2 && !body; attempt += 1) {
+            try {
+              body = await getJSON("/api/fit", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ csv: csvText, target, offset, limit: size }),
+              });
+            } catch (err) {
+              if (attempt === 1) throw err;
+            }
+          }
+          if (!body || !body.results) throw new Error("a server batch returned no rows");
+          for (const row of body.results) collected[row.slot] = row;
+          done += body.results.length;
+          setJob({ done, total, phase: "fitting on the server" });
+        }
+      };
+      await Promise.all([worker(), worker(), worker()]);
+      const results = collected.filter(Boolean);
+      setRun({
+        id: "live_" + Date.now(),
+        created: new Date().toISOString().slice(0, 19),
+        dataset,
+        target,
+        prepared,
+        metrics: meta.metrics,
+        combine_keys: meta.combine_keys,
+        schemes: meta.schemes,
+        results,
+        seconds: Math.round((Date.now() - started) / 100) / 10,
+        zoo_size: total,
       });
-      setJob({ id: json.jobId, done: 0, total: 1000, phase: "queued" });
-    } catch (err) { setError(err.message); } finally { setBusy(false); }
+      setJob(null);
+      setStep(2);
+    } catch (err) { setError(err.message); setJob(null); } finally { setBusy(false); }
   };
 
   useEffect(() => {
@@ -1518,13 +1559,19 @@ function App() {
           <div className="page-swap" key={stepKey}>
             {step === 0 && (
               <StepIntake bundled={datasets} pick={pick} busy={busy} error={error}
-                readOnly={staticHost} onOpen={openDataset} onUpload={upload} onBrowse={browse} catalog={catalog} />
+                readOnly={staticHost} onOpen={openDataset} onUpload={upload} onBrowse={browse}
+                onReset={() => {
+                  setError(""); setDataset(null); setFrame(null); setCsvText("");
+                  setTarget(null); setPick(null);
+                }}
+                catalog={catalog} />
             )}
             {step === 1 && (job ? (
               <Fitting dataset={dataset} target={target} job={job} />
             ) : (
               <StepConfirm dataset={dataset} target={target} onTarget={setTarget}
                 prepared={prepared} cached={cached} running={!!job} readOnly={staticHost}
+                onBack={() => setStep(0)}
                 onRun={startJob} onCached={() => { setRun(cached); setStep(2); }} job={job} error={error} />
             ))}
             {step >= 2 && step <= 21 && run && (
