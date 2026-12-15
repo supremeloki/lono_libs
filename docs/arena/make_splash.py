@@ -9,7 +9,6 @@ names the app, plus adds the one line that lets the arena page close the splash
 from __future__ import annotations
 
 import re
-import sys
 from pathlib import Path
 
 SRC = Path(
@@ -32,19 +31,32 @@ REPLACEMENTS = [
         '<p class="au-sub">جست‌وجو در منابع، بررسی شاهد، و ثبت یادداشت.</p>',
         '<p class="au-sub">عددی‌ها را بکشید، سنجه‌ها را بخوانید، خطا را از نزدیک ببینید.</p>',
     ),
-    ('<span>نشانی، ادعا یا عبارت…</span>', '<span>نام ستون، مدل یا سنجه…</span>'),
-    ('<div class="au-card"><span>منبع</span><b>—</b></div>', '<div class="au-card"><span>داده</span><b>—</b></div>'),
-    ('<div class="au-card"><span>شاهد</span><b>—</b></div>', '<div class="au-card"><span>سنجه</span><b>—</b></div>'),
-    ('<div class="au-card"><span>یادداشت</span><b>—</b></div>', '<div class="au-card"><span>مدل</span><b>—</b></div>'),
+    ("<span>نشانی، ادعا یا عبارت…</span>", "<span>نام ستون، مدل یا سنجه…</span>"),
+    (
+        '<div class="au-card"><span>منبع</span><b>—</b></div>',
+        '<div class="au-card"><span>داده</span><b>—</b></div>',
+    ),
+    (
+        '<div class="au-card"><span>شاهد</span><b>—</b></div>',
+        '<div class="au-card"><span>سنجه</span><b>—</b></div>',
+    ),
+    (
+        '<div class="au-card"><span>یادداشت</span><b>—</b></div>',
+        '<div class="au-card"><span>مدل</span><b>—</b></div>',
+    ),
     (
         '<footer class="au-foot">این سطح، جای برنامهٔ واقعی است؛ اسپلش رد شد.</footer>',
         '<footer class="au-foot">پیش‌نمایش صفحهٔ آغازین؛ با بستن آن، میدان باز می‌شود.</footer>',
     ),
     # the wordmark and the caption under it
-    ('<h1 class="b-wordmark" id="b-title" dir="ltr" lang="en">Article <em>Finder</em></h1>',
-     '<h1 class="b-wordmark" id="b-title" dir="ltr" lang="en">LONO <em>arena</em></h1>'),
-    ('<p class="b-tag">کارگاهی که به هر ادعا شاهد می‌خواهد</p>',
-     '<p class="b-tag">هزار مدل نام‌دار، بیست سنجه، هفت وزن‌دهی</p>'),
+    (
+        '<h1 class="b-wordmark" id="b-title" dir="ltr" lang="en">Article <em>Finder</em></h1>',
+        '<h1 class="b-wordmark" id="b-title" dir="ltr" lang="en">LONO <em>arena</em></h1>',
+    ),
+    (
+        '<p class="b-tag">کارگاهی که به هر ادعا شاهد می‌خواهد</p>',
+        '<p class="b-tag">هزار مدل نام‌دار، بیست سنجه، هفت وزن‌دهی</p>',
+    ),
     # the running rails around the emblem
     ("ARTICLE.FINDER", "LONO.ARENA"),
     # the vocabulary on the rails belongs to a claim-checking workshop; point it
@@ -83,10 +95,14 @@ def main() -> int:
     if anchor not in html:
         print("missing dismiss() anchor")
         return 1
-    html = html.replace(anchor, "    markSeen(dir);" + EMBED + '    sec.classList.add("is-leaving");', 1)
+    html = html.replace(
+        anchor, "    markSeen(dir);" + EMBED + '    sec.classList.add("is-leaving");', 1
+    )
 
     # A splash that hides a real page must not leave the fake one focusable.
-    html = html.replace('id="appUnder" aria-hidden="true" inert', 'id="appUnder" aria-hidden="true" inert')
+    html = html.replace(
+        'id="appUnder" aria-hidden="true" inert', 'id="appUnder" aria-hidden="true" inert'
+    )
 
     DST.write_text(html, encoding="utf-8")
     print(f"wrote {DST} ({len(html)} chars, {DST.stat().st_size} bytes)")
