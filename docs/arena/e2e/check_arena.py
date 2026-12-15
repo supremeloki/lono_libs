@@ -95,6 +95,16 @@ def walk(base: str, proxy: str | None, shots: Path | None) -> tuple[dict, list[s
         )
 
         page.goto(base, wait_until="networkidle", timeout=60000)
+        # The intro is a document of its own, framed over the arena. It closes on
+        # the visitor's first key or tap, and only once per session.
+        report["splash"] = page.locator("#lono-splash").count()
+        if report["splash"]:
+            page.keyboard.press("Escape")
+            try:
+                page.wait_for_selector("#lono-splash", state="detached", timeout=15000)
+            except Exception:  # noqa: BLE001 - the shortfall below carries the reason
+                shortfalls.append("the splash did not close on Escape")
+            page.wait_for_timeout(200)
         page.wait_for_selector(".shelf", timeout=20000)
         page.wait_for_function(
             "document.querySelectorAll('.cat-chip').length === 19", timeout=20000

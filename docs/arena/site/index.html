@@ -22,9 +22,40 @@
 <meta name="lono-static" content="1">
 </head>
 <body>
+<iframe id="lono-splash" src="./static/splash.html" title="LONO arena — آغاز" style="position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483000;background:#04070a;transition:opacity .44s ease"></iframe>
 <div id="root"></div>
 <noscript>This page needs JavaScript. The fit runs in this tab; nothing is sent anywhere.</noscript>
 <script src="./static/bundle.js?v=19"></script>
+<script>
+/* The splash is its own document; it closes by posting a message. Once per
+   session, and never when the visitor asked for the arena directly. */
+(function () {
+  var frame = document.getElementById("lono-splash");
+  var KEY = "lono-splash-seen";
+  function reveal() {
+    if (!frame) return;
+    var gone = frame;
+    frame = null;
+    gone.style.opacity = "0";
+    gone.style.pointerEvents = "none";
+    setTimeout(function () { if (gone.parentNode) gone.parentNode.removeChild(gone); }, 460);
+    try { sessionStorage.setItem(KEY, "1"); } catch (err) {}
+  }
+  window.addEventListener("message", function (event) {
+    if (event.origin !== location.origin) return;
+    if (event.data && event.data.type === "lono-splash-dismissed") reveal();
+  });
+  var seen = false;
+  try { seen = sessionStorage.getItem(KEY) === "1"; } catch (err) {}
+  if (seen || /[?&]nosplash=1\b/.test(location.search)) reveal();
+  var loaded = false;
+  if (frame) frame.addEventListener("load", function () { loaded = true; });
+  setTimeout(function () {
+    /* A frame that never loaded must not keep hiding the arena. */
+    if (frame && !loaded) reveal();
+  }, 8000);
+})();
+</script>
 </body>
 </html>
 
