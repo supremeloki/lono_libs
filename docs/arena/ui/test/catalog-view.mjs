@@ -38,7 +38,7 @@ check("fitted names of an empty run", same(fittedNames({}), []));
 const listed = [
   { n: 1, name: "Ridge Regression", state: "scored", reason: null },
   { n: 2, name: "Lasso", state: "scored", reason: null },
-  { n: 3, name: "K-Means", state: "blocked", reason: "needs unlabelled groups" },
+  { n: 3, name: "K-Means", state: "unimplemented" },
   { n: 4, name: "XGBoost", state: "available", reason: null },
 ];
 
@@ -46,7 +46,7 @@ const local = statesFor(listed, { results: [{ catalog: "Ridge Regression" }] }, 
 check("a name this run did not fit falls back to available",
   local[1].state === "available" && local[1].reason === null, local[1].state);
 check("the fitted name stays scored", local[0].state === "scored");
-check("blocked keeps its reason", local[2].state === "blocked" && Boolean(local[2].reason));
+check("an unimplemented name stays unimplemented", local[2].state === "unimplemented");
 check("available stays available", local[3].state === "available");
 check("statesFor does not mutate the shipped list",
   listed[1].state === "scored" && listed[1].reason === null, listed[1].state);
@@ -54,9 +54,9 @@ check("statesFor does not mutate the shipped list",
 check("a saved binary run is left untouched",
   statesFor(listed, { results: [] }, false) === listed);
 
-check("counts add up", same(countsOf(local), { scored: 1, available: 2, blocked: 1 }),
+check("counts add up", same(countsOf(local), { scored: 1, available: 2, unimplemented: 1 }),
   JSON.stringify(countsOf(local)));
-check("counts of nothing", same(countsOf([]), { scored: 0, available: 0, blocked: 0 }));
+check("counts of nothing", same(countsOf([]), { scored: 0, available: 0, unimplemented: 0 }));
 
 const withExtra = [{ name: "Ridge Regression", state: "scored" }];
 const extraRun = { results: [{ catalog: "Ridge Regression" }, { catalog: "ExtraTree" }] };

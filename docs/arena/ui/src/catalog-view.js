@@ -66,7 +66,7 @@ export function countsOf(entries) {
   return entries.reduce((acc, entry) => {
     acc[entry.state] = (acc[entry.state] || 0) + 1;
     return acc;
-  }, { scored: 0, available: 0, blocked: 0 });
+  }, { scored: 0, available: 0, unimplemented: 0 });
 }
 
 /**

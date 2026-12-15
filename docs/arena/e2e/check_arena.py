@@ -115,7 +115,7 @@ def walk(base: str, proxy: str | None, shots: Path | None) -> tuple[dict, list[s
         report["landing_names"] = page.locator(".cat-name").count()
         report["landing_blocks"] = page.locator(".cat-block").count()
         # No name is left without the kind of data it learns from: that tag is the
-        # replacement for the old scored/blocked verdict, so every row must carry it.
+        # replacement for the old scored/unimplemented verdict, so every row must carry it.
         report["landing_tasks"] = page.locator(".cat-name .task").count()
         if report["landing_names"] != 1000:
             shortfalls.append(f"{report['landing_names']} names on the landing page, expected 1000")

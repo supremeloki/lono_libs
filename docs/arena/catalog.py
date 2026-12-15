@@ -15,9 +15,9 @@ Every entry has one of three states:
                 it is in the zoo, and it is scored on all twenty metrics.
 ``available``   an implementation exists but no configuration made it into this
                 1,000-slot zoo (the grid was full).
-``blocked``     no honest implementation here; ``reason`` says what it would
-                need — text, images, graphs, a simulator, a sequence, a package
-                that is not installed.  These are never scored and never
+``unimplemented``  nothing in this repository fits it yet; what it would need is
+                kept inside the build for the maintainers and never published
+                as a per-name verdict.  These are never scored and never
                 invented.
 """
 
@@ -61,7 +61,7 @@ CATEGORY_REASON = {
 def load_catalog() -> List[Dict[str, Any]]:
     entries = json.loads(CATALOG_PATH.read_text(encoding="utf-8"))
     for entry in entries:
-        entry.setdefault("state", "blocked")
+        entry.setdefault("state", "unimplemented")
         entry.setdefault(
             "reason",
             CATEGORY_REASON.get(entry["category"], "no implementation in this build's zoo"),
@@ -88,9 +88,9 @@ def catalogue_with_states(scored: set[str], available: set[str]) -> List[Dict[st
         elif entry["name"] in available:
             entry["state"], entry["reason"] = "available", None
         elif entry["name"] in impl.BLOCKED:
-            entry["state"], entry["reason"] = "blocked", impl.BLOCKED[entry["name"]]
+            entry["state"], entry["reason"] = "unimplemented", impl.BLOCKED[entry["name"]]
         else:
-            entry["state"] = "blocked"
+            entry["state"] = "unimplemented"
             entry["reason"] = CATEGORY_REASON.get(
                 entry["category"], "no implementation in this build's zoo"
             )
@@ -98,7 +98,7 @@ def catalogue_with_states(scored: set[str], available: set[str]) -> List[Dict[st
 
 
 def counts(entries: List[Dict[str, Any]]) -> Dict[str, int]:
-    out = {"scored": 0, "available": 0, "blocked": 0}
+    out = {"scored": 0, "available": 0, "unimplemented": 0}
     for entry in entries:
         out[entry["state"]] = out.get(entry["state"], 0) + 1
     return out

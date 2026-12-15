@@ -111,4 +111,4 @@ def test_catalogue_states_are_exhaustive(catalog):
     counts = catalog.counts(entries)
     assert sum(counts.values()) == len(entries) == 1000
     assert counts["scored"] == 0
-    assert all(entry["reason"] for entry in entries if entry["state"] == "blocked")
+    assert all(entry["reason"] for entry in entries if entry["state"] == "unimplemented")

@@ -1562,7 +1562,7 @@ svg { display: block; }
 .cat-name.scored i { background: var(--teal); }
 .cat-name.available { color: var(--ink); }
 .cat-name.available i { background: var(--gold); }
-.cat-name.blocked { color: var(--muted); border-style: dashed; }
-.cat-name.blocked i { background: var(--line); }
+.cat-name.unimplemented { color: var(--muted); border-style: dashed; }
+.cat-name.unimplemented i { background: var(--line); }
 
 .back-row { margin-bottom: 14px; }

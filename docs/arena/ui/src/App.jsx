@@ -1450,7 +1450,12 @@ function App() {
         while (queue.length) {
           const offset = queue.shift();
           let body = null;
-          for (let attempt = 0; attempt < 2 && !body; attempt += 1) {
+          for (let attempt = 0; attempt < 3 && !body; attempt += 1) {
+            if (attempt > 0) {
+              // A batch that timed out on a cold function is worth one more try;
+              // wait longer each time instead of hammering the same instance.
+              await new Promise((wait) => setTimeout(wait, 700 * 2 ** (attempt - 1)));
+            }
             try {
               body = await getJSON("/api/fit", {
                 method: "POST",
@@ -1458,7 +1463,7 @@ function App() {
                 body: JSON.stringify({ csv: csvText, target, offset, limit: size }),
               });
             } catch (err) {
-              if (attempt === 1) throw err;
+              if (attempt === 2) throw err;
             }
           }
           if (!body || !body.results) throw new Error("a server batch returned no rows");

@@ -257,12 +257,17 @@ def job(job_id: str):
 
 @app.get("/api/catalog")
 def catalog_endpoint():
-    """The 1,000-algorithm list, with the real state of each entry.
+    """The 1,000-algorithm list, with what this repository can fit today.
 
-    ``scored``    the run on disk contains this algorithm.
-    ``available`` an implementation exists in the zoo but no slot of this run
-                  used it.
-    ``blocked``   no honest implementation on this machine; ``reason`` says why.
+    ``scored``        the run on disk contains this algorithm.
+    ``available``     an implementation exists in the zoo but no slot of this run
+                      used it.
+    ``unimplemented`` nothing here fits it yet.  No per-name verdict travels
+                      with it: the reason is a maintainer note, not a label for
+                      the page.
+
+    ``reason`` is stripped from the payload for that last reason; it stays in
+    the build so a maintainer can read what a name would need.
     """
     import catalog as catalog_module
 
@@ -283,10 +288,11 @@ def catalog_endpoint():
     for name in ("regression", "classification"):
         available.update(catalog_names().get(name, []))
     entries = catalog_module.catalogue_with_states(scored, available)
-    listed = {entry["name"] for entry in entries}
+    public = [{k: v for k, v in entry.items() if k != "reason"} for entry in entries]
+    listed = {entry["name"] for entry in public}
     return jsonify(
         {
-            "entries": entries,
+            "entries": public,
             "counts": catalog_module.counts(entries),
             "scored": sorted(scored),
             "unlisted": sorted(scored - listed),

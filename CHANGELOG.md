@@ -73,6 +73,16 @@ All notable changes to `lono_libs` are documented here.  The format follows
 
 ### Changed
 
+- **`pandas` moved into the base install.** `pip install lono_libs` used to
+  install numpy alone, while eight of the 38 names the package exports
+  (`Evaluator`, `UnifiedRunner`, `ReportingGenerator`, `ScoreAggregator`,
+  `BestResultFinder`, `IMetric`, and the two report generators) imported pandas
+  at module level. The first line of the README raised `ModuleNotFoundError`.
+  pandas is now a base dependency; `scikit-learn` and `matplotlib` stay in the
+  `models` extra, and a lazy name that still needs one of them raises
+  `ImportError: <name> needs 'matplotlib', which the base install does not
+  carry. Install it with pip install lono_libs[models]` instead of a bare
+  traceback.
 - **Coverage gate raised by measurement, not by configuration.** The suite now
   covers 92.46% of `src/lono_libs` (branches included) against 88.4% before,
   across 4,218 tests; the remaining uncovered lines are defensive branches

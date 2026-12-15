@@ -72,13 +72,16 @@ def build(out: Path) -> Path:
         for family in ("regression", "classification"):
             available.update(catalog_names().get(family, []))
         entries = catalog_module.catalogue_with_states(scored, available)
+        # The reason table is a maintainer note; the page gets names and states,
+        # never a verdict text of our own writing.
+        public = [{k: v for k, v in entry.items() if k != "reason"} for entry in entries]
         (data / f"catalog-{slug}.json").write_text(
             json.dumps(
                 {
-                    "entries": entries,
+                    "entries": public,
                     "counts": catalog_module.counts(entries),
                     "scored": sorted(scored),
-                    "unlisted": sorted(scored - {entry["name"] for entry in entries}),
+                    "unlisted": sorted(scored - {entry["name"] for entry in public}),
                 },
                 separators=(",", ":"),
             ),

@@ -172,7 +172,21 @@ def __getattr__(name: str) -> Any:
     import importlib
 
     module_name, attribute = target
-    module = importlib.import_module(f".{module_name}", __name__)
+    try:
+        module = importlib.import_module(f".{module_name}", __name__)
+    except ModuleNotFoundError as exc:
+        # A top-level name that imports cleanly on a bare install is part of the
+        # promise; when it cannot, say which extra closes the gap instead of
+        # leaving the caller to read a stack trace.
+        missing = exc.name or "a third-party package"
+        raise ImportError(
+            f"{name} needs {missing!r}, which the base install does not carry. "
+            "Install it with `pip install lono_libs[models]`."
+        ) from exc
+    except ImportError as exc:
+        # A module that pulls other public names can fail deeper in; keep the
+        # name the caller asked for and carry the inner reason.
+        raise ImportError(f"{name} could not be imported: {exc}") from exc
     value = getattr(module, attribute)
     globals()[name] = value
     __all__.append(name)

@@ -69,7 +69,7 @@ def test_every_category_keeps_its_count() -> None:
     assert sum(counts.values()) == 1000
 
 
-def test_every_category_has_a_reason_for_a_blocked_member() -> None:
+def test_every_category_has_a_reason_for_an_unimplemented_member() -> None:
     catalog = _module("catalog")
     reasons = catalog.CATEGORY_REASON
     categories = {entry["category"] for entry in _catalog()}
@@ -83,7 +83,7 @@ def test_every_category_has_a_reason_for_a_blocked_member() -> None:
 def test_no_entry_is_left_without_a_state() -> None:
     catalog = _module("catalog")
     entries = catalog.load_catalog()
-    assert {entry["state"] for entry in entries} == {"blocked"}
+    assert {entry["state"] for entry in entries} == {"unimplemented"}
     assert all(entry["reason"].strip() for entry in entries)
 
 
@@ -96,9 +96,9 @@ def test_the_scored_run_covers_what_the_page_claims() -> None:
     assert sum(counts.values()) == 1000
     scored = counts["scored"]
     available = counts["available"]
-    blocked = counts["blocked"]
-    assert scored + available + blocked == 1000
+    unimplemented = counts["unimplemented"]
+    assert scored + available + unimplemented == 1000
     assert scored < 1000, "the page must not present the catalogue as implemented"
-    with_reason = [e for e in data["entries"] if e["state"] == "blocked"]
-    assert len(with_reason) == blocked
-    assert all(e["reason"] for e in with_reason)
+    # The page never carries a verdict we wrote for a name; only the data kind.
+    assert all("reason" not in entry for entry in data["entries"])
+    assert len(data["entries"]) == 1000
