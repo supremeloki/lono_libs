@@ -92,7 +92,7 @@ def _entropy_base(values: Any, base: float = 2.0) -> float:
 def _joint_probs(a: np.ndarray, b: np.ndarray) -> np.ndarray:
     pairs = np.stack([a, b], axis=1)
     _, counts = np.unique(pairs, axis=0, return_counts=True)
-    return counts.astype(float) / counts.sum()
+    return np.asarray(counts.astype(float) / counts.sum())
 
 
 def _conditional(a: np.ndarray, b: np.ndarray) -> float:

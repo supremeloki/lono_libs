@@ -84,7 +84,7 @@ def _weights(labels: np.ndarray, kind: str, power: float = 2.0) -> np.ndarray:
         return (diff / max(k - 1, 1)) ** power
     if kind == "ratio":
         rank = ranks + 1.0
-        return ((rank[:, None] - rank[None, :]) / (rank[:, None] + rank[None, :])) ** 2
+        return np.asarray(((rank[:, None] - rank[None, :]) / (rank[:, None] + rank[None, :])) ** 2)
     raise ValueError(f"unknown weights {kind!r}")
 
 

@@ -563,7 +563,7 @@ def _sigma(y_true: Any, y_pred: Any) -> float:
 def _quantile_forecast(y_true: Any, y_pred: Any, q: float) -> np.ndarray:
     a, b = _series(y_true, y_pred)
     z = NormalDist().inv_cdf(q)
-    return b + z * max(_sigma(a, b), EPS)
+    return np.asarray(b + z * max(_sigma(a, b), EPS))
 
 
 def _pinball(actual: np.ndarray, forecast: np.ndarray, q: float) -> float:
