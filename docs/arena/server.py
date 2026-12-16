@@ -160,6 +160,12 @@ def dataset():
     return jsonify(_summary(described))
 
 
+def _last_numeric_column(frame):
+    """The column the wizard would pick when the caller names no target."""
+    numeric = list(frame.select_dtypes(include=["number"]).columns)
+    return numeric[-1] if numeric else None
+
+
 @app.post("/api/preview")
 def preview():
     body = request.get_json(force=True)
@@ -173,7 +179,14 @@ def preview():
             if not entry:
                 return jsonify({"error": "unknown dataset"}), 404
             frame = entry["frame"]
+        if target is None:
+            # Same rule the wizard uses: fit the last numeric column, and say
+            # which one it was instead of "None is not a numeric column".
+            target = _last_numeric_column(frame)
+            if target is None:
+                return jsonify({"error": "this table has no numeric column to fit"}), 400
         prepared = engine.prepare(frame, target)
+        prepared["target"] = target
     except Exception as exc:  # noqa: BLE001
         return jsonify({"error": f"{type(exc).__name__}: {exc}"}), 400
     return jsonify({k: v for k, v in prepared.items() if not isinstance(v, np.ndarray)})

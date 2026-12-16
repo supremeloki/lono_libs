@@ -120,6 +120,22 @@ def test_preview_prepares_the_notebook_recipe(client, server, saved):
     assert body["rows_train"] == saved["prepared"]["rows_train"]
 
 
+def test_preview_without_a_target_fits_the_last_numeric_column(client):
+    csv = "a,b\n" + "\n".join(f"{i},{i * 2}" for i in range(1, 13))
+    body = client.post("/api/preview", json={"csv": csv})
+    assert body.status_code == 200
+    prepared = body.get_json()
+    assert prepared["target"] == "b"
+    assert prepared["features_in"] == 1
+
+
+def test_the_last_numeric_column_rule(server):
+    import pandas as pd
+
+    assert server._last_numeric_column(pd.DataFrame({"a": [1, 2], "b": [3, 4]})) == "b"
+    assert server._last_numeric_column(pd.DataFrame({"a": ["x", "y"]})) is None
+
+
 def test_a_pasted_table_becomes_a_dataset(client):
     rows = "\n".join(f"{i},{i * 2},{i * 3 + 1}" for i in range(120))
     csv = "a,b,c\n" + rows
