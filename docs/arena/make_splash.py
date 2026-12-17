@@ -1,14 +1,15 @@
 """Install the owner's splash over the arena, without touching its design.
 
-By default the source file is copied as-is: the only change is the one hook that
-tells the arena page the closing frame has finished, because the splash is a
-document of its own and cannot reveal the site any other way.
+By default the copy is rewritten for this app: the design stays exactly as the
+owner made it, only the words name the arena instead of the other app they were
+written for. One hook is always added, because the splash is a document of its
+own and cannot reveal the site any other way.
 
-    python make_splash.py            # verbatim copy + the dismiss hook
-    python make_splash.py --brand    # same design, copy rewritten for this app
+    python make_splash.py              # same design, copy rewritten for the arena
+    python make_splash.py --verbatim   # owner's words untouched, hook only
 
-The copy inside the design names another app of the owner's, so the branded mode
-exists for the day they want the arena's own words in it. Nothing else differs.
+Branded is the default because the committed file is branded: regenerating it
+without the flag must not silently put another app's name back on this site.
 """
 
 from __future__ import annotations
@@ -80,7 +81,7 @@ EMBED = """
 
 
 def main() -> int:
-    branded = "--brand" in sys.argv[1:]
+    branded = "--verbatim" not in sys.argv[1:]
     html = SRC.read_text(encoding="utf-8")
 
     if branded:
